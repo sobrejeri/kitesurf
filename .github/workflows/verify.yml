@@ -176,6 +176,8 @@ jobs:
       - run: pnpm build
       - name: Verify private Business payment receipt uploads
         run: node scripts/test-business-receipt-upload.mjs
+      - name: Verify receipt form submission and feedback
+        run: node scripts/test-payment-receipt-form.mjs
       - name: Verify read-only company payment permissions
         run: node scripts/test-company-payment-readonly.mjs
       - name: Run isolated database migrations and SQL assertions

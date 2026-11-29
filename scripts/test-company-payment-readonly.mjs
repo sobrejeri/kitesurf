@@ -18,15 +18,18 @@ const foreignId = '22222222-2222-4222-8222-222222222222';
 const paymentId = '33333333-3333-4333-8333-333333333333';
 let viewer = { id: 'owner', role: 'student', secondFactor: false };
 let workspace = { kind: 'ready', companies: [{ id: companyId, name: 'Escola própria', access: 'owner' }] };
+let editPermission = false, editError = null;
 let permission = true, permissionError = null, dbError = null, clients = 0, calls = [], queries = [];
 let rows = [{ id: paymentId, company_id: companyId, cents: 15000, method: 'pix', reference: 'REF-TESTE', paid_on: '2026-11-27', confirmed_at: null, voided_at: null }];
 const row = structuredClone(rows[0]);
-const db = { async rpc(name, args) { calls.push({ name, args }); return { data: permission, error: permissionError }; },
+const db = { async rpc(name, args) { calls.push({ name, args }); return args.p_permission === 'finance.edit' ? { data: editPermission, error: editError } : { data: permission, error: permissionError }; },
   from(table) { const q = { table, filters: [] }; queries.push(q); return {
     select(columns) { q.columns = columns; return this; }, eq(key, value) { q.filters.push([key, value]); return this; },
     order() { return this; }, limit(value) { q.limit = value; return this; }, async returns() { return { data: rows, error: dbError }; },
   }; } };
-const deps = { 'server-only': {}, '@/lib/auth': { async getViewer() { return viewer; } },
+let receipts = false;
+const deps = { 'server-only': {},
+  '@/lib/business/payment-receipt-feature': { businessReceiptsEnabled() { return receipts; } }, '@/lib/auth': { async getViewer() { return viewer; } },
   '@/lib/business/core-feature': { businessCoreEnabled() { return process.env.NEXT_PUBLIC_VENTO_BUSINESS_CORE_ENABLED === 'true'; } },
   '@/lib/business/core-data': { async readCompanyWorkspace() { return workspace; } },
   '@/lib/supabase/server': { async createSupabaseServerClient() { clients++; return db; } } };
@@ -66,10 +69,11 @@ try {
   const box = ({ children }) => React.createElement('div', null, children);
   const jsx = requireNode('react/jsx-runtime');
   const download = load('src/components/payment-receipt-download.tsx', { 'react/jsx-runtime': jsx });
-  let receipts = false;
+
   const Panel = load('src/components/company-payment-list.tsx', {
     'react/jsx-runtime': jsx, '@/components/ui': { Card: box, Note: box },
-    '@/components/payment-receipt-download': download, '@/lib/company-payment-data': { readCompanyPayments: read },
+    '@/components/payment-receipt-download': download,
+    '@/components/payment-receipt-upload': { PaymentReceiptUpload({ paymentId, area }) { return React.createElement('form', { 'data-payment': paymentId, 'data-area': area }, 'UPLOAD-TEST'); } }, '@/lib/company-payment-data': { readCompanyPayments: read },
     '@/lib/business/payment-receipt-feature': { businessReceiptsEnabled() { return receipts; } },
     '@/lib/format': { formatMoney: cents => String(cents) },
   }).CompanyPaymentList;
@@ -78,6 +82,24 @@ try {
   let html = render(await Panel({ companyId, area: 'aluno' })); assert.match(html, /REF-TESTE/); assert.doesNotMatch(html, /payment-receipt/);
   receipts = true; html = render(await Panel({ companyId, area: 'aluno' }));
   assert.match(html, new RegExp(`area=aluno&amp;paymentId=${paymentId}`));
+  assert.doesNotMatch(html, /UPLOAD-TEST/, 'report permission alone never renders upload');
+  editPermission = true;
+  result = await read(companyId); assert.equal(result.canUploadReceipts, true);
+  for (const area of ['aluno', 'instrutor', 'afiliado', 'admin']) {
+    html = render(await Panel({ companyId, area }));
+    assert.match(html, /UPLOAD-TEST/); assert.match(html, new RegExp(`data-area="${area}"`));
+    assert.match(html, new RegExp(`data-payment="${paymentId}"`));
+  }
+  editError = { message: 'private details' }; result = await read(companyId);
+  assert.equal(result.kind, 'ready'); assert.equal(result.canUploadReceipts, false);
+  html = render(await Panel({ companyId, area: 'aluno' })); assert.doesNotMatch(html, /UPLOAD-TEST/);
+  editError = null; rows = [{ ...row, voided_at: '2026-11-29T12:00:00Z' }];
+  html = render(await Panel({ companyId, area: 'aluno' })); assert.doesNotMatch(html, /UPLOAD-TEST/);
+  assert.match(html, /Anulado/);
+  rows = [row]; receipts = false;
+  html = render(await Panel({ companyId, area: 'aluno' })); assert.doesNotMatch(html, /UPLOAD-TEST/);
+  assert.equal((await read(companyId)).canUploadReceipts, false);
+  receipts = true;
   workspace = { kind: 'ready', companies: [] }; html = render(await Panel({ companyId, area: 'aluno' }));
   assert.doesNotMatch(html, /REF-TESTE|payment-receipt|15000/); assert.match(html, /não tem acesso financeiro/);
 
