@@ -8,4 +8,9 @@ A lista retorna referência, valor, forma, data e situação. Não consulta perf
 
 A supervisão Admin AAL2 permite consultar os registros, mas não concede acesso global a arquivos privados. O link de download só aparece se a conta também tiver permissão financeira na empresa, conforme a política atual do Storage.
 
-Não há gravação de pagamentos, RPC nova, upload no workspace ou ativação. Antes de liberar, homologar as dependências e o Storage em ambiente apropriado, conferir permissões reais por perfil, concluir a identificação/autorização dos instrutores e o procedimento para corrigir comprovantes enviados por engano. Testes locais são simulados e não comprovam que o banco remoto está pronto.
+O workspace permite anexar comprovantes a pagamentos existentes, em seção expansível por registro, quando a flag de comprovantes está ativa e a conta possui `finance.edit`. A leitura de relatórios e a supervisão Admin não concedem edição. Pagamentos anulados não exibem o formulário. A rota POST e a política do Storage repetem a autorização; arquivos existentes não são substituídos. Depois do sucesso, o formulário mostra confirmação e download. Cliques simultâneos são bloqueados antes da atualização visual.
+
+Não há gravação de pagamentos, RPC nova, migração nova ou ativação. Antes de liberar, homologar as dependências e o Storage em ambiente apropriado, conferir permissões reais por perfil, concluir a identificação/autorização dos instrutores e o procedimento para corrigir comprovantes enviados por engano. Testes locais são simulados e não comprovam que o banco remoto está pronto.
+
+
+Validação local desta integração: `node scripts/test-company-payment-readonly.mjs`, `node scripts/test-business-receipt-upload.mjs`, `node scripts/test-payment-receipt-form.mjs` e `node scripts/test-instructor-company-payments.mjs`. Os testes verificam as quatro áreas, permissão de relatório sem edição, falha de autorização, pagamento anulado, flags desligadas, envio simultâneo, resposta de sucesso e falha. São testes com dependências simuladas; não substituem teste visual ou sessão real do Supabase.

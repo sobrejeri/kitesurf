@@ -1,12 +1,13 @@
 import 'server-only';
 import { getViewer } from '@/lib/auth';
 import { readCompanyWorkspace } from '@/lib/business/core-data';
+import { businessReceiptsEnabled } from '@/lib/business/payment-receipt-feature';
 import { businessCoreEnabled } from '@/lib/business/core-feature';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 type PaymentRow = { id: string; company_id: string; cents: number; method: string; reference: string; paid_on: string; confirmed_at: string | null; voided_at: string | null };
 export type CompanyPaymentResult = { kind: 'disabled' | 'denied' | 'unavailable' } | {
-  kind: 'ready'; companyName: string; hasMore: boolean; canDownloadReceipts: boolean;
+  kind: 'ready'; companyName: string; hasMore: boolean; canDownloadReceipts: boolean; canUploadReceipts: boolean;
   payments: { id: string; cents: number; method: string; reference: string; paidOn: string; status: 'voided' | 'confirmed' | 'pending' }[];
 };
 
@@ -31,7 +32,11 @@ export async function readCompanyPayments(companyId: string): Promise<CompanyPay
     if (result.error) return { kind: 'unavailable' };
     const rows = result.data ?? [];
     if (rows.some(row => row.company_id !== companyId || !Number.isSafeInteger(row.cents) || row.cents < 1)) return { kind: 'unavailable' };
-    return { kind: 'ready', companyName: company.name, hasMore: rows.length > 100, canDownloadReceipts: permission.data === true, payments: rows.slice(0, 100).map(row => ({
+    // Reading reports never grants edit access. Storage and POST repeat this check.
+    const edit = businessReceiptsEnabled()
+      ? await db.rpc('company_any_permission', { p_company: companyId, p_permission: 'finance.edit' })
+      : null;
+    return { kind: 'ready', canUploadReceipts: !edit?.error && edit?.data === true, companyName: company.name, hasMore: rows.length > 100, canDownloadReceipts: permission.data === true, payments: rows.slice(0, 100).map(row => ({
       id: row.id, cents: row.cents, method: row.method, reference: row.reference, paidOn: row.paid_on,
       status: row.voided_at ? 'voided' : row.confirmed_at ? 'confirmed' : 'pending',
     })) };
