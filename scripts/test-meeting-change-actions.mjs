@@ -8,9 +8,15 @@ const requireNode = createRequire(import.meta.url);
 const transpile = (source) => ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
+// Keep the 72-hour fixture independent of the day CI runs.
+const instant = Date.parse('2026-11-20T12:00:00Z');
+class FixtureDate extends Date {
+  constructor(...args) { super(...(args.length ? args : [instant])); }
+  static now() { return instant; }
+}
 const schedule = { exports: {} };
 vm.runInNewContext(transpile(readFileSync(new URL('../src/lib/student-schedule.ts', import.meta.url), 'utf8')), {
-  module: schedule, exports: schedule.exports, require: () => { throw new Error('Unexpected schedule import'); }, Date,
+  module: schedule, exports: schedule.exports, require: () => { throw new Error('Unexpected schedule import'); }, Date: FixtureDate,
 });
 const meetingId = '11111111-1111-4111-8111-111111111111';
 const bookingId = '22222222-2222-4222-8222-222222222222';
@@ -32,7 +38,7 @@ const deps = {
 };
 const module = { exports: {} };
 vm.runInNewContext(transpile(readFileSync(new URL('../src/app/actions/meeting-change.ts', import.meta.url), 'utf8')), {
-  module, exports: module.exports, Date, console: { error() {} },
+  module, exports: module.exports, Date: FixtureDate, console: { error() {} },
   require(id) {
     if (!(id in deps)) throw new Error('Unexpected import: ' + id);
     return deps[id];

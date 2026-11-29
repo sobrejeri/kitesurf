@@ -184,6 +184,26 @@ jobs:
           npm ci --prefix scripts/push-dispatcher --ignore-scripts --no-audit --no-fund
           node scripts/test-push-dispatcher.mjs
       - run: pnpm build
+      - run: node scripts/test-business-core-data.mjs
+      - run: node --experimental-strip-types scripts/test-admin-indicators.mjs
+      - run: node --experimental-strip-types scripts/test-business-shell.mjs
+      - run: node --experimental-strip-types scripts/test-business-services.mjs
+      - run: node --experimental-strip-types scripts/test-business-bookings.mjs
+      - run: node --experimental-strip-types scripts/test-business-cash.mjs
+      - run: node --experimental-strip-types scripts/test-business-finance.mjs
+      - run: node --experimental-strip-types scripts/test-business-stock.mjs
+      - run: node --experimental-strip-types scripts/test-business-shop.mjs
+      - run: node --experimental-strip-types scripts/test-public-store.mjs
+      - run: node --experimental-strip-types scripts/test-business-affiliates.mjs
+      - run: node --experimental-strip-types scripts/test-business-company.mjs
+      - run: node --experimental-strip-types scripts/test-business-instructors.mjs
+      - run: node scripts/test-instructor-company-payments.mjs
+      - run: node scripts/test-business-receipt-upload.mjs
+      - run: node scripts/test-payment-receipt-form.mjs
+      - run: node scripts/test-company-payment-readonly.mjs
+      - run: node --experimental-strip-types scripts/test-public-store-submit.mjs
+      - run: node --experimental-strip-types scripts/test-public-store-action-result.mjs
+      - run: node --experimental-strip-types scripts/test-business-public-store-gate.mjs
       - name: Run isolated database migrations and SQL assertions
         # Avoid Ubuntu apt mirrors: their DNS can fail on hosted runners.
         # The official PostgreSQL image has all required server/client tools.
