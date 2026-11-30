@@ -131,7 +131,7 @@
 .escola .marketplace .market-rail-controls button:hover{background:#f1f7f8;border-color:#176e83}
 
 /* Compact, uniform offer tiles. A sparse shelf must never enlarge its products. */
-.escola .marketplace{--offer-width:160px;--offer-height:276px;--offer-photo:116px;--offer-gap:10px}
+.escola .marketplace{--offer-width:160px;--offer-height:290px;--offer-photo:116px;--offer-gap:10px}
 .escola .marketplace .market-grid{grid-template-columns:repeat(auto-fill,minmax(0,var(--offer-width)));justify-content:start;gap:var(--offer-gap)}
 .escola .marketplace .market-rail{grid-auto-columns:var(--offer-width);gap:var(--offer-gap)}
 .escola .marketplace .market-card{width:100%;height:var(--offer-height);min-width:0;box-sizing:border-box}
@@ -154,9 +154,14 @@
 .escola .marketplace .market-store-card .market-card-body{gap:5px}
 .escola .marketplace .market-store-card .market-visit{font-size:12px}
 @media(max-width:700px){
-  .escola .marketplace{--offer-width:144px;--offer-height:260px;--offer-photo:104px;--offer-gap:8px}
+  .escola .marketplace{--offer-width:144px;--offer-height:274px;--offer-photo:104px;--offer-gap:8px}
   .escola .marketplace .market-grid{grid-template-columns:repeat(auto-fill,minmax(0,var(--offer-width)))}
   .escola .marketplace .market-rail{grid-auto-columns:var(--offer-width)}
   .escola .marketplace .market-price{font-size:17px}
 }
-@media(max-width:350px){.escola .marketplace{--offer-width:130px;--offer-height:254px;--offer-photo:98px}}
+@media(max-width:350px){.escola .marketplace{--offer-width:130px;--offer-height:268px;--offer-photo:98px}}
+
+.escola .marketplace .market-price-block{margin-top:auto;min-width:0}
+.escola .marketplace .market-price-prefix{display:block;font-size:10px;line-height:12px;color:#66727a;height:12px}
+.escola .marketplace .market-price-block .market-price{margin-top:0;padding-top:0;font-size:clamp(14px,3.8vw,19px)}
+.escola .marketplace .market-price-block .market-price small{font-size:10px}
