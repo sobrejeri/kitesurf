@@ -23,8 +23,9 @@ const bookingId = '22222222-2222-4222-8222-222222222222';
 const requestId = '33333333-3333-4333-8333-333333333333';
 const calls = [];
 let rpcError = null;
+let transportFailure = false;
 let role = 'student';
-const db = { async rpc(name, args) { calls.push({ name, args }); return { error: rpcError }; } };
+const db = { async rpc(name, args) { calls.push({ name, args }); if (transportFailure) throw new Error('Network failure after dispatch'); return { error: rpcError }; } };
 const deps = {
   'next/cache': { revalidatePath() {} },
   zod: requireNode('zod'),
@@ -38,7 +39,7 @@ const deps = {
 };
 const module = { exports: {} };
 vm.runInNewContext(transpile(readFileSync(new URL('../src/app/actions/meeting-change.ts', import.meta.url), 'utf8')), {
-  module, exports: module.exports, Date: FixtureDate, console: { error() {} },
+  module, exports: module.exports, Date: FixtureDate, console: { error() {}, warn() {} },
   require(id) {
     if (!(id in deps)) throw new Error('Unexpected import: ' + id);
     return deps[id];
@@ -94,3 +95,29 @@ assert.equal(result.error, 'Forbidden');
 rpcError = null;
 
 console.log('PASS: reschedule civil dates/72h, Ceará timezone, accept/reject and student replacement server actions (isolated mocks)');
+
+transportFailure = true;
+const uncertain = [
+  () => requestMeetingChange({}, proposal('2026-12-01T10:00')),
+  () => respondMeetingChange({}, form({ requestId, bookingId, decision: 'accept' })),
+  () => resolveStudentChange({}, form({ requestId, bookingId, choice: 'cancel' })),
+];
+for (const invoke of uncertain) {
+  const before = calls.length;
+  const response = await invoke();
+  assert.match(response.error, /Não foi possível confirmar a operação/);
+  assert.equal(response.ok, undefined);
+  assert.equal(calls.length, before + 1, 'Ambiguous transport failure must never automatically retry a mutation');
+}
+role = 'instructor';
+for (const invoke of [
+  () => module.exports.releaseMyBooking({}, form({ bookingId, reason: 'Imprevisto de teste' })),
+  () => module.exports.respondBookingReassignment({}, form({ offerId: requestId, decision: 'accept' })),
+]) {
+  const before = calls.length;
+  const response = await invoke();
+  assert.match(response.error, /Não foi possível confirmar a operação/);
+  assert.equal(calls.length, before + 1);
+}
+transportFailure = false;
+console.log('PASS: all five meeting mutation actions report uncertain outcomes and never retry automatically');
