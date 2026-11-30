@@ -120,6 +120,14 @@ begin
                 and tstzrange(m.starts_at - make_interval(mins => v_buffer),
                               m.starts_at + make_interval(mins => m.minutes + v_buffer), '[)') && tstzrange(p_start, v_end, '[)'))
   then return false; end if;
+  -- Keep external lessons protected during rescheduling as well as initial booking.
+  if pg_catalog.to_regclass('public.company_external_bookings') is not null then
+    if exists (select 1 from public.company_external_bookings e
+      where e.instructor_id = p_instructor and e.status in ('confirmed', 'done')
+        and tstzrange(e.starts_at - make_interval(mins => v_buffer),
+          e.starts_at + make_interval(mins => e.minutes + v_buffer), '[)') && tstzrange(p_start, v_end, '[)'))
+    then return false; end if;
+  end if;
   return true;
 end $$;
 
