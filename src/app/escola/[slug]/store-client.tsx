@@ -72,7 +72,7 @@ export function StoreClient({ catalog }: { catalog: StoreCatalog }) {
 
       {catalog.products.length > 0 && <h2>Produtos</h2>}
       {catalog.products.map((p) => (
-        <div className="card" key={p.id}>
+        <div className="card" id={`product-${p.id}`} key={p.id}>
           <div className="row"><h3>{p.name}</h3><span className="price">{brl(p.price_cents)}</span></div>
           {p.category && <p className="muted">{p.category}</p>}
           <div className="chips">
@@ -162,7 +162,7 @@ function LessonCard({ slug, service, units, onAdd }: { slug: string; service: St
   if (!su) return null;
   const unit = units.find((u) => u.id === unitId);
   return (
-    <div className="card">
+    <div className="card" id={`lesson-${service.id}`}>
       <div className="row"><h3>{service.name}</h3><span className="price">{brl(su.price_cents)}</span></div>
       <p className="muted">{minutesLabel(service.minutes)}{service.description ? ` · ${service.description}` : ''}</p>
       <label htmlFor={`u-${service.id}`}>Unidade</label>
@@ -197,7 +197,7 @@ function RentalCard({ rental, unitName, onAdd }: { rental: StoreCatalog['rentals
   const [hours, setHours] = useState(1);
   const total = useMemo(() => rental.cents_per_hour * hours, [rental.cents_per_hour, hours]);
   return (
-    <div className="card">
+    <div className="card" id={`rental-${rental.type}`}>
       <div className="row"><h3>{rentalName(rental.type)}</h3><span className="price">{brl(rental.cents_per_hour)}/h</span></div>
       <label htmlFor={`h-${rental.type}`}>Horas</label>
       <select id={`h-${rental.type}`} value={hours} onChange={(e) => setHours(Number(e.target.value))}>
