@@ -124,3 +124,8 @@
 .escola .marketplace .market-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:14px}
 @media(max-width:1000px){.escola .marketplace .market-rail{grid-auto-columns:calc((100% - 36px)/4)}}
 @media(max-width:700px){.escola .marketplace .market-hero{padding:18px 14px}.escola .marketplace .market-tabs{gap:4px;padding:5px}.escola .marketplace .market-shelf{padding:12px 9px 8px}.escola .marketplace .market-rail{grid-auto-columns:calc((100% - 20px)/2.15);gap:8px}.escola .marketplace .market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.escola .marketplace .market-price{font-size:19px}.escola .marketplace .market-art{margin:8px 8px 0}.escola .marketplace .market-shelf-head h2{font-size:16px}}
+
+.escola .marketplace .market-rail-frame{position:relative}
+.escola .marketplace .market-rail-controls{display:flex;justify-content:flex-end;gap:8px;margin-top:5px}
+.escola .marketplace .market-rail-controls button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #dce2e4;color:#176e83;background:#fff}
+.escola .marketplace .market-rail-controls button:hover{background:#f1f7f8;border-color:#176e83}
