@@ -419,3 +419,23 @@ assert.ok(
 );
 
 console.log('PASS: desktop layout and profile photo plus layered meeting-conflict protection');
+
+const density = read('src/app/aluno/(app)/desktop-secondary.css').split('/* V1 desktop density:')[1];
+const workspaceDensity = read('src/app/globals.css').split('/* V1 professional workspaces:')[1];
+assert.ok(density && workspaceDensity, 'Both student and professional shells have a desktop density standard');
+for (const styles of [density, workspaceDensity]) {
+  assert.match(styles, /@media \(min-width:1024px\)/);
+  assert.doesNotMatch(styles, /\bzoom\s*:|transform\s*:\s*scale\(/, 'No artificial browser zoom or scaled layout');
+}
+assert.match(density,/--pc-sidebar-width:220px/);
+assert.match(density,/--pc-topbar-height:56px/);
+assert.match(density,/width:calc\(100% - var\(--pc-sidebar-width\)\)/);
+assert.match(density,/\.vento-pc-next-hero\{min-height:300px/);
+assert.match(density,/\.vento-pc-explore-tile\{min-height:156px/);
+for (const selector of ['vento-pc-lessons-list','kite-modelo3--evolution','kite-modelo3--profile','vento-pc-builder','vento-pc-voucher-layout','vento-pc-notices-screen','vento-pc-central-screen','vento-pc-incidents-screen','vento-pc-policies-screen']) assert.ok(density.includes(selector), selector);
+assert.match(workspaceDensity,/--vk-desktop-sidebar:220px/);
+assert.match(workspaceDensity,/--vk-desktop-topbar:56px/);
+for (const marker of ['vk-desktop-workspace','vk-workspace-header','vk-workspace-main']) assert.ok(shell.includes(marker), marker);
+assert.match(density,/max-width:1199px/);
+assert.match(workspaceDensity,/max-width:1199px/);
+console.log('PASS: compact desktop density is scoped to both shells without global zoom; narrow desktop breakpoints preserved');
