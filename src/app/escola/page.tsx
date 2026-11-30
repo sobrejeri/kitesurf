@@ -10,7 +10,7 @@ export default async function EscolasPage() {
     <>
       <span className="eyebrow">Escolas parceiras</span>
       <h1>Escolha sua escola</h1>
-      <p className="lead">Veja aulas, produtos e aluguel. Você faz o pedido e a escola confirma com você. Nada é cobrado aqui.</p>
+      <p className="lead">Consulte aulas, produtos e aluguéis. Nas escolas que recebem pedidos, a equipe combina os detalhes com você.</p>
       <div style={{ marginTop: 18 }}>
         {stores.length === 0 && <div className="card"><p className="muted">Nenhuma escola publicou a loja ainda.</p></div>}
         {stores.map((s) => (

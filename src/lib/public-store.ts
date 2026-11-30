@@ -95,6 +95,7 @@ export const CancelInput = z.strictObject({ number: z.string().max(40), token: z
 /** Mensagens do banco em português; o que não conhecemos vira um texto genérico (nunca o erro cru). */
 export function friendlyOrderError(message: string): string {
   const m = message.toLowerCase();
+  if (m.includes('store is catalog only')) return 'Esta vitrine está aberta somente para consulta.';
   if (m.includes('too many requests')) return 'Muitos pedidos por esse número agora. Tente de novo mais tarde ou chame a escola no WhatsApp.';
   if (m.includes('invalid phone')) return 'Informe o WhatsApp com DDD (10 a 13 números).';
   if (m.includes('invalid name')) return 'Informe seu nome (3 a 80 letras).';

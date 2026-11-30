@@ -49,7 +49,20 @@ begin
   -- Preparação: loja completa na empresa A; empresa B só para isolamento.
   perform pg_temp.act_as(o1); a := public.create_company('Escola Vitrine A Ltda', 'Escola VA', '66778899000186'); perform pg_temp.reset();
   perform pg_temp.act_as(o2); b := public.create_company('Escola Vitrine B Ltda', 'Escola VB', '77889900000166'); perform pg_temp.reset();
-  perform pg_temp.act_as(adm); perform public.admin_set_company_status(a, 'active', 'Documentos conferidos'); perform public.admin_set_company_status(b, 'active', 'Documentos conferidos'); perform pg_temp.reset();
+  perform pg_temp.act_as(o1);
+  begin perform public.approve_pending_company(a, 'Aprovação indevida'); raise exception 'owner approved school';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.reset(); perform pg_temp.act_as(adm, 'aal1');
+  begin perform public.approve_pending_company(a, 'Aprovação indevida'); raise exception 'approval without second factor';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.reset(); perform pg_temp.act_as(adm);
+  perform public.approve_pending_company(a, 'Documentos conferidos');
+  perform public.approve_pending_company(a, 'Reenvio da aprovação');
+  perform public.admin_set_company_status(b, 'suspended', 'Cadastro suspenso');
+  begin perform public.approve_pending_company(b, 'Formulário antigo'); raise exception 'stale approval reactivated school';
+  exception when object_not_in_prerequisite_state then null; end;
+  perform public.admin_set_company_status(b, 'active', 'Documentos conferidos'); perform pg_temp.reset();
+  assert (select count(*) from public.company_audit_logs where company_id=a and action='company.status')=1, 'approval retry writes one audit event';
   perform pg_temp.act_as(o1);
   u1 := public.create_unit(a, 'Preá Beach', 'Cruz', 'Av. da Praia, 120', null, null, '06:00', '20:00');
   u2 := public.create_unit(a, 'Jeri Centro', 'Jijoca de Jericoacoara', 'Rua Principal, 45', null, null, '06:00', '20:00');
@@ -199,6 +212,24 @@ begin
   perform pg_temp.act_as(al1); perform public.cancel_public_order(num2, null, 'Mudei de ideia'); perform pg_temp.reset();
   assert (select status from public.company_orders where number = num2) = 'cancelled' and (select cancel_reason from public.company_orders where number = num2) like 'Cliente:%' and (select used from public.company_coupons where company_id = a and code = 'VENTO10') = 1, 'cancelled by the customer; the coupon use is not returned';
   perform pg_temp.visitor(); k := public.get_public_order(res.order_number, res.token); perform pg_temp.reset();
+
+  -- The same published catalog stays visible without accepting orders or storing customer details.
+  select count(*) into n from public.company_orders where company_id = a;
+  perform pg_temp.act_as(o2);
+  begin perform public.set_store_catalog_only(a,'Vitrine alheia','','azul'); raise exception 'other company changed ordering mode';
+  exception when insufficient_privilege then null; end;
+  perform pg_temp.reset(); perform pg_temp.act_as(o1);
+  perform public.set_store_catalog_only(a, 'Ventos do Norte', 'Consulta', 'azul');
+  perform pg_temp.reset(); perform pg_temp.visitor();
+  cat := public.public_store_catalog('ventos-do-norte');
+  assert cat #>> '{store,whatsapp}' = '' and jsonb_array_length(cat->'products') > 0, 'public display-only catalog';
+  begin perform public.create_public_order('ventos-do-norte','Cliente de teste','88000000000',jsonb_build_array(item_p));
+    raise exception 'catalog-only accepted an order';
+  exception when object_not_in_prerequisite_state then assert sqlerrm = 'Store is catalog only'; end;
+  perform pg_temp.reset();
+  assert (select count(*) from public.company_orders where company_id=a)=n, 'no customer data saved';
+  perform pg_temp.act_as(o1); perform public.set_store_settings(a, 'Ventos do Norte', '', '88999990000', 'azul'); perform pg_temp.reset();
+  assert not (select catalog_only from public.company_store_settings where company_id=a), 'ordering explicitly re-enabled';
 
   -- 9. A equipe vê os pedidos públicos; outra empresa não.
   perform pg_temp.act_as(at_); assert exists (select 1 from public.company_orders where number = num and origin = 'vitrine' and customer_name = 'Cliente Visitante'), 'the school sees the public order and who made it'; perform pg_temp.reset();
