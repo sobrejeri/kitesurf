@@ -121,3 +121,28 @@ assert.ok(/grant execute on function public\.set_store_public\(uuid, text, boole
 assert.ok(!/grant[^;]*(company_place_order|company_slot_ok|company_published_id|company_public_limits)[^;]*to (anon|authenticated)/.test(sql), 'internal helpers are never granted to the client');
 
 console.log('PASS: student storefront (choices-only input, cart tampering, database messages, visibility and touch targets)');
+
+const { flattenMarketplace, filterMarketplace } = await import('../src/lib/marketplace.ts');
+const listing = (slug,name,cities) => ({slug,name,cities,accent:'preto',slogan:null});
+const a = listing('loja-a','Loja A',['Cruz','Jijoca']);
+const b = listing('loja-b','Loja B',['Camocim']);
+const unit = (id,city) => ({id,city,name:city,address:null,opens:'08:00',closes:'17:00'});
+const productA = {id:'same-id',name:'Boné azul',category:'Acessórios',price_cents:4500,units:[{unit_id:'u-a',available:true},{unit_id:'u-a2',available:false}]};
+const catalogA = {store:{slug:a.slug,whatsapp:'88999990000'},units:[unit('u-a','Cruz'),unit('u-a2','Jijoca')],products:[productA,{...productA,id:'sold-out',units:[{unit_id:'u-a',available:false}]}],services:[{id:'lesson-a',name:'Aula iniciante',minutes:120,units:[{unit_id:'u-a',price_cents:30000,instructors:[{id:'ins',first_name:'Teste'}]},{unit_id:'u-a2',price_cents:32000,instructors:[{id:'ins',first_name:'Teste'}]}]},{id:'no-instructor',name:'Aula indisponível',minutes:60,units:[{unit_id:'u-a',price_cents:10000,instructors:[]}]}],packages:[{id:'pack-a',name:'Pacote A',service_name:'Aula iniciante',lessons:3,valid_days:30,price_cents:80000}],rentals:[{type:'pipa',cents_per_hour:7000,units:[{unit_id:'u-a',available:1}]},{type:'prancha',cents_per_hour:4000,units:[{unit_id:'u-a',available:0}]}]};
+const catalogB = {store:{slug:b.slug,whatsapp:''},units:[unit('u-b','Camocim')],products:[{...productA,name:'Boné vermelho',price_cents:3500,units:[{unit_id:'u-b',available:true}]}],services:[],rentals:[]};
+const market = flattenMarketplace([{listing:a,catalog:catalogA},{listing:b,catalog:catalogB},{listing:b,catalog:catalogA}]);
+assert.equal(market.length,5,'published catalogs contribute all available categories; mismatched slug is ignored');
+assert.equal(new Set(market.map(x=>x.key)).size,5,'same item ID from different stores remains separate');
+assert.deepEqual(filterMarketplace(market,'bone','product','','price-asc').map(x=>x.slug),['loja-b','loja-a'],'accent-insensitive search across schools and price sort');
+assert.equal(filterMarketplace(market,'','product','Jijoca','name').length,0,'city without stock does not advertise product availability');
+assert.equal(filterMarketplace(market,'','product','Cruz','name').length,1);
+assert.equal(filterMarketplace(market,'','rental','','name').length,1,'unavailable rental omitted');
+assert.equal(filterMarketplace(market,'','lesson','','name')[0].from,true,'variable unit prices display starting price');
+assert.equal(market.find(x=>x.kind==='package').inquiryOnly,true,'packages remain consult-only');
+assert.equal(market.find(x=>x.slug==='loja-b').inquiryOnly,true,'catalog-only store remains consult-only');
+assert.ok(market.every(x=>!('accent' in x)&&!('whatsapp' in x)),'central catalog never sends seller theme or contact details');
+assert.match(read('src/app/escola/page.tsx'),/readMarketplace\(/);
+assert.match(read('src/app/escola/marketplace-client.tsx'),/encodeURIComponent\(item\.slug\)/);
+assert.match(read('src/app/escola/[slug]/page.tsx'),/data-accent=\{catalog\.store\.accent/);
+assert.match(read('src/components/shells.tsx'),/marketplaceEnabled \? \[\{href:'\/escola',label:'Marketplace'/);
+console.log('PASS: multi-store marketplace aggregation, filters, availability, seller isolation and scoped visual identity');
