@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { AREA_HEADER, areaFromParam, areaFromPath, loginPath, sessionCookieName } from '@/lib/app-areas';
 import { supabaseConfig } from '@/lib/env';
+import { businessCoreEnabled, businessRouteKind } from '@/lib/business/core-feature';
+import { businessPublicStoreEnabled } from '@/lib/business/public-store-feature';
 
 /**
  * Runs before every page. It works out which of the four apps the URL belongs
@@ -24,6 +26,10 @@ function isPublic(pathname: string): boolean {
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const businessKind = businessRouteKind(pathname);
+  if ((businessKind === 'company' && !businessCoreEnabled()) || (businessKind === 'store' && !businessPublicStoreEnabled())) {
+    return new NextResponse('Página indisponível.', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+  }
   // This private API serves school owners and instructors in different app
   // sessions. The chosen area selects a cookie only; Storage RLS authorizes it.
   const area = pathname === '/api/business/payment-receipt'
