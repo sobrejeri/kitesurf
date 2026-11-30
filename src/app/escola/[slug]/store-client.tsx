@@ -180,7 +180,7 @@ function LessonCard({ slug, service, units, onAdd }: { slug: string; service: St
       {date && instructorId && (
         <div className="chips" aria-live="polite">
           {busy || slots === null ? <span className="muted">Buscando horários…</span>
-            : currentResult?.failed ? <span className="muted">Não foi possível consultar os horários. Selecione novamente o dia.</span>
+            : currentResult?.failed ? <span className="muted">Não foi possível consultar os horários. Atualize a página ou escolha outro dia.</span>
             : slots.length === 0 ? <span className="muted">Sem horários livres nesse dia.</span>
               : slots.map((t) => (
                 <button key={t} type="button" className="chip"
