@@ -104,10 +104,20 @@ begin
   begin perform public.set_store_public(b, 'ventos-do-norte', true); raise exception 'duplicate slug'; exception when unique_violation then null; end;
   perform pg_temp.reset();
 
+  -- Packages are read-only public offers, limited to active services in this company.
+  insert into public.company_packages(company_id,service_id,name,lessons,price_cents,valid_days,active)
+  values (a,svc,'Pacote público A',3,70000,30,true), (a,svc,'Pacote oculto A',3,65000,30,false);
+
   -- 2. Catálogo público: só campos permitidos.
   perform pg_temp.visitor(); cat := public.public_store_catalog('VENTOS-DO-NORTE'); perform pg_temp.reset();
   assert cat -> 'store' ->> 'name' = 'Ventos do Norte' and cat -> 'store' ->> 'whatsapp' = '88999990000', 'store header';
   assert jsonb_array_length(cat -> 'units') = 2 and jsonb_array_length(cat -> 'services') = 1 and jsonb_array_length(cat -> 'products') = 2 and jsonb_array_length(cat -> 'rentals') = 1, 'what is offered';
+  assert jsonb_array_length(cat->'packages') = 1
+    and cat #>> '{packages,0,name}' = 'Pacote público A'
+    and (cat #>> '{packages,0,price_cents}')::int = 70000
+    and (cat #>> '{packages,0,lessons}')::int = 3
+    and (cat #>> '{packages,0,valid_days}')::int = 30, 'only active package with public price and validity';
+  assert cat::text !~ 'Pacote oculto A', 'inactive package remains private';
   assert (cat #>> '{services,0,units,0,price_cents}')::int = 26000 and (cat #>> '{services,0,units,0,instructors,0,first_name}') = 'Denilson', 'price and the instructor''s first name only';
   assert cat::text !~ 'Souza|Lima|@pub|commission|bps|cost|created_by|affiliate|8899999000[^0]', 'no surname, e-mail, commission, cost or affiliate data';
   assert (select bool_and(not (u ? 'qty')) from jsonb_array_elements(cat -> 'products') p, jsonb_array_elements(p -> 'units') u), 'stock is a yes/no, never the exact quantity';
@@ -302,6 +312,7 @@ begin
     cat := public.public_store_catalog('ventos-do-norte');
     assert cat::text !~ 'Produto da B|Loja B|Unidade B|Aula da B|Camocim', 'the catalog of A has nothing of B';
     cat := public.public_store_catalog('loja-b');
+    assert jsonb_array_length(cat->'packages') = 0 and cat::text !~ 'Pacote público A', 'another school cannot see A packages';
     assert cat::text ~ 'Produto da B' and cat::text !~ 'Camiseta|Ventos do Norte|Aula iniciante|Preá|prancha', 'the catalog of B has nothing of A';
     perform pg_temp.reset();
 
