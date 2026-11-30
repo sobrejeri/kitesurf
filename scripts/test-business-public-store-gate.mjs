@@ -46,3 +46,19 @@ try {
   await actions.placePublicOrder(input); assert.equal(calls, 2); assert.equal(cookies, 1);
   console.log('PASS: every public store read and action stays closed before both explicit gates, without database calls');
 } finally { keys.forEach((key, i) => { if (previous[i] === undefined) delete process.env[key]; else process.env[key] = previous[i]; }); }
+
+const coreFeature = load('src/lib/business/core-feature.ts', {});
+for (const path of ['/admin/business','/admin/business/lojinha','/admin/empresas/123','/aluno/empresa','/instrutor/empresa/123/pagamentos','/afiliado/empresa','/api/business/payment-receipt']) {
+  assert.equal(coreFeature.businessRouteKind(path), 'company', path);
+}
+for (const path of ['/escola','/escola/escola-teste-ventokite','/escola/pedido/123','/aluno/pedidos']) {
+  assert.equal(coreFeature.businessRouteKind(path), 'store', path);
+}
+for (const path of ['/aluno/inicio','/aluno/aulas','/aluno/reservar','/aluno/conta','/instrutor/hoje','/instrutor/agenda','/admin/visao','/admin/reservas','/afiliado/inicio','/afiliado/divulgar','/api/version','/escolar','/admin/business-other']) {
+  assert.equal(coreFeature.businessRouteKind(path), null, path);
+}
+const proxy = readFileSync('src/proxy.ts','utf8');
+assert.match(proxy, /businessRouteKind\(pathname\)/);
+assert.ok(proxy.indexOf('businessRouteKind(pathname)') < proxy.indexOf('createServerClient(supabaseConfig.url'), 'disabled business routes stop before auth and database');
+assert.match(proxy,/status: 404, headers: \{ 'Cache-Control': 'no-store'/);
+console.log('PASS: V1 hides business-only routes and preserves independent lessons, admin and affiliates');
