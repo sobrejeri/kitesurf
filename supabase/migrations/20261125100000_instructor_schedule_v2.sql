@@ -82,7 +82,8 @@ declare v jsonb; st timestamptz; en timestamptz; buff integer := 0;
 begin
   select buffer_minutes into buff from public.instructor_schedule_settings where instructor_id = p_id;
   buff := coalesce(buff, 0);
-  if jsonb_typeof(p_meetings) <> 'array' then return false; end if;
+  if p_id is null or jsonb_typeof(p_meetings) is distinct from 'array' then return false; end if;
+  if jsonb_array_length(p_meetings) = 0 then return false; end if;
   for v in select value from jsonb_array_elements(p_meetings) loop
     st := (v->>'starts_at')::timestamptz;
     en := st + make_interval(hours => (v->>'hours')::integer);
