@@ -294,6 +294,13 @@ begin
                 and tstzrange(m.starts_at, m.starts_at + make_interval(mins => m.minutes), '[)') && tstzrange(p_start, p_end, '[)')) then
     raise exception 'A pending reservation overlaps this block' using errcode = '55000';
   end if;
+  if pg_catalog.to_regclass('public.company_external_bookings') is not null then
+    if exists (select 1 from public.company_external_bookings e
+      where e.instructor_id = uid and e.status in ('confirmed', 'done')
+        and tstzrange(e.starts_at, e.starts_at + make_interval(mins => e.minutes), '[)') && tstzrange(p_start, p_end, '[)')) then
+      raise exception 'A confirmed class overlaps this block' using errcode = '55000';
+    end if;
+  end if;
   insert into public.instructor_time_off (instructor_id, starts_at, ends_at, reason, kind)
     values (uid, p_start, p_end, coalesce(p_reason, ''), p_kind) returning id into v_id;
   v_result := public.reconcile_instructor_availability(uid);
