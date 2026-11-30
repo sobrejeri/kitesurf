@@ -413,7 +413,7 @@ export function WorkspaceShell({
   const alertsLabel = unread > 0 ? `Abrir notificações (${unread} não lidas)` : 'Abrir notificações';
 
   return (
-    <div className="theme-pro flex min-h-dvh flex-col bg-canvas text-ink lg:flex-row">
+    <div className="theme-pro vk-desktop-workspace flex min-h-dvh flex-col bg-canvas text-ink lg:flex-row">
       <aside className="vk-chrome vk-sidebar hidden shrink-0 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[264px] lg:flex-col">
         <div className="px-5 pb-3.5 pt-5">
           <Link href={homeHref} aria-label="VentoKite — início do painel" className="inline-flex rounded-[8px]">
@@ -479,7 +479,7 @@ export function WorkspaceShell({
       />
 
       <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-line bg-surface/95 px-8 backdrop-blur lg:flex">
+        <div className="vk-workspace-header sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-line bg-surface/95 px-8 backdrop-blur lg:flex">
           <p className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
             <span className="shrink-0">{workspaceTitle}</span>
             {current ? (
@@ -515,7 +515,7 @@ export function WorkspaceShell({
             <WorkspaceProfileAvatar person={person} size={38} />
           </div>
         </div>
-        <main className="mx-auto w-full max-w-[1180px] px-4 pb-tabbar pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">{children}</main>
+        <main className="vk-workspace-main mx-auto w-full max-w-[1180px] px-4 pb-tabbar pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">{children}</main>
       </div>
 
       <TabBar
