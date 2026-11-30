@@ -129,3 +129,34 @@
 .escola .marketplace .market-rail-controls{display:flex;justify-content:flex-end;gap:8px;margin-top:5px}
 .escola .marketplace .market-rail-controls button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #dce2e4;color:#176e83;background:#fff}
 .escola .marketplace .market-rail-controls button:hover{background:#f1f7f8;border-color:#176e83}
+
+/* Compact, uniform offer tiles. A sparse shelf must never enlarge its products. */
+.escola .marketplace{--offer-width:160px;--offer-height:276px;--offer-photo:116px;--offer-gap:10px}
+.escola .marketplace .market-grid{grid-template-columns:repeat(auto-fill,minmax(0,var(--offer-width)));justify-content:start;gap:var(--offer-gap)}
+.escola .marketplace .market-rail{grid-auto-columns:var(--offer-width);gap:var(--offer-gap)}
+.escola .marketplace .market-card{width:100%;height:var(--offer-height);min-width:0;box-sizing:border-box}
+.escola .marketplace .market-item-link{flex:1;min-height:0;overflow:hidden}
+.escola .marketplace .market-art{height:var(--offer-photo);aspect-ratio:auto;flex:none;margin:8px 8px 0;padding:6px;gap:5px;box-sizing:border-box;overflow:hidden}
+.escola .marketplace .market-art img{width:100%;height:100%;object-fit:contain}
+.escola .marketplace .market-art .icon{width:35px;height:35px}
+.escola .marketplace .market-card-body{padding:8px 9px;gap:3px;min-height:0}
+.escola .marketplace .market-card-body h3{font-size:13px;line-height:17px;height:34px;flex:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.escola .marketplace .market-card-body p{font-size:11px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
+.escola .marketplace .market-price{font-size:19px;line-height:22px;padding-top:2px;margin-top:auto;white-space:nowrap;letter-spacing:-.25px}
+.escola .marketplace .market-price small{font-size:10px;letter-spacing:0}
+.escola .marketplace .market-consult{font-size:10px;line-height:12px;min-height:12px}
+.escola .marketplace .market-seller{padding:5px 9px;min-height:44px;height:44px;flex:none;box-sizing:border-box}
+.escola .marketplace .market-seller span{gap:2px;overflow:hidden}
+.escola .marketplace .market-seller strong,.escola .marketplace .market-seller small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.escola .marketplace .market-seller strong{font-size:11px}
+.escola .marketplace .market-seller small{font-size:10px}
+.escola .marketplace .market-seller .icon{width:16px;height:16px}
+.escola .marketplace .market-store-card .market-card-body{gap:5px}
+.escola .marketplace .market-store-card .market-visit{font-size:12px}
+@media(max-width:700px){
+  .escola .marketplace{--offer-width:144px;--offer-height:260px;--offer-photo:104px;--offer-gap:8px}
+  .escola .marketplace .market-grid{grid-template-columns:repeat(auto-fill,minmax(0,var(--offer-width)))}
+  .escola .marketplace .market-rail{grid-auto-columns:var(--offer-width)}
+  .escola .marketplace .market-price{font-size:17px}
+}
+@media(max-width:350px){.escola .marketplace{--offer-width:130px;--offer-height:254px;--offer-photo:98px}}
