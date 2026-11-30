@@ -885,3 +885,27 @@ body:has(.theme-pro) .btn-primary:hover,
     linear-gradient(135deg, #0b1220 0%, #10203f 100%);
   box-shadow: 0 10px 28px #0b122033;
 }
+
+/* V1 professional workspaces: shared desktop density for Instructor, Admin
+   and Affiliate. Never changes the mobile shell or the Business preview. */
+@media (min-width:1024px) {
+  .vk-desktop-workspace{--vk-desktop-sidebar:220px;--vk-desktop-topbar:56px;--vk-desktop-content:1280px;--vk-desktop-gutter:clamp(16px,2vw,28px)}
+  .vk-desktop-workspace>.vk-sidebar{width:var(--vk-desktop-sidebar)}
+  .vk-desktop-workspace>.vk-sidebar>div:first-child{padding:16px 14px 12px}
+  .vk-desktop-workspace>.vk-sidebar .vento-official-logo{width:168px}
+  .vk-desktop-workspace>.vk-sidebar>nav{padding-inline:10px}
+  .vk-desktop-workspace>.vk-sidebar>nav>div:not(:first-child){margin-top:12px}
+  .vk-desktop-workspace .vk-nav-link{min-height:36px;padding:7px 10px;font-size:13px;gap:9px}
+  .vk-desktop-workspace>.vk-sidebar>div:last-child{padding:10px 12px}
+  .vk-desktop-workspace .vk-workspace-header{height:var(--vk-desktop-topbar);padding-inline:var(--vk-desktop-gutter)}
+  .vk-desktop-workspace .vk-workspace-main{max-width:var(--vk-desktop-content);padding:20px var(--vk-desktop-gutter) 32px}
+  .vk-desktop-workspace .vk-page-header{margin-bottom:16px;gap:12px}
+  .vk-desktop-workspace .vk-page-header h1{font-size:26px}
+  .vk-desktop-workspace .vk-page-header p{margin-top:6px;line-height:1.5}
+  .vk-desktop-workspace .vk-workspace-main .rounded-card.p-5{padding:18px}
+  .vk-desktop-workspace .vk-workspace-main .rounded-card.p-4{padding:14px}
+  .vk-desktop-workspace .vk-workspace-main .vk-next-lesson{border-radius:16px}
+}
+@media (min-width:1024px) and (max-width:1199px){
+  .vk-desktop-workspace{--vk-desktop-sidebar:200px;--vk-desktop-gutter:16px}
+}
