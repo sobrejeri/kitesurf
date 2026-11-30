@@ -134,26 +134,17 @@ end $$;
 -- 3. Reconciliação (interna) e conflitos (somente leitura, do próprio instrutor) -------------------------------------------
 create function public.reconcile_instructor_availability(p_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare o record; h record; v_advanced integer := 0; v_conflicts integer; v_buffer integer;
+declare o record; h record; v_advanced integer := 0; v_conflicts integer;
 begin
   -- Decisão do responsável (26/11): recusar a mudança, nunca cancelar uma retenção ativa.
   -- O chamador já trava o instrutor. A leitura não trava a reserva: confirmação de validação
   -- trava reserva antes de atualizar o instrutor. Só recusamos, sem mutar a retenção;
   -- uma recusa desfaz a edição inteira antes de qualquer avanço de oferta.
-  select coalesce(buffer_minutes,0) into v_buffer from public.instructor_schedule_settings where instructor_id=p_id;
-  v_buffer:=coalesce(v_buffer,0);
   for h in select b.id from public.bookings b
             where b.instructor_id = p_id and b.status = 'awaiting_payment'
               and b.created_at >= now() - interval '10 minutes'
               and exists (select 1 from public.booking_meetings m where m.booking_id = b.id and m.status = 'scheduled'
-                           and (not public.instructor_slot_open(p_id, m.starts_at, m.starts_at + make_interval(mins => m.minutes::integer))
-                             or exists(select 1 from public.booking_meetings other
-                               join public.bookings ob on ob.id=other.booking_id
-                               where ob.instructor_id=p_id and other.id<>m.id and other.status<>'cancelled'
-                                 and (ob.status='confirmed' or (ob.status='awaiting_payment' and ob.created_at>=now()-interval '10 minutes'))
-                                 and tstzrange(other.starts_at-make_interval(mins=>v_buffer),
-                                   other.starts_at+make_interval(mins=>other.minutes+v_buffer),'[)')
-                                   && tstzrange(m.starts_at,m.starts_at+make_interval(mins=>m.minutes),'[)'))))
+                           and not public.can_move_meeting(p_id, m.id, m.starts_at, m.minutes::integer))
             order by b.id
   loop
     raise exception 'A pending reservation conflicts with the updated schedule' using errcode = '55000';
