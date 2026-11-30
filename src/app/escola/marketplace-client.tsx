@@ -22,7 +22,7 @@ function OfferCard({ item }: { item: MarketItem }) {
     <article className="market-card">
             <Link className="market-item-link" href={'/escola/'+encodeURIComponent(item.slug)+'#'+encodeURIComponent(item.anchor)}>
               <div className={'market-art kind-'+item.kind}><Icon name={symbols[item.kind]}/><span>Foto não cadastrada</span></div>
-              <div className="market-card-body"><h3>{item.name}</h3><p>{item.detail}</p><div className="market-price">{item.from && <small>A partir de </small>}{brl(item.cents)}{item.kind==='rental' && <small> /h</small>}</div>{item.inquiryOnly && <span className="market-consult">Somente consulta</span>}</div>
+              <div className="market-card-body"><h3>{item.name}</h3><p>{item.detail}</p><div className="market-price-block"><span className="market-price-prefix">{item.from ? 'A partir de' : '\u00a0'}</span><div className="market-price">{brl(item.cents)}{item.kind==='rental' && <small> /h</small>}</div></div><span className="market-consult">{item.inquiryOnly ? 'Somente consulta' : '\u00a0'}</span></div>
             </Link>
             <Link className="market-seller" href={'/escola/'+encodeURIComponent(item.slug)}><span><strong>{item.store}</strong><small>{item.cities.join(' · ')}</small></span><Icon name="chevron"/></Link>
           </article>
