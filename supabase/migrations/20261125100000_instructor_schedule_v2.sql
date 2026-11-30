@@ -93,6 +93,15 @@ begin
                   and tstzrange(m.starts_at - make_interval(mins => buff),
                                 m.starts_at + make_interval(mins => m.minutes + buff), '[)') && tstzrange(st, en, '[)'))
     then return false; end if;
+    -- Preserve the deployed Business availability guard even when its UI is disabled.
+    -- Older isolated baselines do not have this optional relation.
+    if pg_catalog.to_regclass('public.company_external_bookings') is not null then
+      if exists (select 1 from public.company_external_bookings e
+        where e.instructor_id = p_id and e.status in ('confirmed', 'done')
+          and tstzrange(e.starts_at - make_interval(mins => buff),
+            e.starts_at + make_interval(mins => e.minutes + buff), '[)') && tstzrange(st, en, '[)'))
+      then return false; end if;
+    end if;
   end loop;
   return true;
 end $$;
