@@ -12,6 +12,7 @@ import { FloatingChat } from '@/components/floating-chat';
 import { getViewer } from '@/lib/auth';
 import { initials } from '@/lib/people';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { businessPublicStoreEnabled } from '@/lib/business/public-store-feature';
 
 /** Explore and policies are public; every other student page calls requireRole. */
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
@@ -34,7 +35,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
   }
   const name = viewer ? viewer.fullName?.trim() || 'Aluno' : 'Visitante';
   return (
-    <StudentShell name={name} initials={initials(name)} photoUrl={photoUrl} signedIn={Boolean(viewer)} signOut={signOut}>
+    <StudentShell name={name} initials={initials(name)} photoUrl={photoUrl} signedIn={Boolean(viewer)} signOut={signOut} marketplaceEnabled={businessPublicStoreEnabled()}>
       {children}
       {viewer?.role === 'student' ? <FloatingChat key={viewer.id} area="aluno" viewerId={viewer.id}/> : null}
     </StudentShell>
