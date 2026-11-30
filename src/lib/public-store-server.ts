@@ -42,15 +42,22 @@ export async function readMarketplace() {
   const sources: { listing: PublicStoreListing; catalog: StoreCatalog }[] = [];
   let incomplete = false;
   if (!businessPublicStoreEnabled()) return { stores, sources, incomplete };
-  const db = await createSupabaseServerClient('aluno');
+  let db: Awaited<ReturnType<typeof createSupabaseServerClient>>;
+  try { db = await createSupabaseServerClient('aluno'); }
+  catch { return { stores, sources, incomplete: true }; }
   // Paginate the public directory to avoid PostgREST silently truncating the marketplace.
   const pageSize = 100;
+  const seen = new Set<string>();
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await db.rpc('public_store_list').order('slug', { ascending: true }).range(offset, offset + pageSize - 1);
-    if (error || !Array.isArray(data)) { incomplete = true; break; }
-    const page = data as PublicStoreListing[];
-    stores.push(...page);
-    if (page.length < pageSize) break;
+    try {
+      const { data, error } = await db.rpc('public_store_list').order('slug', { ascending: true }).range(offset, offset + pageSize - 1);
+      if (error || !Array.isArray(data)) { incomplete = true; break; }
+      const page = data as PublicStoreListing[];
+      const fresh = page.filter(s => Slug.safeParse(s.slug).success && !seen.has(s.slug));
+      if (fresh.length !== page.length) incomplete = true;
+      for (const entry of fresh) { seen.add(entry.slug); stores.push(entry); }
+      if (page.length < pageSize || fresh.length === 0) break;
+    } catch { incomplete = true; break; }
   }
   for (let i = 0; i < stores.length; i += 8) {
     const batch = await Promise.allSettled(stores.slice(i, i + 8).map(async listing => {
