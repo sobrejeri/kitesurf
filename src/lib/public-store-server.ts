@@ -35,3 +35,33 @@ export async function readMyOrders(): Promise<MyOrder[]> {
   const { data } = await db.rpc('my_orders');
   return (data as MyOrder[] | null) ?? [];
 }
+
+/** Read only the public catalog RPCs, in bounded batches; report partial failures visibly. */
+export async function readMarketplace() {
+  const stores: PublicStoreListing[] = [];
+  const sources: { listing: PublicStoreListing; catalog: StoreCatalog }[] = [];
+  let incomplete = false;
+  if (!businessPublicStoreEnabled()) return { stores, sources, incomplete };
+  const db = await createSupabaseServerClient('aluno');
+  // Paginate the public directory to avoid PostgREST silently truncating the marketplace.
+  const pageSize = 100;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await db.rpc('public_store_list').order('slug', { ascending: true }).range(offset, offset + pageSize - 1);
+    if (error || !Array.isArray(data)) { incomplete = true; break; }
+    const page = data as PublicStoreListing[];
+    stores.push(...page);
+    if (page.length < pageSize) break;
+  }
+  for (let i = 0; i < stores.length; i += 8) {
+    const batch = await Promise.allSettled(stores.slice(i, i + 8).map(async listing => {
+      const { data, error } = await db.rpc('public_store_catalog', { p_slug: listing.slug });
+      if (error || !data) throw new Error('Catalog unavailable');
+      return { listing, catalog: data as StoreCatalog };
+    }));
+    for (const entry of batch) {
+      if (entry.status === 'fulfilled') sources.push(entry.value);
+      else incomplete = true;
+    }
+  }
+  return { stores, sources, incomplete };
+}
