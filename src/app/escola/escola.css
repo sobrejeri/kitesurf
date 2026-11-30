@@ -84,3 +84,43 @@
 .escola .storefront .store-header{padding:24px 18px;border:1px solid var(--shop-accent);border-radius:18px;margin-bottom:24px;background:#07344a}
 .escola .storefront .eyebrow,.escola .storefront .price{color:var(--shop-accent)}
 @media(max-width:600px){.escola .market-hero{padding:20px 14px}.escola .market-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:20px}.escola .market-tabs button{padding:9px 4px;font-size:12px;gap:4px}.escola .market-tabs .icon{width:16px;height:16px}.escola .market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.escola .market-card-body{padding:10px}.escola .market-card-body h3{font-size:14px}.escola .market-price{font-size:18px}.escola .market-seller{padding:10px;min-height:60px}.escola .market-art .icon{width:38px;height:38px}.escola .market-filters{width:100%}.escola .market-filters label{flex:1;min-width:120px}}
+
+/* Commercial catalog reference: neutral canvas, white shelves and compact offer cards.
+   All rules are scoped to the general marketplace, never the individual storefront. */
+.escola:has(.marketplace){background:#ededed;color:#20262b}
+.escola .wrap:has(>.marketplace){max-width:1240px}
+.escola .marketplace .market-hero{border:0;border-radius:12px;background:linear-gradient(110deg,#05364b,#0b5161);color:white;padding:24px 28px}
+.escola .marketplace .market-hero h1{font-size:clamp(23px,3vw,34px)}
+.escola .marketplace .market-top{margin-bottom:12px}
+.escola .marketplace .market-search{margin-top:16px;max-width:none;border:1px solid #e2e7e9;box-shadow:0 2px 6px #00000012}
+.escola .marketplace .market-tabs{margin:12px 0 24px;padding:8px;background:white;border-radius:9px;gap:8px}
+.escola .marketplace .market-tabs button{background:white;color:#234454;border-color:#e4e8ea;border-radius:7px;flex:1}
+.escola .marketplace .market-tabs button[aria-pressed=true]{background:#baff03;color:#153748;border-color:#baff03}
+.escola .marketplace .market-toolbar h2{font-size:21px;color:#20262b}
+.escola .marketplace .market-toolbar p,.escola .marketplace .market-filters label{color:#59656c}
+.escola .marketplace .market-filters select{background:white;color:#293c46;border-color:#d2d9dc;border-radius:7px}
+.escola .marketplace .market-card{background:white;border:1px solid #e0e4e6;border-radius:8px;color:#242b30;box-shadow:0 1px 2px #00000008}
+.escola .marketplace .market-card:hover,.escola .marketplace .market-card:focus-within{border-color:#19758a;box-shadow:0 3px 12px #00000010}
+.escola .marketplace .market-art{margin:12px 12px 0;aspect-ratio:1.12;background:#f4f5f5;color:#7b8e95;border-radius:5px}
+.escola .marketplace .market-art span{font-size:10px;letter-spacing:0;text-transform:none;font-weight:500;text-align:center}
+.escola .marketplace .market-card-body{padding:12px;gap:6px}
+.escola .marketplace .market-card-body h3{font-family:var(--font-inter),system-ui,sans-serif;font-size:14px;font-weight:550;color:#23292d}
+.escola .marketplace .market-card-body p,.escola .marketplace .market-price small,.escola .marketplace .market-consult{color:#66727a}
+.escola .marketplace .market-price{font-size:23px;color:#20272c;font-weight:550}
+.escola .marketplace .market-seller{border-color:#edf0f1;color:#246277;padding:10px 12px;min-height:54px}
+.escola .marketplace .market-seller small{color:#66727a}
+.escola .marketplace .market-visit{color:#12687e}
+.escola .marketplace .market-empty,.escola .marketplace .market-notice{background:white;color:#52616b;border-color:#d3d9dc}
+.escola .marketplace .market-empty p{color:#52616b}
+.escola .marketplace .market-empty .btn.ghost{color:#12687e;border-color:#12687e}
+.escola .marketplace :focus-visible{outline-color:#176e83}
+.escola .marketplace .market-shelves{display:flex;flex-direction:column;gap:24px}
+.escola .marketplace .market-shelf{min-width:0;border:1px solid #dfe3e5;border-radius:9px;background:#fff;padding:18px 16px 14px;box-shadow:0 1px 2px #00000007}
+.escola .marketplace .market-shelf-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.escola .marketplace .market-shelf-head h2{margin:0;color:#252b30;font-family:var(--font-inter),system-ui,sans-serif;font-size:18px;font-weight:650}
+.escola .marketplace .market-shelf-head button{display:inline-flex;align-items:center;gap:5px;color:#12687e;min-height:44px;font-size:13px;font-weight:650;white-space:nowrap}
+.escola .marketplace .market-rail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 60px)/6);gap:12px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;padding:3px 2px 10px;scrollbar-color:#a8b6bc transparent;scrollbar-width:thin}
+.escola .marketplace .market-rail .market-card{scroll-snap-align:start;min-width:0}
+.escola .marketplace .market-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:14px}
+@media(max-width:1000px){.escola .marketplace .market-rail{grid-auto-columns:calc((100% - 36px)/4)}}
+@media(max-width:700px){.escola .marketplace .market-hero{padding:18px 14px}.escola .marketplace .market-tabs{gap:4px;padding:5px}.escola .marketplace .market-shelf{padding:12px 9px 8px}.escola .marketplace .market-rail{grid-auto-columns:calc((100% - 20px)/2.15);gap:8px}.escola .marketplace .market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.escola .marketplace .market-price{font-size:19px}.escola .marketplace .market-art{margin:8px 8px 0}.escola .marketplace .market-shelf-head h2{font-size:16px}}
