@@ -1,4 +1,4 @@
-import { createBusinessCompany } from '@/app/actions/business-company';
+import { approveBusinessCompany, createBusinessCompany } from '@/app/actions/business-company';
 import { ActionForm } from '@/components/action-form';
 import { Card, Field, Note, inputClass } from '@/components/ui';
 import { readCompanyWorkspace } from '@/lib/business/core-data';
@@ -18,6 +18,14 @@ export async function BusinessCompanyWorkspace({ area }: { area?: AppArea } = {}
     {result.companies.length===0?<Card><p>Nenhuma empresa vinculada à sua conta.</p></Card>:result.companies.map(company=><Card key={company.id}>
       <h2 className="break-words text-[19px] font-bold text-ink">{company.name}</h2>
       <p className="mt-1 text-[13px] text-label">{STATUS[company.status]} · {ACCESS[company.access]}</p>
+      {area === 'admin' && company.access === 'admin' && company.status === 'pending' && (
+        <ActionForm action={approveBusinessCompany} submitLabel="Aprovar escola" className="mt-4 grid gap-3">
+          <input type="hidden" name="companyId" value={company.id} />
+          <Field label="Motivo da aprovação">
+            <input name="reason" required minLength={5} maxLength={240} className={inputClass} />
+          </Field>
+        </ActionForm>
+      )}
       {area && process.env.NEXT_PUBLIC_VENTO_BUSINESS_PAYMENTS_ENABLED === 'true' ? <a className="mt-3 inline-block text-sm font-semibold text-brand underline" href={`/${area}/${area === 'admin' ? 'empresas' : 'empresa'}/${encodeURIComponent(company.id)}/pagamentos`}>Consultar pagamentos externos</a> : null}
       {company.units.length===0?<p className="mt-3 text-[13px] text-muted">Nenhuma unidade disponível para seu acesso.</p>:<ul className="mt-3 divide-y divide-line">{company.units.map(unit=><li key={unit.id} className="py-3">
         <strong className="block break-words text-[14px]">{unit.name}</strong><span className="text-[12px] text-muted">{unit.city} · {ROLE[unit.role]}{!unit.active?' · Inativa':''}</span>

@@ -45,3 +45,26 @@ export async function createBusinessCompany(_previous:ActionState,form:FormData)
     return {ok:'Empresa cadastrada. Acompanhe a análise na lista de empresas.'};
   } catch { return {error:'O envio não foi confirmado. Consulte suas empresas antes de tentar novamente.'}; }
 }
+
+export async function approveBusinessCompany(_previous: ActionState, form: FormData): Promise<ActionState> {
+  if (!businessCoreEnabled()) return { error: 'A aprovação de empresas está indisponível.' };
+  try {
+    const viewer = await getViewer();
+    if (viewer?.role !== 'admin' || !viewer.secondFactor) {
+      return { error: 'Entre como administrador e confirme o segundo fator para aprovar a escola.' };
+    }
+    const id = z.uuid().safeParse(form.get('companyId'));
+    const reason = z.string().trim().min(5).max(240).safeParse(form.get('reason'));
+    if (!id.success || !reason.success) return { error: 'Informe a empresa e um motivo de 5 a 240 caracteres.' };
+
+    const db = await createSupabaseServerClient('admin');
+    const { error } = await db.rpc('approve_pending_company', { p_company: id.data, p_reason: reason.data });
+    if (error) return { error: 'Não foi possível aprovar. Atualize a lista e confira a situação da empresa.' };
+    for (const path of ['/admin/empresas', '/aluno/empresa', '/instrutor/empresa', '/afiliado/empresa']) {
+      revalidatePath(path);
+    }
+    return { ok: 'Escola aprovada.' };
+  } catch {
+    return { error: 'A aprovação não foi confirmada. Consulte a situação da empresa.' };
+  }
+}

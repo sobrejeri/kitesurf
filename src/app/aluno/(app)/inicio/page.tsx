@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { LessonSearch } from '@/components/student/lesson-search';
 import { HomeDashboard } from '@/components/student/home-dashboard';
@@ -12,6 +13,7 @@ import { getStudentKiteLevel } from '@/lib/student-kite-level';
 import { studentHomeSummary } from '@/lib/student-home';
 import { getStudentBookingInstructorAvatar } from '@/lib/student-booking-avatar';
 import { supabaseConfig } from '@/lib/env';
+import { businessPublicStoreEnabled } from '@/lib/business/public-store-feature';
 
 export const metadata: Metadata = { title: 'Explorar' };
 
@@ -97,6 +99,13 @@ export default async function StudentHomePage() {
         </div>
       )}
       </div>
+      {businessPublicStoreEnabled() && (
+        <div className={returning ? 'vento-pc-desktop-only' : undefined}>
+          <Link href="/escola" className="my-3 inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-brand">
+            Ver lojas das escolas
+          </Link>
+        </div>
+      )}
       {historyUnavailable ? (
         <p role="status" className="my-5 rounded-xl border border-line bg-surface p-4 text-sm text-label">Não foi possível carregar suas aulas agora. <a className="text-brand underline" href="/aluno/inicio">Tentar novamente</a></p>
       ) : null}
