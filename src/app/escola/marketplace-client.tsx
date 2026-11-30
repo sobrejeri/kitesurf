@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Icon, type IconName } from '@/components/icon';
 import { brl, type PublicStoreListing } from '@/lib/public-store';
 import { filterMarketplace, MARKET_LABELS, type MarketItem, type MarketKind } from '@/lib/marketplace';
@@ -35,6 +35,26 @@ const shelves: { kind: MarketKind; title: string }[] = [
   { kind: 'lesson', title: 'Aulas de kitesurf' },
   { kind: 'package', title: 'Pacotes de aulas' },
 ];
+
+function OfferShelf({ title, offers, onViewAll }: { title: string; offers: MarketItem[]; onViewAll: () => void }) {
+  const rail = useRef<HTMLDivElement>(null);
+  const move = (direction: number) => {
+    const node = rail.current;
+    if (node) node.scrollBy({ left: direction * node.clientWidth * 0.85, behavior: 'smooth' });
+  };
+  return <section className="market-shelf" aria-label={title}>
+    <div className="market-shelf-head"><h2>{title}</h2><button type="button" onClick={onViewAll}>Ver todos <Icon name="chevron"/></button></div>
+    <div className="market-rail-frame">
+      <div className="market-rail" ref={rail} tabIndex={0} role="group" aria-label={'Ofertas de '+title.toLocaleLowerCase('pt-BR')}>
+        {offers.slice(0,12).map(item=><OfferCard key={item.key} item={item}/>)}
+      </div>
+      {offers.length > 2 && <div className="market-rail-controls">
+        <button type="button" aria-label={'Ofertas anteriores: '+title} onClick={()=>move(-1)}><Icon name="back"/></button>
+        <button type="button" aria-label={'Próximas ofertas: '+title} onClick={()=>move(1)}><Icon name="chevron"/></button>
+      </div>}
+    </div>
+  </section>;
+}
 
 export function MarketplaceClient({ items, stores, incomplete }: { items: MarketItem[]; stores: PublicStoreListing[]; incomplete: boolean }) {
   const [category, setCategory] = useState<MarketKind | 'all' | 'stores'>('all');
@@ -71,12 +91,7 @@ export function MarketplaceClient({ items, stores, incomplete }: { items: Market
           {shelves.map(shelf => {
             const offers = results.filter(item => item.kind === shelf.kind);
             if (!offers.length) return null;
-            return <section className="market-shelf" key={shelf.kind} aria-label={shelf.title}>
-              <div className="market-shelf-head"><h2>{shelf.title}</h2><button type="button" onClick={()=>{setCategory(shelf.kind);setVisible(PAGE_SIZE);}}>Ver todos <Icon name="chevron"/></button></div>
-              <div className="market-rail" tabIndex={0} role="group" aria-label={'Ofertas de '+shelf.title.toLocaleLowerCase('pt-BR')}>
-                {offers.slice(0,12).map(item=><OfferCard key={item.key} item={item}/>)}
-              </div>
-            </section>;
+            return <OfferShelf key={shelf.kind} title={shelf.title} offers={offers} onViewAll={()=>{setCategory(shelf.kind);setVisible(PAGE_SIZE);}}/>;
           })}
         </div> :
         <div className="market-grid">
