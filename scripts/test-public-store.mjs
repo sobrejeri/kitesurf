@@ -146,3 +146,12 @@ assert.match(read('src/app/escola/marketplace-client.tsx'),/encodeURIComponent\(
 assert.match(read('src/app/escola/[slug]/page.tsx'),/data-accent=\{catalog\.store\.accent/);
 assert.match(read('src/components/shells.tsx'),/marketplaceEnabled \? \[\{href:'\/escola',label:'Marketplace'/);
 console.log('PASS: multi-store marketplace aggregation, filters, availability, seller isolation and scoped visual identity');
+
+const marketplaceStyles = read('src/app/escola/escola.css');
+assert.match(marketplaceStyles,/--offer-width:160px;--offer-height:290px;--offer-photo:116px/,'compact desktop tile dimensions');
+assert.match(marketplaceStyles,/--offer-width:144px;--offer-height:274px;--offer-photo:104px/,'compact mobile tile dimensions');
+assert.match(marketplaceStyles,/grid-auto-columns:var\(--offer-width\)/,'sparse shelves keep the same tile width');
+assert.match(marketplaceStyles,/height:var\(--offer-height\)/,'all offer tiles share the same height');
+assert.match(marketplaceStyles,/\.market-art img\{[^}]*object-fit:contain/,'future product images preserve their proportions');
+assert.match(marketplaceStyles,/-webkit-line-clamp:2/,'long product titles cannot expand the cards');
+console.log('PASS: compact marketplace tiles retain equal dimensions and consistent image proportions');
