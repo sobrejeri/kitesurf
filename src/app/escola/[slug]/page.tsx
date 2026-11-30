@@ -34,6 +34,23 @@ function CatalogPreview({ catalog }: { catalog: StoreCatalog }) {
   );
 }
 
+function CatalogPackages({ catalog }: { catalog: StoreCatalog }) {
+  const packages = catalog.packages ?? [];
+  if (packages.length === 0) return null;
+  return (
+    <>
+      <h2>Pacotes de aulas</h2>
+      {packages.map(pack => (
+        <article className="card" key={pack.id}>
+          <div className="row"><h3>{pack.name}</h3><span className="price">{brl(pack.price_cents)}</span></div>
+          <p className="muted">{pack.service_name} · {pack.lessons} aulas · Validade de {pack.valid_days} dias</p>
+          <p className="muted">{catalog.store.whatsapp ? 'Consulte a escola para contratar este pacote. Ainda não disponível no carrinho.' : 'Somente para consulta.'}</p>
+        </article>
+      ))}
+    </>
+  );
+}
+
 export const dynamic = 'force-dynamic';
 
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -47,6 +64,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
       <h1>{catalog.store.name}</h1>
       {catalog.store.slogan && <p className="lead">{catalog.store.slogan}</p>}
       {catalog.store.whatsapp ? <StoreClient catalog={catalog} /> : <CatalogPreview catalog={catalog} />}
+      <CatalogPackages catalog={catalog} />
     </>
   );
 }
