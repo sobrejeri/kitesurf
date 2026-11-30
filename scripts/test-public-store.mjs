@@ -155,3 +155,11 @@ assert.match(marketplaceStyles,/height:var\(--offer-height\)/,'all offer tiles s
 assert.match(marketplaceStyles,/\.market-art img\{[^}]*object-fit:contain/,'future product images preserve their proportions');
 assert.match(marketplaceStyles,/-webkit-line-clamp:2/,'long product titles cannot expand the cards');
 console.log('PASS: compact marketplace tiles retain equal dimensions and consistent image proportions');
+
+const premiumMarket = read('src/app/escola/marketplace-client.tsx');
+assert.match(premiumMarket,/market-filter-panel/,'filters share one visual container');
+assert.match(premiumMarket,/market-summary/,'summary derives from the public catalog');
+assert.match(premiumMarket,/offers\.length <= 3/,'small shelves use a compact arrangement');
+assert.match(marketplaceStyles,/market-shelf-wide\{grid-column:1\/-1\}/,'large shelves use full width');
+assert.match(read('src/app/escola/[slug]/page.tsx'),/className="store-grid"/,'individual catalog uses grid categories');
+console.log('PASS: premium marketplace structure and compact shelves');
