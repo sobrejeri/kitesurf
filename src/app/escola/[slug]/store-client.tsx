@@ -137,17 +137,27 @@ function LessonCard({ slug, service, units, onAdd }: { slug: string; service: St
   const su = service.units.find((u) => u.unit_id === unitId);
   const [instructor, setInstructor] = useState('');
   const [date, setDate] = useState('');
-  const [slots, setSlots] = useState<string[] | null>(null);
+  const [slotResult, setSlotResult] = useState<{ key: string; slots: string[]; failed: boolean } | null>(null);
   const [busy, start] = useTransition();
   const instructorId = su?.instructors.some((i) => i.id === instructor) ? instructor : (su?.instructors[0]?.id ?? '');
 
+  const queryKey = JSON.stringify([slug, unitId, service.id, instructorId, date]);
+  const currentResult = slotResult?.key === queryKey ? slotResult : null;
+  const slots = currentResult?.slots ?? null;
+
   useEffect(() => {
-    setSlots(null);
     if (!unitId || !instructorId || !date) return;
     let alive = true;
-    start(async () => { const r = await loadFreeSlots({ slug, unit: unitId, service: service.id, instructor: instructorId, date }); if (alive) setSlots(r); });
+    start(async () => {
+      try {
+        const r = await loadFreeSlots({ slug, unit: unitId, service: service.id, instructor: instructorId, date });
+        if (alive) setSlotResult({ key: queryKey, slots: r, failed: false });
+      } catch {
+        if (alive) setSlotResult({ key: queryKey, slots: [], failed: true });
+      }
+    });
     return () => { alive = false; };
-  }, [slug, unitId, instructorId, date, service.id]);
+  }, [slug, unitId, instructorId, date, service.id, queryKey]);
 
   if (!su) return null;
   const unit = units.find((u) => u.id === unitId);
@@ -156,18 +166,21 @@ function LessonCard({ slug, service, units, onAdd }: { slug: string; service: St
       <div className="row"><h3>{service.name}</h3><span className="price">{brl(su.price_cents)}</span></div>
       <p className="muted">{minutesLabel(service.minutes)}{service.description ? ` · ${service.description}` : ''}</p>
       <label htmlFor={`u-${service.id}`}>Unidade</label>
-      <select id={`u-${service.id}`} value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+      <select id={`u-${service.id}`} value={unitId} onChange={(e) => { setSlotResult(null); setUnitId(e.target.value); setInstructor(''); }}>
         {service.units.map((u) => <option key={u.unit_id} value={u.unit_id}>{units.find((x) => x.id === u.unit_id)?.name}</option>)}
       </select>
       <label htmlFor={`i-${service.id}`}>Instrutor</label>
-      <select id={`i-${service.id}`} value={instructorId} onChange={(e) => setInstructor(e.target.value)}>
+      <select id={`i-${service.id}`} value={instructorId} disabled={!instructorId} onChange={(e) => { setSlotResult(null); setInstructor(e.target.value); }}>
+        {!instructorId && <option value="">Nenhum instrutor disponível</option>}
         {su.instructors.map((i) => <option key={i.id} value={i.id}>{i.first_name}</option>)}
       </select>
+      {!instructorId && <p className="muted" role="status">Esta unidade ainda não possui instrutor disponível para esta aula. Escolha outra unidade ou consulte a escola.</p>}
       <label htmlFor={`d-${service.id}`}>Dia</label>
-      <input id={`d-${service.id}`} type="date" min={addDays(1)} max={addDays(60)} value={date} onChange={(e) => setDate(e.target.value)} />
-      {date && (
+      <input id={`d-${service.id}`} type="date" min={addDays(1)} max={addDays(60)} value={date} disabled={!instructorId} onChange={(e) => { setSlotResult(null); setDate(e.target.value); }} />
+      {date && instructorId && (
         <div className="chips" aria-live="polite">
           {busy || slots === null ? <span className="muted">Buscando horários…</span>
+            : currentResult?.failed ? <span className="muted">Não foi possível consultar os horários. Selecione novamente o dia.</span>
             : slots.length === 0 ? <span className="muted">Sem horários livres nesse dia.</span>
               : slots.map((t) => (
                 <button key={t} type="button" className="chip"
