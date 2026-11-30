@@ -11,9 +11,12 @@ export interface ServiceUnit { unit_id: string; price_cents: number; place: stri
 export interface StoreService { id: string; name: string; minutes: number; capacity: number | null; description: string | null; units: ServiceUnit[] }
 export interface StoreProduct { id: string; name: string; category: string | null; price_cents: number; units: { unit_id: string; available: boolean }[] }
 export interface StoreRental { type: string; cents_per_hour: number; units: { unit_id: string; available: number }[] }
+export interface StorePackage { id: string; name: string; service_name: string; lessons: number; price_cents: number; valid_days: number }
 export interface StoreCatalog {
   store: { name: string; slogan: string | null; whatsapp: string | null; accent: string | null; slug: string };
   units: StoreUnit[]; services: StoreService[]; products: StoreProduct[]; rentals: StoreRental[];
+  /** Optional during the rolling deploy, before the matching database migration. */
+  packages?: StorePackage[];
 }
 export interface PublicStoreListing { slug: string; name: string; slogan: string | null; accent: string | null; cities: string[] }
 export interface PublicOrder {
