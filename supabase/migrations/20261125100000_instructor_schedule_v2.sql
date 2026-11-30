@@ -382,7 +382,7 @@ begin
       raise exception 'Instructor already has an external lesson in this time slot' using errcode = '23P01', hint = 'INSTRUCTOR_MEETING_CONFLICT';
     end if;
   end if;
-end $;
+end $$;
 revoke all on function public.assert_instructor_slot_free(uuid, uuid, timestamptz, integer) from public, anon, authenticated;
 
 create function public.guard_instructor_meeting_overlap() returns trigger
