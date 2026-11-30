@@ -373,7 +373,16 @@ begin
                     && pg_catalog.tstzrange(p_starts, p_starts + pg_catalog.make_interval(mins => p_minutes), '[)')) then
     raise exception 'Instructor already has a meeting in this time slot' using errcode = '23P01', hint = 'INSTRUCTOR_MEETING_CONFLICT';
   end if;
-end $$;
+  -- Preserve external lessons at the final database guard, not only in availability queries.
+  if pg_catalog.to_regclass('public.company_external_bookings') is not null then
+    if exists (select 1 from public.company_external_bookings e
+      where e.instructor_id = p_instructor and e.status in ('confirmed', 'done')
+        and pg_catalog.tstzrange(e.starts_at, e.starts_at + pg_catalog.make_interval(mins => e.minutes), '[)')
+          && pg_catalog.tstzrange(p_starts, p_starts + pg_catalog.make_interval(mins => p_minutes), '[)')) then
+      raise exception 'Instructor already has an external lesson in this time slot' using errcode = '23P01', hint = 'INSTRUCTOR_MEETING_CONFLICT';
+    end if;
+  end if;
+end $;
 revoke all on function public.assert_instructor_slot_free(uuid, uuid, timestamptz, integer) from public, anon, authenticated;
 
 create function public.guard_instructor_meeting_overlap() returns trigger
