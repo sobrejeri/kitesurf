@@ -100,9 +100,9 @@ export default async function StudentHomePage() {
       )}
       </div>
       {businessPublicStoreEnabled() && (
-        <div className={returning ? 'vento-pc-desktop-only' : undefined}>
+        <div className="px-4 md:px-0">
           <Link href="/escola" className="my-3 inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-brand">
-            Ver lojas das escolas
+            Explorar marketplace de kitesurf
           </Link>
         </div>
       )}
