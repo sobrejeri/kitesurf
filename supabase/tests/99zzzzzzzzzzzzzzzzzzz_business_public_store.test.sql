@@ -143,6 +143,22 @@ begin
   perform pg_temp.act_as(mg); perform public.create_external_booking(u1, svc, ins::uuid, 'Cliente Balcão', '88999990001', pg_temp.at(5, '10:00')); perform pg_temp.reset();
   perform pg_temp.visitor(); slots := public.public_free_slots('ventos-do-norte', u1, svc, ins::uuid, today + 5); perform pg_temp.reset();
   assert not slots @> array['09:00', '09:30', '10:00', '10:30', '11:00', '11:30'] and slots @> array['08:00', '12:00'], 'a booked slot disappears (2 h lesson overlaps)';
+  -- Unified instructor agenda: business reservations also block the independent digital flow.
+  assert not public.instructor_can_attend(ins::uuid, jsonb_build_array(jsonb_build_object('starts_at', pg_temp.at(5, '10:00'), 'hours', 2))), 'digital booking cannot overlap a business lesson';
+  assert not public.instructor_can_attend(ins::uuid, jsonb_build_array(jsonb_build_object('starts_at', pg_temp.at(5, '09:00'), 'hours', 2))), 'partial overlap with a business lesson is also rejected';
+  assert public.instructor_can_attend(ins::uuid, jsonb_build_array(jsonb_build_object('starts_at', pg_temp.at(5, '12:00'), 'hours', 2))), 'adjacent independent lesson remains available with zero buffer';
+  -- The same private block removes both digital and storefront availability.
+  insert into public.instructor_time_off(instructor_id, starts_at, ends_at, reason)
+    values (ins::uuid, pg_temp.at(8, '10:00'), pg_temp.at(8, '12:00'), 'private regression fixture');
+  assert not public.instructor_can_attend(ins::uuid, jsonb_build_array(jsonb_build_object('starts_at', pg_temp.at(8, '10:00'), 'hours', 2))), 'digital booking respects instructor block';
+  perform pg_temp.visitor(); slots := public.public_free_slots('ventos-do-norte', u1, svc, ins::uuid, today + 8); perform pg_temp.reset();
+  assert not slots && array['09:00','09:30','10:00','10:30','11:00','11:30'] and slots @> array['08:00','12:00'], 'public storefront respects the same instructor block';
+  perform pg_temp.act_as(mg);
+  assert exists (select 1 from public.instructor_busy_intervals(ins::uuid, pg_temp.at(5,'07:00'), pg_temp.at(6,'07:00')) bi where bi.starts_at=pg_temp.at(5,'10:00') and bi.ends_at=pg_temp.at(5,'12:00')), 'authorized school sees busy interval';
+  perform pg_temp.reset(); perform pg_temp.act_as(o2);
+  begin perform public.instructor_busy_intervals(ins::uuid, pg_temp.at(5,'07:00'), pg_temp.at(6,'07:00')); raise exception 'unrelated school read busy intervals'; exception when insufficient_privilege then null; end;
+  perform pg_temp.reset();
+
   n := 0; for t in 0..47 loop st := (((today + 5 + make_interval(mins => t * 30))::timestamp) at time zone 'America/Fortaleza');
     ok := public.company_slot_ok(u1, svc, ins::uuid, st); raised := false;
     begin perform 1 from public.company_check_slot(u1, svc, ins::uuid, st, null); exception when others then raised := true; end;
