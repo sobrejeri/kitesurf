@@ -150,6 +150,7 @@ export function StudentShell({
   photoUrl,
   signedIn,
   signOut,
+  marketplaceEnabled = false,
 }: {
   children: React.ReactNode;
   name: string;
@@ -157,6 +158,7 @@ export function StudentShell({
   photoUrl?: string | null;
   signedIn: boolean;
   signOut: () => Promise<void>;
+  marketplaceEnabled?: boolean;
 }) {
   const pathname = usePathname();
   // The four approved screens and the remaining student workflows share one
@@ -173,6 +175,7 @@ export function StudentShell({
     {href:'/aluno/conta',label:'Perfil',icon:'user'},
     {href:'/aluno/atendimento',label:'Atendimento',icon:'chat'},
     {href:'/aluno/avisos',label:'Avisos',icon:'bell'},
+    ...(marketplaceEnabled ? [{href:'/escola',label:'Marketplace',icon:'grid' as const}] : []),
     {href:'/aluno/central',label:'Central de aulas',icon:'book'},
     {href:'/aluno/ocorrencias',label:'Ocorrências',icon:'shield'},
     {href:'/aluno/politicas',label:'Políticas e regras',icon:'file'},
@@ -287,7 +290,7 @@ export function StudentShell({
             onPhoto
             studentStyle
             title="Menu"
-            links={STUDENT_MENU}
+            links={marketplaceEnabled ? [{ label: 'Marketplace', href: '/escola', icon: 'grid' }, ...STUDENT_MENU] : STUDENT_MENU}
             footer={
               signedIn ? (
                 <SheetAccount name={name} subtitle="Aluno" initials={initials} photoUrl={photoUrl} signOut={signOut} />

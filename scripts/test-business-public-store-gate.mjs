@@ -33,6 +33,7 @@ try {
     assert.equal(await reads.readCatalog('loja-teste'), null);
     assert.equal(await reads.readOrder('PED-1', 'a'.repeat(64)), null);
     assert.equal((await reads.readStoreList()).length, 0);
+    assert.equal((await reads.readMarketplace()).sources.length, 0);
     assert.equal((await reads.readMyOrders()).length, 0);
     assert.equal((await actions.placePublicOrder(input)).ok, false);
     assert.equal((await actions.cancelPublicOrder({ number: 'PED-1', token: 'a'.repeat(64), reason: 'Teste' })).ok, false);

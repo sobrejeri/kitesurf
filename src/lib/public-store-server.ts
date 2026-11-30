@@ -35,3 +35,40 @@ export async function readMyOrders(): Promise<MyOrder[]> {
   const { data } = await db.rpc('my_orders');
   return (data as MyOrder[] | null) ?? [];
 }
+
+/** Read only the public catalog RPCs, in bounded batches; report partial failures visibly. */
+export async function readMarketplace() {
+  const stores: PublicStoreListing[] = [];
+  const sources: { listing: PublicStoreListing; catalog: StoreCatalog }[] = [];
+  let incomplete = false;
+  if (!businessPublicStoreEnabled()) return { stores, sources, incomplete };
+  let db: Awaited<ReturnType<typeof createSupabaseServerClient>>;
+  try { db = await createSupabaseServerClient('aluno'); }
+  catch { return { stores, sources, incomplete: true }; }
+  // Paginate the public directory to avoid PostgREST silently truncating the marketplace.
+  const pageSize = 100;
+  const seen = new Set<string>();
+  for (let offset = 0; ; offset += pageSize) {
+    try {
+      const { data, error } = await db.rpc('public_store_list').order('slug', { ascending: true }).range(offset, offset + pageSize - 1);
+      if (error || !Array.isArray(data)) { incomplete = true; break; }
+      const page = data as PublicStoreListing[];
+      const fresh = page.filter(s => Slug.safeParse(s.slug).success && !seen.has(s.slug));
+      if (fresh.length !== page.length) incomplete = true;
+      for (const entry of fresh) { seen.add(entry.slug); stores.push(entry); }
+      if (page.length < pageSize || fresh.length === 0) break;
+    } catch { incomplete = true; break; }
+  }
+  for (let i = 0; i < stores.length; i += 8) {
+    const batch = await Promise.allSettled(stores.slice(i, i + 8).map(async listing => {
+      const { data, error } = await db.rpc('public_store_catalog', { p_slug: listing.slug });
+      if (error || !data) throw new Error('Catalog unavailable');
+      return { listing, catalog: data as StoreCatalog };
+    }));
+    for (const entry of batch) {
+      if (entry.status === 'fulfilled') sources.push(entry.value);
+      else incomplete = true;
+    }
+  }
+  return { stores, sources, incomplete };
+}
