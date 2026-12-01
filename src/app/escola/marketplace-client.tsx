@@ -19,9 +19,9 @@ const PAGE_SIZE = 24;
 
 function OfferCard({ item }: { item: MarketItem }) {
   return (
-    <article className="market-card">
+    <article className="market-card market-offer-card">
             <Link className="market-item-link" href={'/escola/'+encodeURIComponent(item.slug)+'#'+encodeURIComponent(item.anchor)}>
-              <div className={'market-art kind-'+item.kind}><Icon name={symbols[item.kind]}/><span>Foto não cadastrada</span></div>
+              <div className={'market-art kind-'+item.kind}><Icon name={symbols[item.kind]}/><span>Foto não cadastrada</span><span className="offer-kind">{MARKET_LABELS[item.kind]}</span></div>
               <div className="market-card-body"><h3>{item.name}</h3><p>{item.detail}</p><div className="market-price-block"><span className="market-price-prefix">{item.from ? 'A partir de' : '\u00a0'}</span><div className="market-price">{brl(item.cents)}{item.kind==='rental' && <small> /h</small>}</div></div><span className="market-consult">{item.inquiryOnly ? 'Somente consulta' : '\u00a0'}</span></div>
             </Link>
             <Link className="market-seller" href={'/escola/'+encodeURIComponent(item.slug)}><span><strong>{item.store}</strong><small>{item.cities.join(' · ')}</small></span><Icon name="chevron"/></Link>
@@ -42,13 +42,13 @@ function OfferShelf({ title, offers, onViewAll }: { title: string; offers: Marke
     const node = rail.current;
     if (node) node.scrollBy({ left: direction * node.clientWidth * 0.85, behavior: 'smooth' });
   };
-  return <section className="market-shelf" aria-label={title}>
-    <div className="market-shelf-head"><h2>{title}</h2><button type="button" onClick={onViewAll}>Ver todos <Icon name="chevron"/></button></div>
+  return <section className={`market-shelf ${offers.length <= 3 ? 'market-shelf-compact' : 'market-shelf-wide'}`} aria-label={title}>
+    <div className="market-shelf-head"><div className="shelf-heading"><h2>{title}</h2><span>{offers.length} {offers.length === 1 ? 'oferta' : 'ofertas'}</span></div><button type="button" onClick={onViewAll}>Ver todos <Icon name="chevron"/></button></div>
     <div className="market-rail-frame">
-      <div className="market-rail" ref={rail} tabIndex={0} role="group" aria-label={'Ofertas de '+title.toLocaleLowerCase('pt-BR')}>
+      <div className={`market-rail ${offers.length <= 3 ? 'market-rail-compact' : ''}`} ref={rail} tabIndex={0} role="group" aria-label={'Ofertas de '+title.toLocaleLowerCase('pt-BR')}>
         {offers.slice(0,12).map(item=><OfferCard key={item.key} item={item}/>)}
       </div>
-      {offers.length > 2 && <div className="market-rail-controls">
+      {offers.length > 3 && <div className="market-rail-controls">
         <button type="button" aria-label={'Ofertas anteriores: '+title} onClick={()=>move(-1)}><Icon name="back"/></button>
         <button type="button" aria-label={'Próximas ofertas: '+title} onClick={()=>move(1)}><Icon name="chevron"/></button>
       </div>}
@@ -73,10 +73,13 @@ export function MarketplaceClient({ items, stores, incomplete }: { items: Market
     <div className="marketplace">
       <header className="market-hero">
         <div className="market-top"><Link href="/aluno/inicio" className="market-back"><Icon name="back" /> Voltar ao VentoKite</Link><span>VENTOKITE MARKETPLACE</span></div>
-        <h1>O marketplace de quem vive o kitesurf.</h1>
-        <p>Encontre equipamentos, aulas, pacotes e aluguéis de todas as lojas parceiras.</p>
+        <span className="market-overline">O MUNDO DO KITESURF EM UM SÓ LUGAR</span>
+        <h1>Encontre seu próximo <em>equipamento.</em></h1>
+        <p>Explore produtos, aulas e experiências de escolas parceiras.</p>
         <div className="market-search"><Icon name="search"/><input aria-label="Buscar no marketplace" placeholder="Buscar kite, prancha, aulas ou lojas…" value={query} onChange={e=>{setQuery(e.target.value);setVisible(PAGE_SIZE);}}/>{query && <button type="button" aria-label="Limpar busca" onClick={()=>{setQuery('');setVisible(PAGE_SIZE);}}><Icon name="close"/></button>}</div>
+        <div className="market-summary"><span><Icon name="grid"/><strong>{items.length}</strong> ofertas</span><span><Icon name="globe"/><strong>{stores.length}</strong> {stores.length===1?'loja':'lojas'}</span><span><Icon name="pin"/><strong>{cities.length}</strong> {cities.length===1?'cidade':'cidades'}</span></div>
       </header>
+      <div className="market-filter-panel">
       <nav className="market-tabs" aria-label="Categorias do marketplace">
         {groups.map(g=><button key={g.value} type="button" aria-pressed={category===g.value} onClick={()=>{setCategory(g.value);setVisible(PAGE_SIZE);}}><Icon name={g.icon}/><span>{g.label}</span></button>)}
       </nav>
@@ -85,6 +88,7 @@ export function MarketplaceClient({ items, stores, incomplete }: { items: Market
         <div><h2>{isStores ? 'Lojas parceiras' : category === 'all' ? 'Explore todas as ofertas' : MARKET_LABELS[category]}</h2><p aria-live="polite">{count} {isStores ? (count===1?'loja':'lojas') : (count===1?'oferta':'ofertas')}</p></div>
         <div className="market-filters"><label>Cidade<select value={city} onChange={e=>{setCity(e.target.value);setVisible(PAGE_SIZE);}}><option value="">Todas as cidades</option>{cities.map(c=><option key={c}>{c}</option>)}</select></label>
         {!isStores && <label>Ordenar<select value={sort} onChange={e=>{setSort(e.target.value);setVisible(PAGE_SIZE);}}><option value="name">Nome (A–Z)</option><option value="price-asc">Menor preço</option><option value="price-desc">Maior preço</option></select></label>}</div>
+      </div>
       </div>
       {count === 0 ? <div className="market-empty"><Icon name="search"/><h3>Nenhum resultado encontrado</h3><p>Experimente outra categoria ou altere a busca.</p><button className="btn ghost" type="button" onClick={()=>{setQuery('');setCity('');setCategory('all');setVisible(PAGE_SIZE);}}>Limpar filtros</button></div> :
         browseShelves ? <div className="market-shelves">
