@@ -8,13 +8,42 @@ PG_BIN="${PG_BIN:-$(dirname "$(command -v pg_ctl || ls /usr/lib/postgresql/*/bin
 A="$(mktemp -d)"; PA="${PORT_A:-54811}"
 trap '"$PG_BIN/pg_ctl" -D "$A" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$A"' EXIT
 "$PG_BIN/initdb" -D "$A" -U postgres --auth=trust -E UTF8 >/dev/null
-"$PG_BIN/pg_ctl" -D "$A" -o "-p $PA -k $A -c listen_addresses=''" -w start >/dev/null
-Q=(psql -X -h "$A" -p "$PA" -U postgres -d postgres -v ON_ERROR_STOP=1 -q); S=("${Q[@]}" -At)
+H="$A"
+if [ "${VENTO_TEST_TCP:-0}" = 1 ]; then
+  H=127.0.0.1
+  "$PG_BIN/pg_ctl" -D "$A" -o "-p $PA -c listen_addresses=127.0.0.1 -c unix_socket_directories=''" -w start >/dev/null
+else
+  "$PG_BIN/pg_ctl" -D "$A" -o "-p $PA -k $A -c listen_addresses=''" -w start >/dev/null
+fi
+Q=("$PG_BIN/psql" -X -h "$H" -p "$PA" -U postgres -d postgres -v ON_ERROR_STOP=1 -q); S=("${Q[@]}" -At)
 V2="20261205104329"
 "${Q[@]}" -f "$ROOT/supabase/tests/00_supabase_stub.sql" >/dev/null
-"${Q[@]}" -c "do \$\$ begin create role service_role nologin; exception when duplicate_object then null; end \$\$;" -c "create schema supabase_migrations" -c "create table supabase_migrations.schema_migrations(version text primary key, name text)"
-for m in "$ROOT"/supabase/migrations/*.sql; do v="$(basename "$m" | cut -d_ -f1)"; [[ "$v" < "$V2" ]] || continue; "${Q[@]}" -1 -f "$m" >/dev/null 2>&1; done
+"${Q[@]}" -c "create schema supabase_migrations" -c "create table supabase_migrations.schema_migrations(version text primary key, name text)"
+for m in "$ROOT"/supabase/migrations/*.sql; do
+  v="$(basename "$m" | cut -d_ -f1)"
+  [[ "$v" < "$V2" ]] || continue
+  if ! "${Q[@]}" -1 -f "$m" >"$A/migration.log" 2>&1; then
+    printf 'FAIL: baseline migration %s
+' "$(basename "$m")" >&2
+    cat "$A/migration.log" >&2
+    exit 1
+  fi
+done
 "${Q[@]}" -f "$ROOT/supabase/tests/10_rules.test.sql" >/dev/null
+# Replay the known clean baseline first, as test-db.sh does. Adding this
+# role early changes guarded migration fixtures and invalidates their hashes.
+# Then model the managed agenda's existing service_role EXECUTE grants so
+# the rollback still proves it preserves them.
+"${Q[@]}" <<'SQL'
+DO $$ BEGIN CREATE ROLE service_role NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+GRANT EXECUTE ON FUNCTION
+  public.instructor_can_attend(uuid,jsonb),
+  public.can_move_meeting(uuid,uuid,timestamptz,integer),
+  public.save_my_schedule(integer[],time,time,integer),
+  public.block_my_time(timestamptz,timestamptz,text),
+  public.unblock_my_time(uuid)
+TO service_role;
+SQL
 "${Q[@]}" -c "insert into supabase_migrations.schema_migrations values ('20261124080301','x')"
 state() { "${S[@]}" -c "select p.oid::regprocedure||'|'||md5(p.prosrc)||'|'||p.prosecdef||'|'||coalesce(p.proconfig::text,'')||'|'||pg_get_userbyid(p.proowner)||'|'||(select string_agg(x::text, ',' order by x::text) from unnest(coalesce(p.proacl, acldefault('f', p.proowner))) x) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname in ('instructor_can_attend','can_move_meeting','save_my_schedule','block_my_time','unblock_my_time') order by 1"; }
 data() { "${S[@]}" -c "select (select count(*) from public.bookings)||'/'||(select count(*) from public.booking_meetings)||'/'||coalesce((select md5(string_agg(md5(row_to_json(b)::text), ',' order by b.id)) from public.bookings b),'-')"; }
