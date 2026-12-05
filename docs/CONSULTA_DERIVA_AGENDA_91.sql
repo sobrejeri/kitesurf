@@ -1,8 +1,8 @@
--- #91 — SOMENTE LEITURA. Confere se as 5 funções que a migration 20261125100000_instructor_schedule_v2.sql SUBSTITUI (CREATE OR REPLACE) estão, no projeto,
+-- #91 — SOMENTE LEITURA. Confere se as 5 funções que a migration 20261205104329_instructor_schedule_v2.sql SUBSTITUI (CREATE OR REPLACE) estão, no projeto,
 -- iguais às do repositório, e se os objetos NOVOS ainda não existem. NÃO aplique a migration se algum "igual" vier false ou "DESCONHECIDA": cole a saída na issue #91.
 -- Hash = md5 do corpo SEM comentários e SEM espaços (estável entre versões do PostgreSQL).
 with esperado(assinatura, md5n) as (values
-  ('instructor_can_attend(uuid,jsonb)',                                                      'e22126b26760495bf6b5077bc747a985'),
+  ('instructor_can_attend(uuid,jsonb)',                                                      'f017d681c1c4ff17cc6590cca758a240'),
   ('can_move_meeting(uuid,uuid,timestamp with time zone,integer)',                           '932eee9119a0a9d3c146b3ac40fc737c'),
   ('save_my_schedule(integer[],time without time zone,time without time zone,integer)',      '3c781bddf823af63d30699a45b8eda6d'),
   ('block_my_time(timestamp with time zone,timestamp with time zone,text)',                  '1ea35d8e0f173ee731264fe2e9223ac8'),

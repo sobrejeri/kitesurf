@@ -15,7 +15,7 @@ else
  "$PG_BIN/pg_ctl" -D "$D" -o "-p $P -k $D -c listen_addresses=''" -w start >/dev/null
 fi
 Q=("$PG_BIN/psql" -X -h "$H" -p "$P" -U postgres -d postgres -v ON_ERROR_STOP=1 -q -At)
-M="$ROOT/supabase/migrations/20261125100000_instructor_schedule_v2.sql"
+M="$ROOT/supabase/migrations/20261205104329_instructor_schedule_v2.sql"
 "${Q[@]}" -f "$ROOT/supabase/tests/00_supabase_stub.sql"
 for m in "$ROOT"/supabase/migrations/*.sql; do
  [ "$m" = "$M" ] && continue

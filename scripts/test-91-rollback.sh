@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# #91 — Ensaio (PostgreSQL descartável) do rollback da migration 20261125100000: captura -> aplica -> rollback devolve as cinco funções (corpo, definer, search_path, dono, ACL),
+# #91 — Ensaio (PostgreSQL descartável) do rollback da migration 20261205104329: captura -> aplica -> rollback devolve as cinco funções (corpo, definer, search_path, dono, ACL),
 # remove gatilhos/funções novos, preserva as tabelas novas e os dados das reservas; rollback adulterado aborta sem mudar nada; reaplicar reproduz o mesmo estado.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,7 +10,7 @@ trap '"$PG_BIN/pg_ctl" -D "$A" -m immediate stop >/dev/null 2>&1 || true; rm -rf
 "$PG_BIN/initdb" -D "$A" -U postgres --auth=trust -E UTF8 >/dev/null
 "$PG_BIN/pg_ctl" -D "$A" -o "-p $PA -k $A -c listen_addresses=''" -w start >/dev/null
 Q=(psql -X -h "$A" -p "$PA" -U postgres -d postgres -v ON_ERROR_STOP=1 -q); S=("${Q[@]}" -At)
-V2="20261125100000"
+V2="20261205104329"
 "${Q[@]}" -f "$ROOT/supabase/tests/00_supabase_stub.sql" >/dev/null
 "${Q[@]}" -c "do \$\$ begin create role service_role nologin; exception when duplicate_object then null; end \$\$;" -c "create schema supabase_migrations" -c "create table supabase_migrations.schema_migrations(version text primary key, name text)"
 for m in "$ROOT"/supabase/migrations/*.sql; do v="$(basename "$m" | cut -d_ -f1)"; [[ "$v" < "$V2" ]] || continue; "${Q[@]}" -1 -f "$m" >/dev/null 2>&1; done

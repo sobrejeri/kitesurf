@@ -1,4 +1,4 @@
--- SOMENTE LEITURA. Gera (na saída) o rollback da migration 20261125100000_instructor_schedule_v2.sql a partir do estado ATUAL, ANTES de aplicá-la.
+-- SOMENTE LEITURA. Gera (na saída) o rollback da migration 20261205104329_instructor_schedule_v2.sql a partir do estado ATUAL, ANTES de aplicá-la.
 -- Uso:  psql -X -At -v ON_ERROR_STOP=1 -f scripts/ops/91-capture-rollback.sql > rollback_91.sql   (guardar FORA do repositório e do GitHub)
 -- A migration SUBSTITUI cinco funções existentes (mesma assinatura): instructor_can_attend, can_move_meeting, save_my_schedule, block_my_time, unblock_my_time.
 -- O rollback as devolve com pg_get_functiondef (corpo, SECURITY DEFINER, search_path), reafirma dono e ACL e CONFERE tudo contra o capturado.
