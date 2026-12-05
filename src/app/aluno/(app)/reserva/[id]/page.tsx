@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { confirmTestPayment, confirmValidationLesson } from '@/app/actions/booking';
+import { openPagarmeCheckout } from '@/app/actions/pagarme';
+import { pagarmeSettings } from '@/lib/pagarme-server';
 import { VALIDATION_WITHOUT_CHECKOUT } from '@/lib/booking-mode';
 import { rateInstructor } from '@/app/actions/ratings';
 import { ActionForm } from '@/components/action-form';
@@ -59,6 +61,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
     .select('stars,comment').eq('booking_id',booking.id).eq('student_id',viewer.id)
     .maybeSingle<{stars:number;comment:string}>() : null;
   const awaiting = booking.status === 'awaiting_payment';
+  const pagarme = pagarmeSettings();
+  const liveCheckout = pagarme?.mode === 'live' && !booking.is_test;
+  const validationOnly = VALIDATION_WITHOUT_CHECKOUT && !liveCheckout;
   const balance = learningBalance([{ ...booking, status: awaiting ? 'confirmed' : booking.status }]);
   // Paid-but-unrecorded minutes the student may reschedule as a make-up lesson.
   const balanceMinutes = booking.status === 'confirmed' && booking.instructor_id !== null
@@ -91,9 +96,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
         lead:'Seus encontros, valores e código de reserva foram preservados. Você receberá uma notificação quando outro profissional aceitar.'}
     : booking.status === 'awaiting_payment'
     ? {
-      eyebrow: VALIDATION_WITHOUT_CHECKOUT ? 'Validação da aula' : 'Aguardando pagamento',
-      title: VALIDATION_WITHOUT_CHECKOUT ? 'Confirme sua aula, sem cobrança.' : 'Falta só confirmar o pagamento.',
-      lead: VALIDATION_WITHOUT_CHECKOUT ? 'O instrutor aceitou. Confirme para testar a aula, o chat e sua evolução.' : 'Confira os dados da reserva e conclua a etapa de pagamento para garantir a aula.',
+      eyebrow: validationOnly ? 'Validação da aula' : 'Aguardando pagamento',
+      title: validationOnly ? 'Confirme sua aula, sem cobrança.' : 'Falta só confirmar o pagamento.',
+      lead: validationOnly ? 'O instrutor aceitou. Confirme para testar a aula, o chat e sua evolução.' : 'Confira os dados da reserva e conclua a etapa de pagamento para garantir a aula.',
     }
     : booking.status === 'cancelled'
       ? {
@@ -159,7 +164,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 >
                   <Icon name={booking.status === 'confirmed' || booking.status === 'completed' ? 'check' : booking.status === 'cancelled' ? 'back' : 'clock'}
                     className="!h-3.5 !w-3.5" />
-                  {VALIDATION_WITHOUT_CHECKOUT && awaiting ? 'Aguardando sua confirmação' : BOOKING_STATUS_LABELS[booking.status]}
+                  {validationOnly && awaiting ? 'Aguardando sua confirmação' : BOOKING_STATUS_LABELS[booking.status]}
                 </span>
                 {booking.is_test ? (
                   <span className="inline-flex min-h-8 items-center rounded-full border border-[#b97743] bg-[#382e29] px-3 py-1 text-[12px] font-semibold text-[#ffd1a9]">
@@ -280,13 +285,13 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                   <div className="vento-voucher-payment-total"><dt>Total da reserva</dt><dd>{formatMoney(booking.total_cents)}</dd></div>
                 </dl>
                 <p className="vento-voucher-payment-status">
-                  <Icon name={VALIDATION_WITHOUT_CHECKOUT || booking.is_test?'info':awaiting?'clock':booking.status==='cancelled'?'back':'check'}/>
-                  {VALIDATION_WITHOUT_CHECKOUT || booking.is_test
+                  <Icon name={validationOnly || booking.is_test?'info':awaiting?'clock':booking.status==='cancelled'?'back':'check'}/>
+                  {validationOnly || booking.is_test
                     ? 'Aula de teste • sem cobrança'
                     : awaiting ? 'Pagamento pendente'
                     : booking.status==='cancelled' ? 'Reserva cancelada' : 'Reserva confirmada'}
                 </p>
-                {VALIDATION_WITHOUT_CHECKOUT ? <p className="vento-voucher-muted">
+                {validationOnly ? <p className="vento-voucher-muted">
                   Valores de referência. Sem transação financeira nesta fase.
                 </p> : null}
               </div>
@@ -362,14 +367,14 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           {awaiting ? (
           <Card>
             <div className="flex items-center justify-between">
-              <span className="text-[13px] text-label">{VALIDATION_WITHOUT_CHECKOUT ? 'Validação da plataforma' : booking.is_test ? 'Simulação' : 'Pagamento'}</span>
-              <Badge tone={booking.is_test || awaiting || booking.status === 'cancelled' ? 'warning' : 'success'}>{VALIDATION_WITHOUT_CHECKOUT || booking.is_test ? 'Sem cobrança' : awaiting ? 'Pendente' : booking.status === 'cancelled' ? 'Reserva cancelada' : 'Confirmado'}</Badge>
+              <span className="text-[13px] text-label">{validationOnly ? 'Validação da plataforma' : booking.is_test ? 'Simulação' : 'Pagamento'}</span>
+              <Badge tone={booking.is_test || awaiting || booking.status === 'cancelled' ? 'warning' : 'success'}>{validationOnly || booking.is_test ? 'Sem cobrança' : awaiting ? 'Pendente' : booking.status === 'cancelled' ? 'Reserva cancelada' : 'Confirmado'}</Badge>
             </div>
             <div className="mt-4 flex items-center justify-between">
               <span className="text-[13px] text-label">Total da reserva</span>
               <strong className="tabular text-[24px] font-semibold tracking-[-0.7px] text-brand">{formatMoney(booking.total_cents)}</strong>
             </div>
-            {VALIDATION_WITHOUT_CHECKOUT ? <p className="mt-2 text-[12px] font-semibold text-brand">Valores de referência. Nesta fase não há checkout nem cobrança.</p> : booking.is_test ? <p className="mt-2 text-[12px] font-semibold text-brand">Demonstração sem cobrança, sem comissão e sem repasse.</p> : null}
+            {validationOnly ? <p className="mt-2 text-[12px] font-semibold text-brand">Valores de referência. Nesta fase não há checkout nem cobrança.</p> : booking.is_test ? <p className="mt-2 text-[12px] font-semibold text-brand">Demonstração sem cobrança, sem comissão e sem repasse.</p> : null}
             <p className="tabular mt-1 text-right text-[11px] text-muted">
               Aula: {booking.total_hours}h × {formatMoney(booking.hourly_rate_cents)}/hora
               {booking.with_transport ? (
@@ -380,7 +385,21 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 </>
               ) : null}
             </p>
-            {awaiting && VALIDATION_WITHOUT_CHECKOUT ? (
+            {awaiting && pagarme?.createEnabled && (pagarme.mode === 'sandbox' || !booking.is_test) ? (
+              <section className="mt-4 border-t border-line pt-4">
+                <p className="mb-2 text-sm font-semibold">Pix ou crédito à vista e parcelado</p>
+                <p className="mb-3 text-xs text-muted">
+                  {pagarme.mode === 'sandbox' ? 'Ambiente Pagar.me de teste. Não use dados de pagamento reais.'
+                    : 'Você será encaminhado ao Pagar.me. Volte a esta página para verificar a confirmação.'}
+                </p>
+                <ActionForm action={openPagarmeCheckout} submitLabel={pagarme.mode === 'sandbox' ? 'Abrir checkout de teste' : 'Pagar com segurança'} wideSubmit>
+                  <input type="hidden" name="bookingId" value={booking.id} />
+                </ActionForm>
+              </section>
+            ) : awaiting && liveCheckout ? (
+              <p className="mt-4 text-sm text-muted">O pagamento está temporariamente indisponível.</p>
+            ) : null}
+            {awaiting && validationOnly ? (
               <>
                 <ActionForm action={confirmValidationLesson} submitLabel="Confirmar aula sem cobrança" className="mt-4 border-t border-line pt-4" wideSubmit>
                   <input type="hidden" name="bookingId" value={booking.id} />
@@ -390,7 +409,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                   <SandboxCheckout key={booking.id} bookingId={booking.id} amountCents={booking.total_cents} />
                 </details>
               </>
-            ) : awaiting ? (
+            ) : awaiting && !liveCheckout ? (
               <div className="mt-4 border-t border-line pt-4">
                 <ActionForm action={confirmTestPayment} submitLabel="Confirmar pagamento de teste" className="grid gap-3" wideSubmit>
                   <input type="hidden" name="bookingId" value={booking.id} />
