@@ -12,9 +12,9 @@ begin
   select * into strict b from public.bookings where instructor_id is not null and not is_test order by code limit 1;
   select id into strict other from public.profiles where role='student' and id<>b.student_id order by id limit 1;
   -- Fresh explicit fixture, not the pre-existing booking.
-  insert into public.bookings(code,student_id,instructor_id,price_version_id,beach,beach_id,level,language,
+  insert into public.bookings(code,student_id,instructor_id,price_version_id,beach_id,level,language,
     total_hours,hourly_rate_cents,total_cents,partner_cents,platform_cents,instructor_net_cents,presence_code)
-    values('PAGARME-TEST-V1',b.student_id,b.instructor_id,b.price_version_id,b.beach,b.beach_id,b.level,b.language,
+    values('PAGARME-TEST-V1',b.student_id,b.instructor_id,b.price_version_id,b.beach_id,b.level,b.language,
       1,b.hourly_rate_cents,b.hourly_rate_cents,0,0,b.hourly_rate_cents,'1234')
     returning id,total_cents into b_id,amt;
   insert into public.booking_meetings(booking_id,position,starts_at,minutes)
