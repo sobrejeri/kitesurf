@@ -26,6 +26,8 @@ function isPublic(pathname: string): boolean {
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  // Pagar.me has no browser session; the webhook handler authenticates the delivery.
+  if (pathname.startsWith('/api/pagarme/webhook/')) return NextResponse.next();
   const businessKind = businessRouteKind(pathname);
   if ((businessKind === 'company' && !businessCoreEnabled()) || (businessKind === 'store' && !businessPublicStoreEnabled())) {
     return new NextResponse('Página indisponível.', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
