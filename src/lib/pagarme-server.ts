@@ -3,6 +3,7 @@ import 'server-only';
 import { timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { supabaseConfig } from './env';
+import { isVentoPagarmeProject } from './pagarme-project';
 import type { PagarmeMode } from './pagarme-checkout';
 
 /* eslint-disable no-restricted-syntax -- server-only secrets, never client-bundled */
@@ -14,6 +15,7 @@ export function pagarmeSettings() {
   const max = process.env.VENTO_PAGARME_MAX_INSTALLMENTS ?? '3';
   if ((mode !== 'sandbox' && mode !== 'live') || !apiKey || !webhookToken
       || !/^[A-Za-z0-9_-]{32,128}$/.test(webhookToken) || !serviceKey || !supabaseConfig
+      || !isVentoPagarmeProject(mode, supabaseConfig.url, process.env.VENTO_PAGARME_SUPABASE_PROJECT_REF)
       || !/^(?:[1-9]|1[0-2])$/.test(max)
       || (mode === 'sandbox' ? !/^sk_test_[A-Za-z0-9]+$/.test(apiKey) : !/^sk_[A-Za-z0-9]+$/.test(apiKey))) return null;
   return { mode: mode as PagarmeMode, apiKey, webhookToken, serviceKey, url: supabaseConfig.url, maxInstallments: Number(max),

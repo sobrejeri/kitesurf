@@ -56,3 +56,26 @@ Não configurar cobrança/repasse real como parte de homologação.
 Fontes: [Link v5](https://docs.pagar.me/reference/criar-link),
 [Webhooks](https://docs.pagar.me/docs/webhooks),
 [Autenticação](https://docs.pagar.me/reference/autentica%C3%A7%C3%A3o-2).
+
+## Conciliação de recebíveis em leitura
+
+Separação entre **pagamento capturado**, **recebível registrado** e **saldo
+liberado no Pagar.me**, seguindo o piloto do Turiva sem reutilizar as contas.
+O último estado não comprova depósito bancário.
+
+- `VENTO_PAGARME_SUPABASE_PROJECT_REF` precisa coincidir com a URL Supabase
+  do serviço. Sandbox recusa os projetos conhecidos de produção/Turiva;
+  o modo live recusa qualquer projeto diferente do VentoKite oficial.
+- Para a conferência financeira, guardar `VENTO_PAGARME_RECIPIENT_ID` da
+  conta **do VentoKite** no servidor. Não copiar recebedor, chave ou webhook
+  do Turiva, nem habilitar split.
+- No ambiente autorizado, executar
+  `node --experimental-strip-types scripts/reconcile-vento-pagarme-readonly.mjs <referência-do-checkout>`.
+  A ferramenta só consulta o pedido já registrado e os recebíveis da mesma
+  cobrança, sem filtrar pelo recebedor antecipadamente (para detectar
+  destinatários indevidos). Imprime apenas o resultado resumido.
+- `awaiting_receivable` não autoriza reemitir. `review` exige checar
+  a divergência no painel oficial. Nenhum desses estados dispara cobrança,
+  alteração da reserva, estorno, transferência ou repasse.
+
+Fonte: [Consulta de recebíveis do Pagar.me](https://docs.pagar.me/reference/retornando-receb%C3%ADveis).
