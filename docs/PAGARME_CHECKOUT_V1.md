@@ -79,3 +79,14 @@ O último estado não comprova depósito bancário.
   alteração da reserva, estorno, transferência ou repasse.
 
 Fonte: [Consulta de recebíveis do Pagar.me](https://docs.pagar.me/reference/retornando-receb%C3%ADveis).
+
+## Verificação antes de abrir o sandbox
+
+No servidor isolado, rode
+`node --experimental-strip-types scripts/preflight-vento-pagarme-sandbox.mjs`.
+O comando nunca gera link ou pedido; confere a separação dos projetos, a flag
+real desligada, a estrutura do banco e o recebedor de teste do VentoKite. O
+relatório informa nomes de variáveis, nunca seus valores. Um resultado
+`ready_for_official_sandbox_test` indica que já é possível testar Pix, cartão
+à vista e parcelado com os meios oficiais de teste do Pagar.me. Não equivale
+a aprovação dos três pagamentos nem autoriza deploy comercial.

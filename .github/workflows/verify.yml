@@ -23,6 +23,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node --experimental-strip-types scripts/test-pagarme-checkout.mjs
       - run: node --experimental-strip-types --test scripts/test-pagarme-receivable.mjs
+      - run: node --experimental-strip-types --test scripts/test-pagarme-sandbox-preflight.mjs
       - run: pnpm typecheck
       - run: pnpm lint
       - run: node scripts/test-pwa-offline.mjs
