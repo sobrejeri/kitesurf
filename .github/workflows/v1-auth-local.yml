@@ -1,0 +1,77 @@
+name: Vento V1 - isolated real login
+on:
+  push:
+    branches: [dot/v1-agenda-checkout-rehearsal-20261206]
+    paths: [.github/workflows/v1-auth-local.yml, scripts/e2e/ci-local-accounts.mjs]
+permissions:
+  contents: read
+jobs:
+  browser-login:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    env:
+      VENTO_PAGARME_MODE: 'off'
+      VENTO_PAGARME_LIVE_ENABLED: 'false'
+      E2E_BASE_URL: http://127.0.0.1:3000
+      E2E_ALLOWED_HOSTS: 127.0.0.1
+      E2E_WRITE: 'nao'
+      E2E_CONFIRM_NO_CHARGE: 'nao'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install test tools
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/vento-tools" supabase@2.95.0 playwright@1.65.2
+          echo "$RUNNER_TEMP/vento-tools/node_modules/.bin" >> "$GITHUB_PATH"
+          echo "NODE_PATH=$RUNNER_TEMP/vento-tools/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/vento-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Start temporary Supabase on runner
+        run: |
+          supabase init
+          sed -i 's/^project_id = .*/project_id = "vento-auth-ci"/' supabase/config.toml
+          grep -qx 'project_id = "vento-auth-ci"' supabase/config.toml
+          sed -i '/^\[auth\.mfa\.totp\]$/,/^\[/ s/\(enroll_enabled\|verify_enabled\) = false/\1 = true/' supabase/config.toml
+          sed -n '/^\[auth\.mfa\.totp\]$/,/^\[/p' supabase/config.toml | grep -qx 'enroll_enabled = true'
+          sed -n '/^\[auth\.mfa\.totp\]$/,/^\[/p' supabase/config.toml | grep -qx 'verify_enabled = true'
+          supabase start -x studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/vento-supabase.log" 2>&1 || {
+            grep -Eio 'ERROR: [^[:cntrl:]]{0,140}|SQLSTATE [0-9A-Z]{5}' "$RUNNER_TEMP/vento-supabase.log" | tail -12 || true
+            exit 1
+          }
+      - name: Seed only fictional users and enroll MFA for the local administrator
+        run: node scripts/e2e/ci-local-accounts.mjs
+      - name: Build and start the actual Vento app locally
+        run: |
+          pnpm build
+          pnpm exec next start -H 127.0.0.1 -p 3000 > "$RUNNER_TEMP/vento-app.log" 2>&1 &
+          for n in $(seq 1 45); do
+            if curl -fsS --max-time 3 http://127.0.0.1:3000/aluno/entrar -o /dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Require all four real logins and role isolation in Chromium
+        run: |
+          export E2E_OUT="$RUNNER_TEMP/vento-e2e"
+          node scripts/e2e/run.mjs || status=$?
+          node --input-type=module <<'JS' || exit 1
+          import {readFileSync} from 'node:fs';
+          const {results,summary}=JSON.parse(readFileSync(process.env.E2E_OUT+'/resultado.json','utf8'));
+          for(const area of ['aluno','instrutor','admin','afiliado']) {
+            for(const step of ['S1','S1b']) {
+              if(results.find(x=>x.id===step+'.'+area)?.status!=='PASS') throw new Error('Missing browser proof: '+step+'.'+area);
+            }
+          }
+          if(summary.gravou_dados || summary.tentativas_sem_confirmacao || summary.FAIL) throw new Error('Unexpected browser report');
+          for(let i=1;i<=9;i++) if(results.find(x=>x.id==='P'+i)?.status!=='BLOQUEADO') throw new Error('Write gate not confirmed');
+          console.log('PASS: four real logins and role isolation; booking writes remain off.');
+          JS
+          exit "${status:-0}"
+      - name: Remove local containers and volumes
+        if: always()
+        run: if command -v supabase >/dev/null && test -f supabase/config.toml; then supabase stop --no-backup; fi
