@@ -71,12 +71,15 @@ export async function runPriorityScenario({ sessions, browser, BASE, WRITE, env,
   if (!WRITE || env.E2E_CONFIRM_NO_CHARGE !== 'sim') return blockAll('grava dados de TESTE: rode com E2E_WRITE=sim e E2E_CONFIRM_NO_CHARGE=sim, só com contas fictícias');
   if (!sessions.aluno || !sessions.instrutor) return blockAll('precisa das sessões de aluno e instrutor (credenciais fictícias)');
 
-  // Vínculos e retomada estão implementados como código, mas ainda precisam
-  // de revisão e prova no DOM real. Nem checkpoint nem flag de ambiente podem
-  // contornar esta proteção, que continua anterior a qualquer uso do navegador.
-  return blockAll('segurança: identificação inequívoca e retomada aguardam revisão e validação em navegador; cenário desabilitado antes de qualquer gravação');
-
-  if(typeof checkpointStore?.initialize!=='function' || typeof checkpointStore?.withLease!=='function')throw blocked('runner exige journal com lock e CAS');
+  // Open only the three initial clicks in the same ephemeral stack provisioned by CI.
+  // The generic runner and every non-local destination remain write-disabled.
+  const localInitialProof=BASE==='http://127.0.0.1:3000' && env.GITHUB_ACTIONS==='true'
+    && env.E2E_CI_BROWSER_BOOKING==='disposable-only' && env.E2E_ALLOWED_HOSTS==='127.0.0.1'
+    && env.NEXT_PUBLIC_SUPABASE_URL==='http://127.0.0.1:54321'
+    && env.VENTO_PAGARME_MODE==='off' && env.VENTO_PAGARME_LIVE_ENABLED==='false' && !env.PAGARME_SECRET_KEY
+    && env.E2E_STUDENT_EMAIL==='qa-student@example.com' && env.E2E_INSTRUCTOR_EMAIL==='qa-instructor@example.com'
+    && !resumeCheckpoint && !loadCheckpoint;
+  if(!localInitialProof) return blockAll('segurança: identificação inequívoca; gravação só na prova local isolada do CI');
   const student = sessions.aluno.page;
   const instructor = sessions.instrutor.page;
   await student.setViewportSize({ width: 1280, height: 900 });
@@ -174,6 +177,11 @@ export async function runPriorityScenario({ sessions, browser, BASE, WRITE, env,
     await shot(student, 'P3-reserva');
     return 'reserva confirmada e código consistente lido (4 dígitos)';
   });
+
+  if(localInitialProof){
+    for(const id of ids.slice(3))record(id,titles[id],'BLOQUEADO','fora da prova inicial por cliques');
+    return;
+  }
 
   await step('P4', async () => {
     await instructor.goto(`${BASE}/instrutor/aula?aba=proximas`, { waitUntil: 'networkidle' });

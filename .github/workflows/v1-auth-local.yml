@@ -2,7 +2,7 @@ name: Vento V1 - isolated real login
 on:
   push:
     branches: [dot/v1-agenda-checkout-rehearsal-20261206]
-    paths: [.github/workflows/v1-auth-local.yml, scripts/e2e/ci-local-accounts.mjs, scripts/e2e/ci-local-reservation.mjs]
+    paths: [.github/workflows/v1-auth-local.yml, scripts/e2e/ci-local-accounts.mjs, scripts/e2e/ci-local-reservation.mjs, scripts/e2e/ci-local-browser-booking.mjs, scripts/e2e/cenario-4h.mjs]
 permissions:
   contents: read
 jobs:
@@ -76,6 +76,14 @@ jobs:
         env:
           E2E_CI_RESERVATION: disposable-only
         run: node scripts/e2e/ci-local-reservation.mjs
+      - name: Reserve four hours through the real browser UI without payment
+        env:
+          E2E_CI_BROWSER_BOOKING: disposable-only
+          E2E_WRITE: 'sim'
+          E2E_CONFIRM_NO_CHARGE: 'sim'
+        run: |
+          export E2E_OUT="$RUNNER_TEMP/vento-click-proof"
+          node scripts/e2e/ci-local-browser-booking.mjs
       - name: Remove local containers and volumes
         if: always()
         run: if command -v supabase >/dev/null && test -f supabase/config.toml; then supabase stop --no-backup; fi
