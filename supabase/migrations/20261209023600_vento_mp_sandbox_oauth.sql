@@ -16,5 +16,11 @@ create table public.vento_mp_sandbox_credential (
 alter table public.vento_mp_sandbox_challenges enable row level security;
 alter table public.vento_mp_sandbox_credential enable row level security;
 revoke all on public.vento_mp_sandbox_challenges,public.vento_mp_sandbox_credential from public,anon,authenticated;
-grant select,insert,update,delete on public.vento_mp_sandbox_challenges to service_role;
-grant select,insert,update on public.vento_mp_sandbox_credential to service_role;
+-- The GitHub PostgreSQL fixture has no Supabase service role.
+do $$
+begin
+  if exists (select 1 from pg_roles where rolname='service_role') then
+    grant select,insert,update,delete on public.vento_mp_sandbox_challenges to service_role;
+    grant select,insert,update on public.vento_mp_sandbox_credential to service_role;
+  end if;
+end $$;
