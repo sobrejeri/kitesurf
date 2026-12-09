@@ -8,7 +8,7 @@ services:
     branch: dot/v1-agenda-mp-rehearsal-20261209
     autoDeployTrigger: "off"
     buildCommand: node scripts/check-vento-hml-bootstrap.mjs && corepack enable && pnpm install --frozen-lockfile && pnpm build
-    startCommand: node scripts/check-vento-hml-bootstrap.mjs && pnpm start
+    startCommand: node scripts/check-vento-hml-bootstrap.mjs --verify-db && pnpm start
     healthCheckPath: /admin/entrar
     envVars:
       - key: NODE_VERSION
@@ -23,6 +23,8 @@ services:
         sync: false
       - key: VENTO_MP_TEST_ORIGIN
         sync: false
+      - key: VENTO_HML_PHASE
+        value: "bootstrap"
       - key: VENTO_MP_MODE
         value: "off"
       - key: VENTO_MP_OAUTH_ENABLED
