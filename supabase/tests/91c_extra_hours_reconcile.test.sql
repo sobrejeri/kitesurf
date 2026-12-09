@@ -80,7 +80,9 @@ begin
   assert (res->>'conflicting_meetings')::int >= 1, 'a aula confirmada fora da agenda é contada: ' || res::text;
   assert (select status::text from public.bookings where id = bk) = 'confirmed'
      and (select count(*) from public.booking_meetings where booking_id = bk and status::text = 'scheduled') = 1, 'a aula confirmada continua intacta';
-  assert not public.instructor_can_attend(a1::uuid, jsonb_build_array(jsonb_build_object('starts_at', st + interval '3 days', 'hours', 1))) or true, 'novos pedidos seguem a agenda nova';
+  -- Use the same closed weekday, outside the confirmed meeting, to isolate availability.
+  assert public.instructor_slot_open(a1::uuid, st + interval '1 hour', st + interval '2 hours') is false, 'remover a janela fecha o dia fora da aula confirmada';
+  assert public.instructor_can_attend(a1::uuid, jsonb_build_array(jsonb_build_object('starts_at', st + interval '1 hour', 'hours', 1))) is false, 'novos pedidos seguem a agenda nova';
 end $$;
 rollback;
 select 'PASS: horário extra reduzido/removido reconcilia a fila e preserva aula confirmada' as result;
