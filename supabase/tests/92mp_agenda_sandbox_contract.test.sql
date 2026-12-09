@@ -32,11 +32,12 @@ begin
     raise exception 'active booking lost its agenda hold';
   exception when sqlstate '23P01' then null;
   end;
-  update public.bookings set created_at=now()-interval '11 minutes' where id=fixture;
+  -- Use the ordinary cancellation state, never rewrite a frozen snapshot or its clock.
+  update public.bookings set status='cancelled',cancelled_at=clock_timestamp() where id=fixture;
   perform public.assert_instructor_slot_free(b.instructor_id,other_meeting,starts,60);
   assert public.vento_settle_mercadopago_checkout(ref,'sandbox','91-mp-test-pref','910001',value_cents,
      'pix',1,clock_timestamp())='paid', 'replayed receipt returns the same result';
-  assert (select status='awaiting_payment' from public.bookings where id=fixture), 'replay did not revive or confirm the lesson';
+  assert (select status='cancelled' from public.bookings where id=fixture), 'replay did not revive the cancelled lesson';
   perform public.assert_instructor_slot_free(b.instructor_id,other_meeting,starts,60);
 end $$;
 rollback;
