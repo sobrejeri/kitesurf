@@ -2,16 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { confirmTestPayment, confirmValidationLesson } from '@/app/actions/booking';
-import { openPagarmeCheckout } from '@/app/actions/pagarme';
-import { pagarmeSettings } from '@/lib/pagarme-server';
+import { confirmValidationLesson } from '@/app/actions/booking';
+import { openMercadoPagoCheckout } from '@/app/actions/mercadopago';
+import { mercadoPagoSettings } from '@/lib/mercadopago-server';
 import { VALIDATION_WITHOUT_CHECKOUT } from '@/lib/booking-mode';
 import { rateInstructor } from '@/app/actions/ratings';
 import { ActionForm } from '@/components/action-form';
 import { Icon } from '@/components/icon';
 import { StudentHero } from '@/components/student/sunset';
 import { DesktopPageHeader } from '@/components/student/desktop-page-header';
-import { SandboxCheckout } from '@/components/student/sandbox-checkout';
 import { StudentInstructorPhoto } from '@/components/student/instructor-photo';
 import { MeetingQR } from '@/components/student/meeting-qr';
 import { Badge, ButtonLink, Card, Note, ProgressBar } from '@/components/ui';
@@ -61,9 +60,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
     .select('stars,comment').eq('booking_id',booking.id).eq('student_id',viewer.id)
     .maybeSingle<{stars:number;comment:string}>() : null;
   const awaiting = booking.status === 'awaiting_payment';
-  const pagarme = pagarmeSettings();
-  const liveCheckout = pagarme?.mode === 'live' && !booking.is_test;
-  const validationOnly = VALIDATION_WITHOUT_CHECKOUT && !liveCheckout;
+  const mercadoPago = mercadoPagoSettings();
+  const testCheckout = Boolean(mercadoPago && booking.is_test);
+  const validationOnly = VALIDATION_WITHOUT_CHECKOUT && !testCheckout;
   const balance = learningBalance([{ ...booking, status: awaiting ? 'confirmed' : booking.status }]);
   // Paid-but-unrecorded minutes the student may reschedule as a make-up lesson.
   const balanceMinutes = booking.status === 'confirmed' && booking.instructor_id !== null
@@ -385,56 +384,20 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 </>
               ) : null}
             </p>
-            {awaiting && pagarme?.createEnabled && (pagarme.mode === 'sandbox' || !booking.is_test) ? (
+            {awaiting && testCheckout ? (
               <section className="mt-4 border-t border-line pt-4">
-                <p className="mb-2 text-sm font-semibold">Pix ou crédito à vista e parcelado</p>
-                <p className="mb-3 text-xs text-muted">
-                  {pagarme.mode === 'sandbox' ? 'Ambiente Pagar.me de teste. Não use dados de pagamento reais.'
-                    : 'Você será encaminhado ao Pagar.me. Volte a esta página para verificar a confirmação.'}
-                </p>
-                <ActionForm action={openPagarmeCheckout} submitLabel={pagarme.mode === 'sandbox' ? 'Abrir checkout de teste' : 'Pagar com segurança'} wideSubmit>
+                <p className="mb-2 text-sm font-semibold">Mercado Pago: Pix ou cartão de crédito à vista</p>
+                <p className="mb-3 text-xs text-muted">Ambiente de teste. Não use dados reais de pagamento.</p>
+                <ActionForm action={openMercadoPagoCheckout} submitLabel="Abrir checkout de teste" wideSubmit>
                   <input type="hidden" name="bookingId" value={booking.id} />
                 </ActionForm>
               </section>
-            ) : awaiting && liveCheckout ? (
-              <p className="mt-4 text-sm text-muted">O pagamento está temporariamente indisponível.</p>
-            ) : null}
-            {awaiting && validationOnly ? (
-              <>
-                <ActionForm action={confirmValidationLesson} submitLabel="Confirmar aula sem cobrança" className="mt-4 border-t border-line pt-4" wideSubmit>
-                  <input type="hidden" name="bookingId" value={booking.id} />
-                </ActionForm>
-                <details className="mt-4 rounded-xl border border-line">
-                  <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-ink">Testar checkout</summary>
-                  <SandboxCheckout key={booking.id} bookingId={booking.id} amountCents={booking.total_cents} />
-                </details>
-              </>
-            ) : awaiting && !liveCheckout ? (
-              <div className="mt-4 border-t border-line pt-4">
-                <ActionForm action={confirmTestPayment} submitLabel="Confirmar pagamento de teste" className="grid gap-3" wideSubmit>
-                  <input type="hidden" name="bookingId" value={booking.id} />
-                  <fieldset>
-                    <legend className="mb-2 text-[13px] font-semibold text-ink">Forma de pagamento (simulação)</legend>
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-3 text-[13px]">
-                        <input type="radio" name="method" value="pix" defaultChecked className="accent-cyan-500"/> PIX
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-3 text-[13px]">
-                        <input type="radio" name="method" value="card" className="accent-cyan-500"/> Cartão de crédito
-                      </label>
-                    </div>
-                  </fieldset>
-                  <label htmlFor="test-outcome" className="text-[13px] font-semibold text-ink">Resultado do teste</label>
-                  <select id="test-outcome" name="outcome" defaultValue="approved" className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[13px] text-ink">
-                    <option value="approved">Pagamento aprovado</option>
-                    <option value="pending">Pagamento pendente</option>
-                    <option value="declined">Pagamento recusado</option>
-                  </select>
-                </ActionForm>
-                <Note tone="warning" className="mt-3">
-                  Pagamento simulado: nenhuma cobrança é feita. A integração com o provedor de pagamento vem na próxima etapa.
-                </Note>
-              </div>
+            ) : awaiting && validationOnly ? (
+              <ActionForm action={confirmValidationLesson} submitLabel="Confirmar aula sem cobrança" className="mt-4 border-t border-line pt-4" wideSubmit>
+                <input type="hidden" name="bookingId" value={booking.id} />
+              </ActionForm>
+            ) : awaiting ? (
+              <p className="mt-4 text-sm text-muted">O checkout ainda não está disponível.</p>
             ) : null}
           </Card>
           ) : null}
