@@ -26,11 +26,17 @@ Referências: [meios de pagamento](https://www.mercadopago.com.br/developers/pt/
 | --- | --- |
 | Ambiente isolado e sem cobrança | HTTPS, banco exclusivo, Admin fictício com autenticador e `VENTO_MP_MODE=off`. O atalho só aparece no ambiente de homologação configurado. |
 | Autorização do titular | O titular conclui no Mercado Pago e volta ao mesmo navegador. O painel mostra **Conta de teste conectada**; checkout continua desligado. |
-| Cartão 1x de teste | Checkout Pro mostra 1x; o provedor confirma a compra de teste e a notificação registra exatamente um pagamento de teste. |
+| Cartão 1x de teste | Checkout Pro mostra 1x; o provedor confirma a compra de teste. Conferir o pagamento e sua referência por consulta autenticada, independentemente do webhook. |
+| Entrega da notificação | Usar o [simulador de notificações do Mercado Pago](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/payment-notifications). Uma compra com credenciais de teste não dispara webhook automaticamente. Registrar entrega e autenticação separadamente; o ID do simulador não comprova pagamento. |
+| Conciliação controlada | Em ambiente isolado, vincular somente um pagamento de teste comprovado à preferência e à reserva por consulta autenticada. Repetições não criam segundo registro; eventos simulados sem pagamento correspondente não confirmam aula. |
 | Pix de teste | No Checkout Pro por preferências, o [roteiro oficial do provedor](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/integration-test/test-purchases) prevê Pix pendente. Gerar a instrução testa emissão, não liquidação. Não pagar um QR de homologação com dinheiro real. |
 | Exceções e encerramento | Nenhum evento pendente, duplicado ou incompatível confirma aula. Ao terminar, voltar ambos os controles para desligado. |
 
 Se OAuth não retornar a credencial esperada ou o checkout mostrar métodos não previstos, não trocar para credenciais reais. Registrar o impedimento sem valores de credenciais nem códigos do callback.
+
+### Infraestrutura de homologação
+
+Use um serviço HTTPS e um projeto Supabase exclusivos, com dados artificiais, notificações externas desligadas e acesso Admin com MFA. Não reutilize um preview herdado de produção: confira separadamente URL, armazenamento, chaves, quotas e plano antes de criar recursos. Não execute merge na branch da produção para obter uma URL: o Render pode publicar automaticamente.
 
 ### Agenda e prazo na homologação
 
