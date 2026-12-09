@@ -31,3 +31,7 @@ Referências: [meios de pagamento](https://www.mercadopago.com.br/developers/pt/
 | Exceções e encerramento | Nenhum evento pendente, duplicado ou incompatível confirma aula. Ao terminar, voltar ambos os controles para desligado. |
 
 Se OAuth não retornar a credencial esperada ou o checkout mostrar métodos não previstos, não trocar para credenciais reais. Registrar o impedimento sem valores de credenciais nem códigos do callback.
+
+### Agenda e prazo na homologação
+
+O checkout de teste só é criado se todos os encontros ativos estiverem no futuro e previstos na agenda, e a soma dos minutos corresponder à duração da reserva. A preferência expira no máximo oito minutos após a criação da reserva fictícia, ou no início do primeiro encontro, o que vier antes. Isso não certifica o vencimento bancário de um Pix nem habilita dinheiro real.

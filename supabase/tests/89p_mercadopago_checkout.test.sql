@@ -16,6 +16,9 @@ begin
       1,b.hourly_rate_cents,b.hourly_rate_cents,0,0,b.hourly_rate_cents,'1234',true,'awaiting_payment')
     returning id,total_cents into b_id,amt;
   assert public.vento_claim_mercadopago_checkout(b_id,other,'sandbox',1) is null;
+  assert public.vento_claim_mercadopago_checkout(b_id,b.student_id,'sandbox',1) is null, 'missing agenda rejected';
+  insert into public.booking_meetings(booking_id,position,starts_at,minutes)
+    values(b_id,1,date_trunc('day',now())+interval '90 days 13 hours',60);
   q:=public.vento_claim_mercadopago_checkout(b_id,b.student_id,'sandbox',1);
   ref:=(q->>'reference')::uuid;
   assert q->>'claimed'='true' and (q->>'amount')::int=amt and ref is not null;

@@ -24,6 +24,7 @@ revoke all on public.vento_mercadopago_checkouts from public, anon, authenticate
 create function public.vento_claim_mercadopago_checkout(p_booking uuid,p_student uuid,p_mode text,p_max integer)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare b public.bookings; s public.vento_mercadopago_checkouts; fresh boolean;
+  valid_until timestamptz; booked_minutes bigint; first_start timestamptz; clean_schedule boolean;
 begin
   if p_mode is null or p_mode <> 'sandbox' or p_max is null or p_max <> 1 then
     raise exception 'Invalid checkout configuration' using errcode='22023';
@@ -31,18 +32,26 @@ begin
   select * into b from public.bookings where id=p_booking and student_id=p_student for update;
   if not found then return null; end if;
   if not b.is_test then return null; end if;
+  -- Only a complete, future lesson can expose a checkout, including an existing link.
+  select sum(m.minutes),min(m.starts_at),bool_and(m.status='scheduled' and m.starts_at>clock_timestamp())
+    into booked_minutes,first_start,clean_schedule
+    from public.booking_meetings m where m.booking_id=b.id and m.status<>'cancelled';
+  if b.status='awaiting_payment' and b.instructor_id is not null and clean_schedule is true
+      and booked_minutes = b.total_hours * 60 then
+    valid_until := least(b.created_at+interval '8 minutes',first_start);
+  end if;
   select * into s from public.vento_mercadopago_checkouts where booking_id=b.id and mode=p_mode;
   if found then
     return jsonb_build_object('claimed',false,'status',s.status,'link_id',s.link_id,'url',
-      case when s.status='pending' and b.status='awaiting_payment' and b.instructor_id is not null
+      case when s.status='pending' and valid_until>=s.expires_at
                     and s.expires_at>clock_timestamp() then s.checkout_url end);
   end if;
   -- Noncommercial fixtures only; production needs a Pix-compatible reservation window.
-  if b.status<>'awaiting_payment' or b.instructor_id is null or b.created_at+interval '8 minutes'<=clock_timestamp()+interval '1 minute' then
+  if valid_until is null or valid_until<=clock_timestamp()+interval '1 minute' then
     return null;
   end if;
   insert into public.vento_mercadopago_checkouts(booking_id,mode,amount_cents,max_installments,expires_at)
-    values(b.id,p_mode,b.total_cents,p_max,b.created_at+interval '8 minutes')
+    values(b.id,p_mode,b.total_cents,p_max,valid_until)
     on conflict (booking_id,mode) do nothing returning * into s;
   fresh:=found;
   if not fresh then return jsonb_build_object('claimed',false,'status','creating'); end if;

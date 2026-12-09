@@ -17,7 +17,10 @@ begin
       1,b.hourly_rate_cents,b.hourly_rate_cents,0,0,b.hourly_rate_cents,'1234',true,'awaiting_payment')
     returning id,total_cents into fixture,value_cents;
   insert into public.booking_meetings(booking_id,position,starts_at,minutes)
-    values(fixture,1,starts,60) returning id into meeting;
+    values(fixture,1,starts,30) returning id into meeting;
+  assert public.vento_claim_mercadopago_checkout(fixture,b.student_id,'sandbox',1) is null,
+    'incomplete agenda cannot start sandbox checkout';
+  update public.booking_meetings set minutes=60 where id=meeting;
   receipt := public.vento_claim_mercadopago_checkout(fixture,b.student_id,'sandbox',1);
   ref := (receipt->>'reference')::uuid;
   assert receipt->>'claimed' = 'true' and ref is not null, 'fixture must open exactly one checkout';
