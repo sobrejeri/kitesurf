@@ -8,7 +8,7 @@ import { mercadoPagoCall, mercadoPagoSettings, paymentDb } from '@/lib/mercadopa
 export async function openMercadoPagoCheckout(_prev: { error?: string; ok?: string }, form: FormData) {
   const viewer = await requireRole(['student']);
   const booking = form.get('bookingId');
-  const settings = mercadoPagoSettings();
+  const settings = await mercadoPagoSettings();
   const unavailable = { error: 'O pagamento seguro não está disponível para esta reserva.' };
   if (viewer.role !== 'student' || !settings
     || typeof booking !== 'string' || !CHECKOUT_REFERENCE.test(booking)) return unavailable;

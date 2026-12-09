@@ -35,3 +35,28 @@ for(const wrong of [{...pix,live_mode:true},{...pix,collector_id:789},{...pix,st
 }
 assert.equal(verifiedReceipt(card,{...order,payments:[]},id,'456'),null);
 console.log('Mercado Pago: preferência 1x, link sandbox, assinatura e conciliação validados com fixtures.');
+
+const {beginMercadoPagoOAuth,oauthDigest,sealOAuth,openOAuth,exchangeMercadoPagoOAuth}=await import('../src/lib/mercadopago-oauth.ts');
+const callback='https://isolated.invalid/admin/mercado-pago/callback';
+const auth=beginMercadoPagoOAuth('10001',callback), target=new URL(auth.url);
+assert.equal(target.origin,'https://auth.mercadopago.com');
+assert.equal(target.searchParams.get('code_challenge'),oauthDigest(auth.verifier));
+assert.equal(oauthDigest(target.searchParams.get('state')),auth.stateHash);
+assert.notEqual(auth.bindingHash,auth.stateHash);
+const enc=Buffer.alloc(32,17);
+const sealed=sealOAuth('TEST-fixture-12345678',enc,'access:456');
+assert.equal(openOAuth(sealed,enc,'access:456'),'TEST-fixture-12345678');
+assert.throws(()=>openOAuth(sealed,enc,'access:789'));
+assert.throws(()=>openOAuth(sealed,Buffer.alloc(32,18),'access:456'));
+const args={clientId:'10001',clientSecret:'fixture-secret',collector:'456',callback,code:'TG-abc',verifier:auth.verifier};
+const grant={user_id:456,live_mode:false,access_token:'TEST-fixture-12345678',token_type:'bearer',expires_in:3600,scope:'read write'};
+const mocked=async (url,options)=>{
+  assert.equal(url,'https://api.mercadopago.com/oauth/token');
+  assert.equal(options.redirect,'error');
+  assert.equal(JSON.parse(options.body).test_token,'true');
+  return new Response(JSON.stringify(grant));
+};
+assert.equal((await exchangeMercadoPagoOAuth(args,mocked,now)).expiresAt,new Date(now+3600000).toISOString());
+for(const patch of [{live_mode:true},{user_id:789},{access_token:'APP_USR-fixture1234'},{scope:'read'},{expires_in:0}])
+  await assert.rejects(exchangeMercadoPagoOAuth(args,async()=>new Response(JSON.stringify({...grant,...patch}))));
+console.log('OAuth: PKCE, criptografia e rejeição de conta ou modo incorretos passaram com fixtures.');

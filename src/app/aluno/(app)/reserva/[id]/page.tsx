@@ -60,7 +60,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
     .select('stars,comment').eq('booking_id',booking.id).eq('student_id',viewer.id)
     .maybeSingle<{stars:number;comment:string}>() : null;
   const awaiting = booking.status === 'awaiting_payment';
-  const mercadoPago = mercadoPagoSettings();
+  const mercadoPago = await mercadoPagoSettings();
   const testCheckout = Boolean(mercadoPago && booking.is_test);
   const validationOnly = VALIDATION_WITHOUT_CHECKOUT && !testCheckout;
   const balance = learningBalance([{ ...booking, status: awaiting ? 'confirmed' : booking.status }]);

@@ -3,7 +3,7 @@ import { mercadoPagoCall, mercadoPagoSettings, paymentDb } from '@/lib/mercadopa
 
 export const runtime='nodejs';
 export async function POST(request:Request) {
-  const settings=mercadoPagoSettings();
+  const settings=await mercadoPagoSettings();
   if(!settings) return new Response(null,{status:404});
   const id=signedPaymentId(request.url,request.headers.get('x-signature'),request.headers.get('x-request-id'),settings.secret);
   if(!id) return new Response(null,{status:401});

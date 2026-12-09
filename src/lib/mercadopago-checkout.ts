@@ -38,11 +38,12 @@ export function checkoutPayload(reference: string, amount: number, expires: stri
 export function signedPaymentId(raw: string, signature: string | null, requestId: string | null, secret: string) {
   const params = new URL(raw).searchParams;
   const ids = params.getAll('data.id');
-  if (ids.length !== 1 || !MP_ID.test(ids[0]) || !requestId || !/^[A-Za-z0-9_-]{1,150}$/.test(requestId) || !signature) return null;
+  const id = ids[0];
+  if (ids.length !== 1 || !id || !MP_ID.test(id) || !requestId || !/^[A-Za-z0-9_-]{1,150}$/.test(requestId) || !signature) return null;
   const m = /^ts=(\d{10,13}),\s*v1=([a-f0-9]{64})$/i.exec(signature.trim());
-  if (!m) return null;
-  const expected = createHmac('sha256', secret).update('id:'+ids[0]+';request-id:'+requestId+';ts:'+m[1]+';').digest();
-  return timingSafeEqual(expected,Buffer.from(m[2],'hex')) ? ids[0] : null;
+  if (!m?.[1] || !m[2]) return null;
+  const expected = createHmac('sha256', secret).update('id:'+id+';request-id:'+requestId+';ts:'+m[1]+';').digest();
+  return timingSafeEqual(expected,Buffer.from(m[2],'hex')) ? id : null;
 }
 
 export function verifiedReceipt(value: unknown, orderValue: unknown, paymentId:string, collector:string) {
