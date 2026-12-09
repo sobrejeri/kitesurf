@@ -60,3 +60,15 @@ assert.equal((await exchangeMercadoPagoOAuth(args,mocked,now)).expiresAt,new Dat
 for(const patch of [{live_mode:true},{user_id:789},{access_token:'APP_USR-fixture1234'},{scope:'read'},{expires_in:0}])
   await assert.rejects(exchangeMercadoPagoOAuth(args,async()=>new Response(JSON.stringify({...grant,...patch}))));
 console.log('OAuth: PKCE, criptografia e rejeição de conta ou modo incorretos passaram com fixtures.');
+
+const {readFile}=await import('node:fs/promises');
+const source=(path)=>readFile(new URL('../'+path,import.meta.url),'utf8');
+const adminSettings=await source('src/app/admin/(app)/configuracoes/page.tsx');
+const adminServer=await source('src/lib/mercadopago-server.ts');
+assert.match(adminSettings,/await requireRole\(\['admin'\]/);
+assert.match(adminSettings,/Boolean\(mercadoPagoOAuthConfig\(\)\)/);
+assert.match(adminSettings,/canConnectTestAccount && entry.label/);
+assert.match(adminSettings,/Conectar Mercado Pago \(teste\)', href: MP_OAUTH_PATH/);
+assert.match(adminServer,/mode!=='off' && mode!=='sandbox'/);
+assert.match(adminServer,/dbUrl\.protocol!=='https:'/);
+console.log('Admin: atalho de autorização restrito à homologação configurada.');

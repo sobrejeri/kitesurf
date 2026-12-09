@@ -15,13 +15,15 @@ export function mercadoPagoOAuthConfig() {
   const serviceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;
   const url=process.env.VENTO_MP_TEST_SUPABASE_URL;
   const origin=process.env.VENTO_MP_TEST_ORIGIN;
-  if(process.env.VENTO_MP_OAUTH_ENABLED!=='true' || !clientId || !MP_ID.test(clientId) ||
+  const mode=process.env.VENTO_MP_MODE ?? 'off';
+  if((mode!=='off' && mode!=='sandbox') || process.env.VENTO_MP_OAUTH_ENABLED!=='true' || !clientId || !MP_ID.test(clientId) ||
     !clientSecret || !/^[A-Za-z0-9_-]{12,256}$/.test(clientSecret) ||
     !encryption || !/^[0-9a-fA-F]{64}$/.test(encryption) || !collector || !MP_ID.test(collector) ||
     !serviceKey || !supabaseConfig || !url || url!==supabaseConfig.url ||
     url.includes('qadkqjfmmnxvovyyhqxw') || url.includes('poqiioyadddbuxcohwjy') || !origin) return null;
-  try { const u=new URL(origin);
-    if(u.protocol!=='https:' || u.origin!==origin || u.hostname==='vento-kitesurf.onrender.com') return null;
+  try {
+    const dbUrl=new URL(url), u=new URL(origin);
+    if(dbUrl.protocol!=='https:' || dbUrl.origin!==url || u.protocol!=='https:' || u.origin!==origin || u.hostname==='vento-kitesurf.onrender.com') return null;
   } catch {return null;}
   return {clientId,clientSecret,key:Buffer.from(encryption,'hex'),collector,serviceKey,url,origin};
 }
