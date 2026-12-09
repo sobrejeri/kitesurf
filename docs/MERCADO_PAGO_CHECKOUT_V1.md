@@ -41,3 +41,11 @@ Use um serviço HTTPS e um projeto Supabase exclusivos, com dados artificiais, n
 ### Agenda e prazo na homologação
 
 O checkout de teste só é criado se todos os encontros ativos estiverem no futuro e previstos na agenda, e a soma dos minutos corresponder à duração da reserva. A preferência expira no máximo oito minutos após a criação da reserva fictícia, ou no início do primeiro encontro, o que vier antes. Isso não certifica o vencimento bancário de um Pix nem habilita dinheiro real.
+
+### Primeira publicação isolada (sem Mercado Pago conectado)
+
+O arquivo separado `ops/render.vento-hml-bootstrap.yaml` é apenas um modelo inicial para um serviço novo, nunca para o serviço de produção. Antes de sincronizar, confirmar no Billing que o projeto Supabase separado e a cota Render não geram custo novo, verificar o nome do serviço, não importar grupos de produção e conferir as variáveis de origem e projeto. Desabilitar cadastro público e usar somente perfis autorizados, banco com dados fictícios e sem webhooks ou e-mails de produção. Não copiar dados de produção.
+
+O verificador de configuração roda no build e na inicialização: exige as duas origens HTTPS explícitas, proíbe os alvos conhecidos de produção, exige checkout e OAuth desligados e recusa credenciais privilegiadas no arranque. Para chaves públicas novas, que são opacas, verificar no dashboard que pertencem ao projeto de homologação. Confirmar login Admin com MFA antes de preparar a etapa de autorização. A habilitação de OAuth é uma publicação separada nesse ambiente, com segredo guardado no servidor e checkout ainda desligado; este modelo de arranque inicial não aceita a troca simplesmente ligando flags.
+
+Referências: [Render Free](https://render.com/docs/free) e [limites e cobrança do Supabase](https://supabase.com/docs/guides/platform/billing-on-supabase).

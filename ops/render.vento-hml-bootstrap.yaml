@@ -1,0 +1,39 @@
+# Staging bootstrap only; do not use this file for the production service.
+services:
+  - type: web
+    name: vento-kite-v1-homolog
+    runtime: node
+    region: oregon
+    plan: free
+    branch: dot/v1-agenda-mp-rehearsal-20261209
+    autoDeployTrigger: "off"
+    buildCommand: node scripts/check-vento-hml-bootstrap.mjs && corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: node scripts/check-vento-hml-bootstrap.mjs && pnpm start
+    healthCheckPath: /admin/entrar
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      - key: VENTO_MP_TEST_SUPABASE_URL
+        sync: false
+      - key: VENTO_MP_TEST_ORIGIN
+        sync: false
+      - key: VENTO_MP_MODE
+        value: "off"
+      - key: VENTO_MP_OAUTH_ENABLED
+        value: "false"
+      - key: NEXT_PUBLIC_VENTO_PUSH_SUBSCRIPTIONS_ENABLED
+        value: "false"
+      - key: NEXT_PUBLIC_VENTO_BUSINESS_CORE_ENABLED
+        value: "false"
+      - key: NEXT_PUBLIC_VENTO_BUSINESS_PAYMENTS_ENABLED
+        value: "false"
+      - key: NEXT_PUBLIC_VENTO_BUSINESS_RECEIPTS_ENABLED
+        value: "false"
+      - key: NEXT_PUBLIC_VENTO_BUSINESS_PUBLIC_STORE_ENABLED
+        value: "false"
