@@ -27,6 +27,8 @@ A migration `20261119140000_queue_expiry_job.sql` cria duas funções **fechadas
 A migration **não agenda nada** (a issue #92 manda não ativar agendador antes de revisar as buscas e ofertas já vencidas).
 
 ## Passo 0: antes de agendar, revisar o que já está vencido (somente leitura)
+Use primeiro a [consulta agregada de pré-checagem](../scripts/queue-expiry-preflight.sql) em modo somente leitura. Ela distingue o `pg_cron`, o executor consolidado e as funções de remarcação e saldo. Função existente não significa agendador ligado. Ausência de um desses componentes ou fila histórica vencida exige revisão antes de qualquer ativação.
+
 ```sql
 -- ESPERADO em homologação limpa: 0 linhas. Em produção, a issue #92 registrou 4 buscas e 3 ofertas vencidas: revise antes de ativar.
 select q.id, q.status, q.expires_at from public.instructor_requests q where q.status = 'searching' and q.expires_at <= now();
