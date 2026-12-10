@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { bookingBalanceMinutes, bookingIsFinished } from '../src/lib/booking-cycle.ts';
 
 const meeting = (status, minutes, done_minutes = 0) => ({ status, minutes, done_minutes });
 
 const balanceCases = [
+  {
+    name: '4h with 225 minutes recorded leaves exactly 15 for a make-up',
+    booking: { total_hours: 4, booking_meetings: [meeting('done', 120, 120), meeting('done', 120, 105)] },
+    expected: 15,
+  },
   {
     name: 'fully delivered leaves no balance',
     booking: { total_hours: 2, booking_meetings: [meeting('done', 60, 60), meeting('done', 60, 60)] },
@@ -116,5 +122,16 @@ const finishedCases = [
 for (const { name, booking, expected } of finishedCases) {
   assert.equal(bookingIsFinished(booking), expected, name);
 }
+
+// The native numeric input uses min as its step base. Match the server rule:
+// every whole minute from 1 through the available balance is selectable.
+const panel = readFileSync(new URL('../src/components/balance-meeting-panel.tsx', import.meta.url), 'utf8');
+const minutesInput = panel.match(/<input\b[^>]*\bname="minutes"[^>]*>/)?.[0];
+assert.ok(minutesInput, 'student make-up form has a minutes input');
+assert.match(minutesInput, /\btype="number"/);
+assert.match(minutesInput, /\bmin=\{1\}/);
+assert.match(minutesInput, /\bmax=\{balanceMinutes\}/);
+assert.match(minutesInput, /\bstep=\{1\}/);
+assert.match(minutesInput, /\bdefaultValue=\{balanceMinutes\}/);
 
 console.log(`Booking balance: all ${balanceCases.length + finishedCases.length} scenarios passed`);

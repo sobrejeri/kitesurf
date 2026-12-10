@@ -66,7 +66,7 @@ export function BalanceMeetingPanel({
             <label className="flex min-w-0 flex-col gap-1.5">
               <span className="text-[12px] font-medium text-label">Minutos a reagendar (até {balanceMinutes})</span>
               <input
-                type="number" name="minutes" min={1} max={balanceMinutes} step={5}
+                type="number" name="minutes" min={1} max={balanceMinutes} step={1}
                 defaultValue={balanceMinutes} required
                 className={inputClass + ' block min-w-0 max-w-full'}
               />
