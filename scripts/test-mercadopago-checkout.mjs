@@ -34,6 +34,12 @@ for(const wrong of [{...pix,live_mode:true},{...pix,collector_id:789},{...pix,st
   assert.equal(verifiedReceipt(wrong,order,id,'456'),null);
 }
 assert.equal(verifiedReceipt(card,{...order,payments:[]},id,'456'),null);
+for (const [amount, expected] of [[0.01,1],[0.29,29],[123,12300],[123.4,12340],[123.45,12345],[21474836.47,2147483647]]) {
+  assert.equal(verifiedReceipt({...pix,transaction_amount:amount},order,id,'456')?.amount,expected);
+}
+for (const amount of [0,0.001,123.446,123.451,21474836.48,NaN,Infinity,'123.45']) {
+  assert.equal(verifiedReceipt({...pix,transaction_amount:amount},order,id,'456'),null);
+}
 console.log('Mercado Pago: preferência 1x, link sandbox, assinatura e conciliação validados com fixtures.');
 
 const {beginMercadoPagoOAuth,oauthDigest,sealOAuth,openOAuth,exchangeMercadoPagoOAuth}=await import('../src/lib/mercadopago-oauth.ts');

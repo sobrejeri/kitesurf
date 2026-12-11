@@ -4,8 +4,14 @@ export const CHECKOUT_REFERENCE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 export const MP_ID = /^[1-9][0-9]{0,18}$/;
 export const MP_PREF = /^[A-Za-z0-9_-]{8,100}$/;
 const record = (v:unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Record<string,unknown>;
-const cents = (v:unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
-  ? Math.round(v*100) : null;
+// Mercado Pago sends the amount in BRL. Reject fractions of a cent instead
+// of rounding a different amount to the expected booking total.
+const cents = (v:unknown) => {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || v > 21474836.47) return null;
+  const [reais, fraction = ''] = String(v).split('.');
+  if (!reais || !/^\d+$/.test(reais) || !/^\d{0,2}$/.test(fraction)) return null;
+  return Number(reais)*100 + Number(fraction.padEnd(2,'0'));
+};
 
 export function sandboxLink(value: unknown) {
   const {id, sandbox_init_point: url} = record(value);
