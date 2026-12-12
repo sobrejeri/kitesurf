@@ -4,11 +4,18 @@
 histórico oficial só tem as migrations 39 a 42 e que as migrations 01 a 38 foram aplicadas à mão. Para rodar Aluno → Instrutor → Admin com sessões
 autenticadas sem arriscar esse projeto, use um projeto **novo e descartável**. Nenhuma migration é aplicada no projeto existente por este roteiro.
 
+## VentoKite V1: duas etapas, sem usar a produção
+
+1. **Homologação de agenda e operação (sem gateway):** banco vazio e exclusivo, dados fictícios, `VENTO_MP_MODE=off` e OAuth desligado. Aqui se validam perfis, reserva, fila, aulas e saldo sem movimentar dinheiro.
+2. **Homologação do Mercado Pago:** é uma fase separada no mesmo ambiente isolado. Use o [roteiro V1 do Mercado Pago](MERCADO_PAGO_CHECKOUT_V1.md#como-o-titular-vai-autorizar-a-conta), que prevalece sobre instruções antigas de pagamento simulado. Primeiro o titular vincula uma conta **de teste** no Admin com MFA e com checkout desligado. Depois, no sandbox, registre separadamente cartão 1x, entrega do webhook, conciliação e emissão do Pix. Pix pendente não comprova liquidação. Não use conta, banco, chaves nem QR para pagamento real.
+
+**Se não houver ambiente isolado confirmado:** não entregue o link de autorização, não ligue o gateway e não aplique migrações no banco de produção. Use PostgreSQL descartável e dados sintéticos para continuar os ensaios técnicos que não dependem do provedor; CI verde não equivale à homologação autenticada. A V1 não autoriza usar a variante histórica de cópia de produção abaixo: para este escopo use somente o banco vazio com dados fictícios.
+
 ## Avisos
 - **NUNCA rode `supabase db push` (nem `migration up`) no projeto existente.** O histórico dele não tem 01 a 38; a CLI tentaria reaplicá-las.
   No projeto **novo** (vazio) é o caminho certo: todas as migrations entram em ordem e o histórico fica completo.
 - Não copie dados reais de usuários para o projeto novo. Contas e dados são fictícios.
-- Cobranças reais permanecem desativadas (o pagamento é o simulado). Não configure nenhum provedor de pagamento no projeto novo.
+- Cobranças reais permanecem desativadas (o pagamento é o simulado). Para esta etapa sem gateway, não configure provedor de pagamento. A fase de teste do Mercado Pago está documentada acima.
 - Nada aqui toca em Protege 3B nem nas migrations 39 a 42 do projeto existente.
 
 ## Passo a passo
