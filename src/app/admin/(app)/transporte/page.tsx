@@ -19,7 +19,9 @@ export const metadata: Metadata = { title: 'Transporte de apoio' };
  */
 export default async function TransportPage() {
   await requireRole(['admin'], '/admin/transporte');
-  const [instructors, bookings, prices] = await Promise.all([listAllInstructors(), listAllBookings(500), listPriceVersions()]);
+  const bookingWindow = 500;
+  const [instructors, bookings, prices] = await Promise.all([listAllInstructors(), listAllBookings(bookingWindow), listPriceVersions()]);
+  const historyMayBePartial = bookings.length >= bookingWindow;
   const withVehicle = instructors.filter((row) => row.has_support_vehicle);
   const withTransport = bookings.filter((booking) => booking.with_transport && booking.status !== 'cancelled');
   const rate = prices[0]?.transport_hourly_cents ?? 0;
@@ -31,7 +33,7 @@ export default async function TransportPage() {
         <Metric label="Tarifa atual" value={rate > 0 ? `${formatMoney(rate)}/h` : 'Desligado'} hint="Muda em Regras da operação" icon="car" tone="slate" />
         <Metric label="Instrutores com veículo" value={String(withVehicle.length)} hint="Marcado no perfil" icon="users" tone="blue" />
         <div className="col-span-2 lg:col-span-1">
-          <Metric label="Reservas com transporte" value={String(withTransport.length)} hint="Não canceladas" icon="book" tone="green" />
+          <Metric label="Reservas com transporte" value={String(withTransport.length)} hint={historyMayBePartial ? 'Nas 500 reservas mais recentes' : 'Não canceladas'} icon="book" tone="green" />
         </div>
       </div>
 
@@ -89,6 +91,7 @@ export default async function TransportPage() {
         </Panel>
       </div>
       <AdminSupportVehiclePanel/>
+      {historyMayBePartial ? <Note className="mt-4">O total e a lista de transporte consideram apenas as 500 reservas mais recentes, excluindo as canceladas.</Note> : null}
       <Note className="mt-4">
         O valor do transporte vai inteiro para o instrutor, sem comissão da plataforma nem do afiliado. A operação não controla agenda do veículo.
       </Note>

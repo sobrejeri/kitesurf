@@ -88,6 +88,28 @@ try {
   html = renderToStaticMarkup(await Panel());
   assert.match(html, /Mostrando os primeiros 500 cadastros/);
   assert.match(html, /1 passageiro ·/);
+
+  let bookingRows = [];
+  const Tag = ({ children, title, subtitle, hint }) => React.createElement('section', null, title, subtitle, children, hint);
+  const { default: TransportPage } = load('../src/app/admin/(app)/transporte/page.tsx', {
+    'next/link': { default: ({ children }) => React.createElement('a', null, children) },
+    '@/components/admin/kit': { AdminTitle: Tag, Metric: Tag, Panel: Tag, PhotoTile: Tag },
+    '@/components/admin/support-vehicle-panel': { AdminSupportVehiclePanel: () => null },
+    '@/components/admin/labels': { BOOKING_STATUS: {} },
+    '@/components/ui': { Badge: Tag, EmptyState: Tag, Note: Tag },
+    '@/lib/auth': { async requireRole(roles, path) { assert.deepEqual([...roles], ['admin']); assert.equal(path, '/admin/transporte'); } },
+    '@/lib/data': { async listAllBookings(n) { assert.equal(n, 500); return bookingRows; }, async listAllInstructors() { return []; }, async listPriceVersions() { return []; } },
+    '@/lib/format': {},
+    '@/lib/people': {},
+    'react/jsx-runtime': requireNode('react/jsx-runtime'),
+  });
+  bookingRows = Array.from({length:499}, () => ({with_transport:false}));
+  assert.doesNotMatch(renderToStaticMarkup(await TransportPage()), /500 reservas mais recentes/);
+  bookingRows.push({with_transport:true,status:'cancelled'});
+  html = renderToStaticMarkup(await TransportPage());
+  assert.match(html, /500 reservas mais recentes/);
+  assert.match(html, /excluindo as canceladas/);
+  assert.match(html, /Nenhuma reserva pediu transporte/);
   console.log('PASS: Admin vehicle metadata flag, role/AAL2, exact RLS projection, safe errors, escaped rendering and read-only bounded list (mock database)');
 } finally {
   if (oldFlag === undefined) delete process.env.NEXT_PUBLIC_VENTO_SUPPORT_VEHICLE_PROFILE_ENABLED;
