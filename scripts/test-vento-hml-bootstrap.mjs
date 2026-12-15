@@ -38,5 +38,18 @@ const fake=async (url,opts)=>{
 };
 assert.equal(await verifyStagingDatabase(ready,fake),true);
 assert.equal(await verifyStagingDatabase(ready,async ()=>({ok:true,status:200})),false);
-assert.equal(await verifyStagingDatabase(good,fake),false);
+let publicChecks=0;
+assert.equal(await verifyStagingDatabase(good,async (url,opts)=>{
+  publicChecks++;
+  assert.equal(url,db+'/auth/v1/health');
+  assert.equal(opts.headers.apikey,good.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  assert.equal(opts.headers.Authorization,undefined);
+  assert.equal(opts.redirect,'error');
+  return {ok:true,status:200};
+}),true);
+assert.equal(publicChecks,1);
+assert.equal(await verifyStagingDatabase(good,async ()=>({ok:false,status:401})),false);
+assert.equal(await verifyStagingDatabase(good,async ()=>{throw Error('rede indisponível');}),false);
+assert.equal(await verifyStagingDatabase(inheritedProd,async ()=>{publicChecks++;return {ok:true};}),false);
+assert.equal(publicChecks,1,'configuração de produção não faz requisição');
 console.log('VentoKite: autorização de teste isolada não habilita checkout; a tabela permanece inacessível à chave pública.');

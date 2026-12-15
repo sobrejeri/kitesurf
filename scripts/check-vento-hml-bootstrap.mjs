@@ -60,24 +60,26 @@ export function checkStaging(env) {
 
 // Verify opaque keys against the expected project and test-table schema, without reading any row.
 export async function verifyStagingDatabase(env, fetcher=fetch) {
-  if (env.VENTO_HML_PHASE !== 'authorize' || checkStaging(env).length) return false;
+  if (checkStaging(env).length) return false;
   const root=env.VENTO_MP_TEST_SUPABASE_URL;
   const backend=env.SUPABASE_SERVICE_ROLE_KEY, publicKey=env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const route=root+'/rest/v1/vento_mp_sandbox_credential?select=collector_id&limit=0';
   const headers=key=>({apikey:key,...(key.startsWith('sb_')?{}:{Authorization:'Bearer '+key})});
   try {
-    const [auth,db,publicRead]=await Promise.all([
-      fetcher(root+'/auth/v1/health',{headers:headers(publicKey),redirect:'error',signal:AbortSignal.timeout(7000)}),
+    const auth=await fetcher(root+'/auth/v1/health',{headers:headers(publicKey),redirect:'error',signal:AbortSignal.timeout(7000)});
+    if (!auth.ok) return false;
+    if (env.VENTO_HML_PHASE !== 'authorize') return true;
+    const [db,publicRead]=await Promise.all([
       fetcher(route,{method:'HEAD',headers:headers(backend),redirect:'error',signal:AbortSignal.timeout(7000)}),
       fetcher(route,{method:'HEAD',headers:headers(publicKey),redirect:'error',signal:AbortSignal.timeout(7000)}),
     ]);
-    return auth.ok && db.ok && [401,403,404].includes(publicRead.status);
+    return db.ok && [401,403,404].includes(publicRead.status);
   } catch { return false; }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const errors = checkStaging(process.env);
-  if (!errors.length && process.argv.includes('--verify-db') && process.env.VENTO_HML_PHASE==='authorize' && !await verifyStagingDatabase(process.env))
+  if (!errors.length && process.argv.includes('--verify-db') && !await verifyStagingDatabase(process.env))
     errors.push('banco de teste, migrações ou isolamento não confirmados');
   if (errors.length) {
     console.error('Homologação não iniciada:', errors.join('; '));

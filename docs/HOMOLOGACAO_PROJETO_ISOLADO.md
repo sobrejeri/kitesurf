@@ -36,7 +36,8 @@ autenticadas sem arriscar esse projeto, use um projeto **novo e descartável**. 
 7. **Executar os roteiros:** `docs/HOMOLOGACAO_FILA_92.md` (A→B→C com navegadores fechados) e `docs/ROTEIRO_HOMOLOGACAO_FRENTES_89_93_103.md` (quatro perfis, VNT/reserva nova, dispositivos), registrando o bloco de evidência em cada issue.
 8. **Ao terminar:** `cron.unschedule(...)`, e pause ou apague o projeto.
 
-## Variante B: ensaio da atualização com uma CÓPIA do projeto existente (recomendada antes de aplicar em qualquer lugar)
+## Variante B: roteiro histórico (não autorizado para a V1)
+O fluxo abaixo descreve um ensaio anterior. **Não copie produção para a V1.** O teste atual usa somente banco vazio e dados fictícios.
 Reproduz o caminho real de atualização (ledger só com 39 a 42, migrations 01 a 38 aplicadas à mão, assinatura legada de 5 args):
 1. Faça o dump do projeto existente (comando no fim de `docs/HOMOLOGACAO_MIGRACOES_88.md`, seção Backup).
 2. Crie um projeto **novo e vazio**, restaure o dump nele (`pg_restore --no-owner -d "<URL do novo>" arquivo.dump`) e confira com `docs/CONSULTA_DERIVA_ANTES_DE_APLICAR.sql` que o estado é o mesmo do original.
