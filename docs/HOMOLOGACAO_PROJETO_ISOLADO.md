@@ -20,7 +20,8 @@ autenticadas sem arriscar esse projeto, use um projeto **novo e descartável**. 
 
 ## Passo a passo
 1. **Criar** um projeto Supabase novo (ex.: `kitesurf-homolog`). Anote a URL e a chave `anon` (públicas). Não use a chave `service_role` em lugar nenhum do app.
-2. **Aplicar todas as migrations** do repositório, na ordem, a partir de uma cópia limpa da branch a homologar (PR #300 mais a #303):
+2. **Use a revisão combinada da V1**, não os PRs históricos #300/#303. A execução [49531788222](https://github.com/sobrejeri/kitesurf/actions/runs/49531788222) testou o commit `be55659d8994b38c2bf42c771270a75524d88c59` em PostgreSQL descartável, incluindo a reversão da agenda. Na revisão a homologar, confirme que o CI passou no SHA exato e que a cadeia coloca `20261205104329_instructor_schedule_v2.sql` antes de `20261205104419_vento_mercadopago_checkout.sql`, seguida de `20261209023600_vento_mp_sandbox_oauth.sql`. Isso comprova a ordem técnica, não a homologação do gateway.
+   **Aplique a cadeia completa somente ao projeto novo e vazio**. Não reutilize uma URL de conexão já vinculada:
    ```bash
    supabase link --project-ref <REF_DO_PROJETO_NOVO>     # confira duas vezes que é o NOVO
    supabase db push
