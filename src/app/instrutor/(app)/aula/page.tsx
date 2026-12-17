@@ -66,6 +66,7 @@ export default async function RunLessonPage({
     getMeetingKiteSkills(selectedHistory ? [selectedHistory.meeting.id] : []),
     getBookingLevelAssessments(bookings.map((booking) => booking.id)),
   ]);
+  const now = Date.now();
   const cearaDay = (iso: string) => fortalezaDateKey(new Date(iso));
   const completed = bookings
     .filter((booking) => booking.status === 'completed' && !reviews.assessments.has(booking.id))
