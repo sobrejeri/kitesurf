@@ -67,6 +67,7 @@ export function mayStartLesson(
 ): boolean {
   return entry.booking.status === 'confirmed'
     && entry.meeting.status === 'scheduled'
+    && entry.meeting.interruption_state !== 'awaiting_resume'
     && Date.parse(entry.meeting.starts_at) <= now + 24 * 60 * 60 * 1000
     && entry.booking.booking_meetings.every((previous) =>
       previous.position >= entry.meeting.position || previous.status === 'done');

@@ -123,3 +123,10 @@ for (const [done, expected] of [[0, 0], [110, 46], [225, 94], [239, 99], [240, 1
   assert.equal(deliveredPercent(done, 240), expected);
 }
 assert.equal(deliveredPercent(0, 0), 0);
+
+for (const state of ['awaiting_resume', 'resume_scheduled', 'resumed']) {
+  const ended = state === 'resumed';
+  const segment = { ...meeting(ended ? 'done' : 'scheduled', state === 'awaiting_resume' ? 120 : 75, ended ? 75 : 0),
+    interruption_state: state, previous_done_minutes: 45, remaining_minutes: 75 };
+  assert.equal(bookingBalanceMinutes({total_hours:2, booking_meetings:[segment]}),0,state);
+}
