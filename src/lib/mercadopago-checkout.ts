@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
+export const SANDBOX_MAX_INSTALLMENTS = 12;
 export const CHECKOUT_REFERENCE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MP_ID = /^[1-9][0-9]{0,18}$/;
 export const MP_PREF = /^[A-Za-z0-9_-]{8,100}$/;
@@ -29,7 +30,7 @@ export function checkoutPayload(reference: string, amount: number, expires: stri
     notification_url:origin + '/api/mercadopago/webhook?source_news=webhooks',
     items:[{id:reference,title:'VentoKite · Aula de kitesurf',currency_id:'BRL',quantity:1,unit_price:amount/100}],
     payment_methods:{
-      installments:1, default_installments:1,
+      installments:SANDBOX_MAX_INSTALLMENTS, default_installments:1,
       excluded_payment_types:['ticket','atm','debit_card','prepaid_card','account_money','digital_currency','consumer_credits','deferred_debit'].map(id=>({id})),
     },
   };
@@ -49,8 +50,10 @@ export function signedPaymentId(raw: string, signature: string | null, requestId
 export function verifiedReceipt(value: unknown, orderValue: unknown, paymentId:string, collector:string) {
   const p = record(value), order = record(orderValue), parent = record(p.order);
   const reference = p.external_reference;
-  const method=p.payment_method_id==='pix' && p.payment_type_id==='bank_transfer' ? 'pix'
-    : p.payment_type_id==='credit_card' && p.installments===1 ? 'credit_card' : null;
+  const installments = p.installments ?? (p.payment_method_id === 'pix' ? 1 : null);
+  if (typeof installments !== 'number' || !Number.isInteger(installments) || installments < 1 || installments > SANDBOX_MAX_INSTALLMENTS) return null;
+  const method=p.payment_method_id==='pix' && p.payment_type_id==='bank_transfer' && installments===1 ? 'pix'
+    : p.payment_type_id==='credit_card' && p.payment_method_id!=='pix' ? 'credit_card' : null;
   const amount=cents(p.transaction_amount);
   const paidAt=typeof p.date_approved==='string' ? Date.parse(p.date_approved) : NaN;
   if (p.live_mode !== false || p.status !== 'approved' || String(p.id) !== paymentId || !MP_ID.test(paymentId)
@@ -60,5 +63,5 @@ export function verifiedReceipt(value: unknown, orderValue: unknown, paymentId:s
     || typeof order.preference_id !== 'string' || !MP_PREF.test(order.preference_id)
     || !Array.isArray(order.payments) || !order.payments.map(record).some(row=>String(row.id)===paymentId)
     || !method || !amount || amount > 2147483647 || p.transaction_amount_refunded !== 0 || !Number.isFinite(paidAt)) return null;
-  return {reference, amount, method, paidAt:new Date(paidAt).toISOString(), installments:1, paymentId, preferenceId:order.preference_id};
+  return {reference, amount, method, paidAt:new Date(paidAt).toISOString(), installments, paymentId, preferenceId:order.preference_id};
 }

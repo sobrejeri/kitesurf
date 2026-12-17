@@ -12,7 +12,7 @@ export default async function MercadoPagoAdmin({searchParams}:{searchParams:Prom
     <main className="mx-auto max-w-lg space-y-4 p-6">
       <p>Administração · Homologação do VentoKite</p>
       <h1 className="text-2xl font-bold">Conectar Mercado Pago</h1>
-      <p>Autorizar uma conta de teste não ativa cobranças reais, parcelamento nem repasses.</p>
+      <p>Autorizar uma conta de teste não ativa cobranças reais nem repasses.</p>
       {state.conexao==='nao-concluida' ? <p role="status">A conexão não foi concluída. Use a conta de teste configurada no servidor.</p> : null}
       <p>{!cfg ? 'Aguardando configuração do ambiente de homologação.' : error ? 'Não foi possível verificar o vínculo.' :
         data ? 'Conta de teste conectada.' : 'Conta de teste ainda não conectada.'}</p>

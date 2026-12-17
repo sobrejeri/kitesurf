@@ -18,7 +18,7 @@ export async function POST(request:Request) {
     if(!receipt) return new Response(null,{status:422});
     const {data,error}=await paymentDb(settings).rpc('vento_settle_mercadopago_checkout',{
       p_reference:receipt.reference,p_mode:'sandbox',p_order:receipt.preferenceId,p_charge:receipt.paymentId,
-      p_amount:receipt.amount,p_method:receipt.method,p_installments:1,p_paid_at:receipt.paidAt,
+      p_amount:receipt.amount,p_method:receipt.method,p_installments:receipt.installments,p_paid_at:receipt.paidAt,
     });
     if(error) return new Response(null,{status:503});
     return new Response(null,{status:data==='paid'||data==='unknown'||data==='review'?204:409});

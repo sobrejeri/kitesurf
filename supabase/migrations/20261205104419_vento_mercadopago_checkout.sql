@@ -5,7 +5,7 @@ create table public.vento_mercadopago_checkouts (
   mode text not null check (mode = 'sandbox'),
   status text not null default 'creating' check (status in ('creating','pending','paid','review')),
   amount_cents integer not null check (amount_cents > 0),
-  max_installments smallint not null check (max_installments = 1),
+  max_installments smallint not null check (max_installments between 1 and 12),
   created_at timestamptz not null default clock_timestamp(),
   expires_at timestamptz not null,
   link_id text unique,
@@ -13,7 +13,7 @@ create table public.vento_mercadopago_checkouts (
   order_id text unique,
   charge_id text unique,
   method text check (method in ('pix','credit_card')),
-  installments smallint check (installments = 1),
+  installments smallint check (installments between 1 and max_installments and (method <> 'pix' or installments = 1)),
   paid_at timestamptz,
   review_reason text,
   unique (booking_id,mode)
@@ -25,7 +25,7 @@ create function public.vento_claim_mercadopago_checkout(p_booking uuid,p_student
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare b public.bookings; s public.vento_mercadopago_checkouts; fresh boolean;
 begin
-  if p_mode is null or p_mode <> 'sandbox' or p_max is null or p_max <> 1 then
+  if p_mode is null or p_mode <> 'sandbox' or p_max is null or p_max not between 1 and 12 then
     raise exception 'Invalid checkout configuration' using errcode='22023';
   end if;
   select * into b from public.bookings where id=p_booking and student_id=p_student for update;
@@ -60,7 +60,7 @@ begin
   select * into b from public.bookings where id=v_booking for update;
   select * into s from public.vento_mercadopago_checkouts where reference=p_reference and mode=p_mode for update;
   if s.order_id is not null then
-    if s.order_id=p_order and s.charge_id=p_charge then return s.status; end if;
+    if s.order_id=p_order and s.charge_id=p_charge and s.method=p_method and s.amount_cents=p_amount and s.installments=p_installments then return s.status; end if;
     return 'conflict';
   end if;
   if s.status<>'pending' or p_order is null or p_order is distinct from s.link_id or p_order !~ '^[A-Za-z0-9_-]{8,100}$'
@@ -71,7 +71,7 @@ begin
     or p_paid_at is null or p_paid_at<s.created_at-interval '15 seconds'
     or p_paid_at>clock_timestamp()+interval '1 minute' then return 'conflict'; end if;
   if not b.is_test or b.status <> 'awaiting_payment' or p_paid_at > s.expires_at then
-    update public.vento_mercadopago_checkouts set order_id=p_order,charge_id=p_charge,method=p_method,installments=1,paid_at=p_paid_at,status='review',review_reason='expired_or_non_test' where reference=p_reference;
+    update public.vento_mercadopago_checkouts set order_id=p_order,charge_id=p_charge,method=p_method,installments=p_installments,paid_at=p_paid_at,status='review',review_reason='expired_or_non_test' where reference=p_reference;
     return 'review';
   end if;
   update public.vento_mercadopago_checkouts set order_id=p_order,charge_id=p_charge,

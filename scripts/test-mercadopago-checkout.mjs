@@ -7,7 +7,7 @@ const pref='12345-test-ref';
 const now=Date.now(), end=new Date(now+120000).toISOString();
 const preference=checkoutPayload(ref,12345,end,'https://isolated.invalid',now);
 assert.equal(preference.items[0].unit_price,123.45);
-assert.equal(preference.payment_methods.installments,1);
+assert.equal(preference.payment_methods.installments,12);
 assert.equal(preference.payment_methods.default_installments,1);
 assert.match(preference.notification_url,/^https:\/\/isolated.invalid\/api\/mercadopago\/webhook/);
 assert.throws(()=>checkoutPayload(ref,12345,end,'https://isolated.invalid',now+120000));
@@ -29,12 +29,15 @@ const pix={...base,payment_type_id:'bank_transfer',payment_method_id:'pix'};
 const card={...base,payment_type_id:'credit_card',payment_method_id:'visa',installments:1};
 assert.equal(verifiedReceipt(pix,order,id,'456').method,'pix');
 assert.equal(verifiedReceipt(card,order,id,'456').method,'credit_card');
-for(const wrong of [{...pix,live_mode:true},{...pix,collector_id:789},{...pix,status:'pending'},
-  {...card,installments:2},{...card,transaction_amount_refunded:1},{...card,payment_type_id:'debit_card'}]) {
+for (const installments of [1,2,6,12]) {
+  assert.equal(verifiedReceipt({...card,installments},order,id,'456').installments,installments);
+}
+for(const wrong of [{...pix,installments:2},{...card,installments:0},{...card,installments:2.5},{...card,installments:'2'},{...pix,live_mode:true},{...pix,collector_id:789},{...pix,status:'pending'},
+  {...card,installments:13},{...card,transaction_amount_refunded:1},{...card,payment_type_id:'debit_card'}]) {
   assert.equal(verifiedReceipt(wrong,order,id,'456'),null);
 }
 assert.equal(verifiedReceipt(card,{...order,payments:[]},id,'456'),null);
-console.log('Mercado Pago: preferência 1x, link sandbox, assinatura e conciliação validados com fixtures.');
+console.log('Mercado Pago: Pix e crédito 1–12x, link sandbox, assinatura e conciliação validados com fixtures.');
 
 const {beginMercadoPagoOAuth,oauthDigest,sealOAuth,openOAuth,exchangeMercadoPagoOAuth}=await import('../src/lib/mercadopago-oauth.ts');
 const callback='https://isolated.invalid/admin/mercado-pago/callback';

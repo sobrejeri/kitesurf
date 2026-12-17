@@ -386,7 +386,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             </p>
             {awaiting && testCheckout ? (
               <section className="mt-4 border-t border-line pt-4">
-                <p className="mb-2 text-sm font-semibold">Mercado Pago: Pix ou cartão de crédito à vista</p>
+                <p className="mb-2 text-sm font-semibold">Mercado Pago · Pix ou cartão de crédito à vista ou parcelado. Confira as parcelas e os juros antes de confirmar.</p>
                 <p className="mb-3 text-xs text-muted">Ambiente de teste. Não use dados reais de pagamento.</p>
                 <ActionForm action={openMercadoPagoCheckout} submitLabel="Abrir checkout de teste" wideSubmit>
                   <input type="hidden" name="bookingId" value={booking.id} />

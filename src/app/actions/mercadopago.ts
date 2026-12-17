@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { requireRole } from '@/lib/auth';
-import { CHECKOUT_REFERENCE, checkoutPayload, sandboxLink } from '@/lib/mercadopago-checkout';
+import { SANDBOX_MAX_INSTALLMENTS, CHECKOUT_REFERENCE, checkoutPayload, sandboxLink } from '@/lib/mercadopago-checkout';
 import { mercadoPagoCall, mercadoPagoSettings, paymentDb } from '@/lib/mercadopago-server';
 
 export async function openMercadoPagoCheckout(_prev: { error?: string; ok?: string }, form: FormData) {
@@ -15,7 +15,7 @@ export async function openMercadoPagoCheckout(_prev: { error?: string; ok?: stri
 
   const db = paymentDb(settings);
   const { data: claim, error } = await db.rpc('vento_claim_mercadopago_checkout', {
-    p_booking: booking, p_student: viewer.id, p_mode: 'sandbox', p_max: 1,
+    p_booking: booking, p_student: viewer.id, p_mode: 'sandbox', p_max: SANDBOX_MAX_INSTALLMENTS,
   });
   if (error || !claim) return unavailable;
   if (claim.claimed !== true) {
