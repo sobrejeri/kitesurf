@@ -53,7 +53,7 @@ export function CompletionChoice({ meetingId, minutes, plannedMinutes, previousD
         <legend className="text-[16px] font-bold text-ink">Como terminou esta aula?</legend>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {([
-            ['normal', 'Concluída normalmente', 'A aula acabou. Não gera saldo, mesmo que tenha durado menos que o previsto.'],
+            ['normal', 'Concluída normalmente', 'Registre o tempo realizado. Minutos pendentes ficam disponíveis para reposição.'],
             ['interrupted', 'Interrompida', 'Algo impediu de terminar (vento, clima, segurança). Você agenda a continuidade do mesmo encontro.'],
           ] as const).map(([value, title, hint]) => (
             <label key={value}

@@ -65,7 +65,8 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   // Paid-but-unrecorded minutes the student may reschedule as a make-up lesson.
   // #93: com a interrupção ligada não há pedido de reposição nem "saldo de horas": a continuidade é combinada pelo chat.
   const interruptionFlow = interruptionFlowEnabled();
-  const balanceMinutes = !interruptionFlow && booking.status === 'confirmed' && booking.instructor_id !== null
+  const hasContinuation = booking.booking_meetings.some(m => m.interruption_state === 'awaiting_resume' || m.interruption_state === 'resume_scheduled');
+  const balanceMinutes = !hasContinuation && booking.status === 'confirmed' && booking.instructor_id !== null
     ? bookingBalanceMinutes(booking) : 0;
   const balanceRequests = balanceMinutes > 0
     ? await listBalanceRequests(booking.id)
@@ -235,7 +236,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                   <div className="flex items-center justify-between gap-3">
                     <span>
                       <strong className="vento-voucher-meeting-date block font-semibold">{formatDateLong(meeting.starts_at)} · {formatTime(meeting.starts_at)}</strong>
-                      <span className="text-muted">{formatMinutes(meeting.minutes)}{meeting.status === 'done' ? ` · ${formatMinutes(meeting.done_minutes)} realizados` : ''}</span>
+                      <span className="text-muted">{formatMinutes(meeting.minutes)}{meeting.status === 'done' ? ` · ${formatMinutes(meeting.done_minutes + (meeting.previous_done_minutes ?? 0))} realizados` : ''}</span>
                     </span>
                     <Badge tone={meeting.status === 'done' ? 'quiet'
                       : isAwaitingResume(meeting) ? 'warning'
@@ -253,7 +254,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                       startsAt={meeting.starts_at} chatHref={`/aluno/atendimento/${booking.id}`}
                     />
                   ) : null}
-                  {booking.status==='confirmed' && booking.instructor_id!==null && meeting.status==='scheduled' && !isAwaitingResume(meeting) ? (
+                  {booking.status==='confirmed' && booking.instructor_id!==null && meeting.status==='scheduled' && !meeting.interruption_state ? (
                     <MeetingChangePanel
                       bookingId={booking.id} meeting={meeting}
                       viewerId={viewer.id}
@@ -450,7 +451,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             </Link>
           </Card>
 
-          {interruptionFlow ? null : (
+          {hasContinuation ? null : (
             <BalanceMeetingPanel
               bookingId={booking.id}
               balanceMinutes={balanceMinutes}

@@ -56,7 +56,7 @@ export default async function InstructorAgendaPage({ searchParams }: { searchPar
   const entries: AgendaEntry[] = bookings
     .filter((b) => b.status === 'confirmed' || (b.status === 'awaiting_payment' && now - new Date(b.created_at).getTime() < HOLD_MS))
     .flatMap((b) => b.booking_meetings
-      .filter((m) => m.status === 'scheduled' || m.status === 'in_progress')
+      .filter((m) => m.interruption_state !== 'awaiting_resume' && (m.status === 'scheduled' || m.status === 'in_progress'))
       .map((m): AgendaEntry => ({
         id: m.id, startsAt: m.starts_at, minutes: m.minutes,
         title: `${b.is_test ? '[AULA TESTE] ' : ''}${b.student?.full_name ?? 'Aluno'}`,

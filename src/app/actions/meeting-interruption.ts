@@ -35,7 +35,7 @@ function revalidateAll() {
   revalidatePath('/aluno/aulas');
 }
 
-/** Concluir normalmente: o minuto a menos NÃO vira saldo. Habilidades gravadas junto, numa só operação do banco. */
+/** Concluir normalmente: preservar minutos pendentes. Habilidades gravadas junto, numa só operação do banco. */
 export async function completeMeeting(_prev: ActionState, form: FormData): Promise<ActionState> {
   await requireRole(['instructor']);
   if (!interruptionFlowEnabled()) return NOT_ENABLED;

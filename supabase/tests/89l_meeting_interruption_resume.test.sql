@@ -1,6 +1,6 @@
 -- #93 Etapa 1/4: interrupção excepcional por aula e retomada agendada pelo instrutor (migration 20261121120000).
 -- Banco descartável; tudo dentro de uma transação revertida (ROLLBACK). Contagens antes/depois provam que nada persiste.
--- Cobre: normal 45/60 sem saldo; interrompida 30/60 + retomada 30; vários encontros; colisão (instrutor, aluno, ordem);
+-- Cobre: normal 45/60 com saldo; interrompida 30/60 + retomada 30; vários encontros; colisão (instrutor, aluno, ordem);
 --        instrutor errado/aluno; chamada duplicada; habilidades sem duplicar; guarda do caminho legado; reserva antiga intacta.
 \set ON_ERROR_STOP on
 select count(*) as n_bookings from public.bookings \gset before_
@@ -63,7 +63,7 @@ declare
 begin
   assert (select count(*) from public.booking_meetings where interruption_count > 0) = 0, 'partida: nenhuma reserva existente tem interrupcao';
 
-  -- ============ A. Aula NORMAL de 45/60: conclui sem criar saldo ============
+  -- ============ A. Aula NORMAL de 45/60: preserva minutos pendentes ============
   select * into v from pg_temp.mkbook(6);
   r := pg_temp.try(format('select public.start_ordered_meeting(%L, %L)', v.m1, v.v_pin), a1);
   assert r = 'ok', 'inicio do encontro 1: ' || r;
@@ -84,13 +84,14 @@ begin
   r := pg_temp.try(format('select public.complete_meeting_with_skills(%L, 45, array[1], array[]::int[])', v.m1), a1);
   assert r like '55000:%', 'conclusao duplicada deve ser recusada: ' || r;
   assert (select count(*) from public.meeting_skill_progress where meeting_id = v.m1) = 1, 'habilidade nao duplica';
-  -- encontro 2 normal de 60: a reserva conclui; 45+60 < 120 de contrato, mas NAO vira saldo
+  -- 45 + 60 deixa 15 minutos para reposição.
   update public.booking_meetings set starts_at = now() - interval '1 hour' where id = v.m2;
   assert pg_temp.try(format('select public.start_ordered_meeting(%L, %L)', v.m2, v.v_pin), a1) = 'ok', 'inicio do encontro 2';
   assert pg_temp.try(format('select public.complete_meeting_with_skills(%L, 60, array[]::int[], array[2])', v.m2), a1) = 'ok', 'conclusao do encontro 2';
-  assert (select status::text from public.bookings where id = v.v_bk) = 'completed', 'reserva concluida sem exigir a soma dos minutos (sem saldo artificial)';
-  r := pg_temp.try(format('select public.request_balance_meeting(%L, now() + interval ''5 days'', 15)', v.v_bk), stu);
-  assert r <> 'ok', 'reserva concluida nao aceita pedido de reposicao: ' || r;
+  assert (select status::text from public.bookings where id = v.v_bk) = 'confirmed', 'faltam 15 minutos';
+  perform set_config('request.jwt.claim.sub',stu::text,true);
+  assert public.booking_balance_minutes(v.v_bk)=15, 'saldo após conclusão parcial';
+  perform set_config('request.jwt.claim.sub','',true);
 
   -- ============ B. Aula INTERROMPIDA 30/60 + retomada 30, em reserva de varios encontros ============
   select * into v from pg_temp.mkbook(10);
@@ -119,6 +120,14 @@ begin
   assert x.status::text = 'scheduled' and x.interruption_state = 'awaiting_resume' and x.previous_done_minutes = 30 and x.remaining_minutes = 30
      and x.planned_minutes = 60 and x.done_minutes = 0 and x.interruption_count = 1 and x.interruption_reason = 'Vento forte demais para voar', 'estado apos interromper: ' || row(x.status, x.interruption_state, x.previous_done_minutes, x.remaining_minutes, x.done_minutes)::text;
   assert (select status::text from public.bookings where id = v.v_bk) = 'confirmed', 'reserva segue confirmada (nao conclui, nao cria saldo)';
+  begin
+    update public.booking_meetings set status='cancelled' where id=v.m1;
+    raise exception 'cancelamento indevido de aula interrompida';
+  exception when object_not_in_prerequisite_state then null; end;
+  assert (select interruption_state from public.booking_meetings where id=v.m1)='awaiting_resume';
+  perform set_config('request.jwt.claim.sub',stu::text,true);
+  assert public.booking_balance_minutes(v.v_bk)=0, 'continuidade não duplica saldo';
+  perform set_config('request.jwt.claim.sub','',true);
   assert (select count(*) from public.meeting_skill_progress where meeting_id = v.m1) = 2, 'duas habilidades gravadas uma vez';
   assert (select count(*) from public.app_notifications where recipient_id = stu and title = 'Aula interrompida' and body like '%pelo chat%' and href = '/aluno/atendimento/' || v.v_bk) = 1, 'aluno avisado com link ao chat da reserva';
   assert (select count(*) from public.audit_logs where action = 'meeting.interrupted' and entity_id = v.m1::text) = 1, 'auditoria da interrupcao';
@@ -232,4 +241,4 @@ select (select count(*) from public.bookings) = :before_n_bookings as b,
        (select count(*) from public.booking_meetings where interruption_count > 0) = :before_n_interrupted as i \gset ok_
 select :before_n_bookings as bookings_antes, (select count(*) from public.bookings) as bookings_depois, :before_n_meetings as encontros_antes, (select count(*) from public.booking_meetings) as encontros_depois, :before_n_audit as auditoria_antes, (select count(*) from public.audit_logs) as auditoria_depois, :before_n_notif as avisos_antes, (select count(*) from public.app_notifications) as avisos_depois, :before_n_skills as habilidades_antes, (select count(*) from public.meeting_skill_progress) as habilidades_depois, :before_n_interrupted as interrompidos_antes, (select count(*) from public.booking_meetings where interruption_count > 0) as interrompidos_depois;
 select 1 / (case when :'ok_b'::boolean and :'ok_m'::boolean and :'ok_a'::boolean and :'ok_n'::boolean and :'ok_s'::boolean and :'ok_i'::boolean then 1 else 0 end) as rollback_ok;
-select 'PASS: interrupcao e retomada por aula (45/60 sem saldo; 30/60 + 30; multiplos encontros; colisoes; IDOR; duplicados; legado) e ROLLBACK comprovado' as result;
+select 'PASS: interrupcao e retomada por aula (45/60 com saldo; 30/60 + 30; multiplos encontros; colisoes; IDOR; duplicados; legado) e ROLLBACK comprovado' as result;

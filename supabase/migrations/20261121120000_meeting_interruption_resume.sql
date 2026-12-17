@@ -241,7 +241,8 @@ BEGIN
   PERFORM pg_catalog.set_config('vento.meeting_flow', '', true);     -- autorização vale só para este UPDATE
   PERFORM public.save_meeting_steps(m.id, p_practiced_steps, p_mastered_steps);
 
-  IF NOT EXISTS (SELECT 1 FROM public.booking_meetings WHERE booking_id = b.id AND status IN ('scheduled', 'in_progress')) THEN
+  IF NOT EXISTS (SELECT 1 FROM public.booking_meetings WHERE booking_id = b.id AND status IN ('scheduled', 'in_progress'))
+     AND public.booking_balance_minutes(b.id) = 0 THEN
     UPDATE public.bookings SET status = 'completed' WHERE id = b.id;
   END IF;
 
@@ -364,6 +365,31 @@ REVOKE ALL ON FUNCTION public.schedule_meeting_resume(uuid, timestamptz) FROM PU
 GRANT EXECUTE ON FUNCTION public.schedule_meeting_resume(uuid, timestamptz) TO authenticated;
 REVOKE ALL ON FUNCTION public.complete_meeting_with_skills(uuid, integer, integer[], integer[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.complete_meeting_with_skills(uuid, integer, integer[], integer[]) TO authenticated;
+
+-- Preserve the minutes already taught on every segment, without issuing a second credit.
+CREATE OR REPLACE FUNCTION public.booking_balance_minutes(p_booking_id uuid)
+RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT greatest(0,b.total_hours * 60 - coalesce((
+    SELECT sum(CASE WHEN m.status='done' THEN m.previous_done_minutes + m.done_minutes
+      WHEN m.status IN ('scheduled','in_progress') THEN
+        m.previous_done_minutes + coalesce(m.remaining_minutes,m.minutes)
+      ELSE 0 END)::integer FROM public.booking_meetings m WHERE m.booking_id=b.id
+  ),0)) FROM public.bookings b WHERE b.id=p_booking_id
+    AND (b.student_id=auth.uid() OR b.instructor_id=auth.uid() OR public.is_admin());
+$$;
+
+-- A partially taught lesson cannot be silently cancelled by an old student decision.
+CREATE FUNCTION public.protect_lesson_continuation() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF OLD.interruption_count > 0 AND NEW.status='cancelled' AND OLD.status <> 'cancelled' THEN
+    RAISE EXCEPTION 'Partially performed booking needs admin cancellation' USING errcode='55000';
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.protect_lesson_continuation() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER protect_lesson_continuation BEFORE UPDATE OF status ON public.booking_meetings
+FOR EACH ROW EXECUTE FUNCTION public.protect_lesson_continuation();
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;

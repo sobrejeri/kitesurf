@@ -92,11 +92,11 @@ export default async function ProgressPage({
     .sort((a, b) => b.meeting.starts_at.localeCompare(a.meeting.starts_at));
   const totalContracted = liveBookings.reduce((sum, b) => sum + b.total_hours * 60, 0);
   const totalDone = liveBookings.reduce((sum, b) =>
-    sum + b.booking_meetings.reduce((t, m) => t + (m.status === 'done' ? m.done_minutes : 0), 0), 0);
+    sum + b.booking_meetings.reduce((t, m) => t + (m.previous_done_minutes ?? 0) + (m.status === 'done' ? m.done_minutes : 0), 0), 0);
   const journeyPercent = deliveredPercent(totalDone, totalContracted);
   const totalScheduled = liveBookings.reduce((sum, b) =>
     sum + b.booking_meetings.reduce((t, m) =>
-      t + ((m.status === 'scheduled' || m.status === 'in_progress') ? m.minutes : 0), 0), 0);
+      t + ((m.status === 'scheduled' || m.status === 'in_progress') ? (m.interruption_state === 'awaiting_resume' ? 0 : m.minutes) : 0), 0), 0);
   const withBalance = liveBookings.filter((b) => b.status === 'confirmed' && bookingBalanceMinutes(b) > 0);
   const totalBalance = withBalance.reduce((sum, b) => sum + bookingBalanceMinutes(b), 0);
   const balanceTarget = withBalance.length === 1 && withBalance[0]
@@ -139,12 +139,12 @@ export default async function ProgressPage({
   const contracted = selected ? selected.total_hours * 60 : 0;
   const doneMinutes = selected
     ? selected.booking_meetings.reduce((sum, meeting) =>
-        sum + (meeting.status === 'done' ? meeting.done_minutes : 0), 0)
+        sum + (meeting.previous_done_minutes ?? 0) + (meeting.status === 'done' ? meeting.done_minutes : 0), 0)
     : 0;
   const scheduledMinutes = selected
     ? selected.booking_meetings.reduce((sum, meeting) =>
         sum + (meeting.status === 'scheduled' || meeting.status === 'in_progress'
-          ? meeting.minutes : 0), 0)
+          ? (meeting.interruption_state === 'awaiting_resume' ? 0 : meeting.minutes) : 0), 0)
     : 0;
   const balance = selected?.status === 'confirmed' ? bookingBalanceMinutes(selected) : 0;
   const percentHours = deliveredPercent(doneMinutes, contracted);
@@ -303,7 +303,7 @@ export default async function ProgressPage({
                         </span>
                         <span className="min-w-0 flex-1">
                           <strong className="block truncate text-[13px] font-bold text-ink">
-                            {b.beach?.name ?? 'Sua praia'} · {formatMinutes(m.done_minutes)}
+                            {b.beach?.name ?? 'Sua praia'} · {formatMinutes(m.done_minutes + (m.previous_done_minutes ?? 0))}
                           </strong>
                           <span className="mt-0.5 block text-[11px] text-muted">
                             {formatDateLong(m.starts_at)} · {b.code}{steps ? ` · ${steps} etapa(s)` : ''}
@@ -404,7 +404,8 @@ export default async function ProgressPage({
                       const practiced = registeredSkills.filter(
                         (entry) => entry.meeting_id === meeting.id);
                       const canStart = mayStartLesson({ booking: selected, meeting }, now);
-                      const status = done ? 'Concluído'
+                      const status = meeting.interruption_state === 'awaiting_resume' ? 'Interrompida · combinar continuidade'
+                        : done ? 'Concluído'
                         : meeting.status === 'in_progress' ? 'Em aula'
                         : meeting.status === 'cancelled' ? 'Cancelado'
                         : finished ? 'Encerrado'
@@ -422,7 +423,7 @@ export default async function ProgressPage({
                           </div>
                           <p className="mt-1 text-[12px] text-muted">
                             {formatDateLong(meeting.starts_at)} às {formatTime(meeting.starts_at)}
-                            {' · '}{formatMinutes(meeting.minutes)} previstas
+                            {' · '}{formatMinutes(meeting.planned_minutes ?? meeting.minutes)} previstas
                           </p>
                           {meeting.note ? (
                             <p className="mt-2 whitespace-pre-line text-[13px] text-label">
@@ -432,7 +433,7 @@ export default async function ProgressPage({
                           {done ? (
                             <>
                               <p className="mt-1 text-[12px] font-semibold text-ink">
-                                {formatMinutes(meeting.done_minutes)} realizadas
+                                {formatMinutes(meeting.done_minutes + (meeting.previous_done_minutes ?? 0))} realizadas
                               </p>
                               {practiced.length ? (
                                 <ul className="mt-2 grid gap-1">

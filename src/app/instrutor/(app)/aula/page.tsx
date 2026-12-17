@@ -486,7 +486,7 @@ export default async function RunLessonPage({
                     <div className="rounded-[14px] border border-line bg-surface p-3">
                       <p className="text-[11px] text-muted">Tempo realizado</p>
                       <strong className="tabular mt-1 block text-[19px] text-ink">
-                        {formatMinutes(meeting.done_minutes)}
+                        {formatMinutes(meeting.done_minutes + (meeting.previous_done_minutes ?? 0))}
                       </strong>
                     </div>
                   </div>

@@ -11,8 +11,9 @@ export function bookingBalanceMinutes(
   let done = 0;
   let scheduled = 0;
   for (const meeting of booking.booking_meetings) {
+    if (meeting.status !== 'cancelled') done += meeting.previous_done_minutes ?? 0;
     if (meeting.status === 'done') done += meeting.done_minutes;
-    else if (meeting.status === 'scheduled' || meeting.status === 'in_progress') scheduled += meeting.minutes;
+    else if (meeting.status === 'scheduled' || meeting.status === 'in_progress') scheduled += meeting.remaining_minutes ?? meeting.minutes;
   }
   return Math.max(0, booking.total_hours * 60 - done - scheduled);
 }
