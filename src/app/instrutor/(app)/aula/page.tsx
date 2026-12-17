@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
 
-import { assessStudentKiteLevel, recordMeeting, recordMeetingWithSkills, startMeeting } from '@/app/actions/instructor';
+import { assessStudentKiteLevel, recordMeetingWithSkills, startMeeting } from '@/app/actions/instructor';
 import { ActionForm } from '@/components/action-form';
 import { Icon } from '@/components/icon';
 import { Badge, Card, EmptyState, Field, Note, inputClass, textareaClass } from '@/components/ui';
@@ -340,8 +340,12 @@ export default async function RunLessonPage({
                     </Field>
                   </div>
                 </ActionForm>
+              ) : !skills.ready ? (
+                <Note tone="warning" title="Não foi possível carregar as etapas">
+                  A aula continua em andamento. Atualize a página para registrar os minutos e a evolução juntos.
+                </Note>
               ) : (
-                <ActionForm action={skills.ready ? recordMeetingWithSkills : recordMeeting}
+                <ActionForm action={recordMeetingWithSkills}
                   submitLabel="Concluir e registrar encontro" className="grid gap-4">
                   <input type="hidden" name="meetingId" value={meeting.id} />
                   <div className="max-w-xs">
@@ -350,8 +354,7 @@ export default async function RunLessonPage({
                         defaultValue={meeting.minutes} required className={inputClass} />
                     </Field>
                   </div>
-                  {skills.ready ? (
-                    <fieldset>
+                  <fieldset>
                       <legend className="text-[16px] font-bold text-ink">Etapas trabalhadas no kite</legend>
                       <p className="mt-1 text-[12px] text-muted">
                         Marque o que o aluno praticou ou já domina neste encontro.
@@ -380,13 +383,7 @@ export default async function RunLessonPage({
                           </div>
                         ))}
                       </div>
-                    </fieldset>
-                  ) : (
-                    <Field label="O que foi trabalhado"
-                      hint="A marcação por etapas estará disponível após a atualização do Supabase.">
-                      <textarea name="note" maxLength={1000} className={textareaClass} />
-                    </Field>
-                  )}
+                  </fieldset>
                 </ActionForm>
               )}
             </div>

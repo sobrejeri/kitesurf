@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { bookingBalanceMinutes, bookingIsFinished } from '../src/lib/booking-cycle.ts';
+import { deliveredPercent, bookingBalanceMinutes, bookingIsFinished } from '../src/lib/booking-cycle.ts';
 
 const meeting = (status, minutes, done_minutes = 0) => ({ status, minutes, done_minutes });
 
@@ -118,3 +118,8 @@ for (const { name, booking, expected } of finishedCases) {
 }
 
 console.log(`Booking balance: all ${balanceCases.length + finishedCases.length} scenarios passed`);
+
+for (const [done, expected] of [[0, 0], [110, 46], [225, 94], [239, 99], [240, 100]]) {
+  assert.equal(deliveredPercent(done, 240), expected);
+}
+assert.equal(deliveredPercent(0, 0), 0);
