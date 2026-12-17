@@ -11,7 +11,7 @@ create function pg_temp.reset() returns void language plpgsql as $$
 begin execute 'reset role'; perform set_config('request.jwt.claim.sub', '', false); end $$;
 
 savepoint handoff;
-do $
+do $$
 declare
   student constant text := '00000000-0000-0000-0000-0000000000b1';
   beach uuid; who uuid; shifts jsonb; starts timestamptz; plan jsonb;
@@ -51,10 +51,10 @@ begin
   assert exists(select 1 from public.bookings where id=bk and status='confirmed' and is_test), 'confirmação sem cobrança';
   assert (select array_agg(starts_at order by starts_at)=array[starts,starts+interval '1 day'] and bool_and(minutes=120 and status='scheduled') from public.booking_meetings where booking_id=bk), 'dois encontros de duas horas';
   assert not public.instructor_can_attend(next_id,plan), 'confirmação mantém agenda ocupada';
-end $;
+end $$;
 rollback to handoff;
 
-do $
+do $$
 declare
   b1 constant text := '00000000-0000-0000-0000-0000000000b1';
   b2 constant text := '00000000-0000-0000-0000-0000000000b2';
