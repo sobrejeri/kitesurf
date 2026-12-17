@@ -15,7 +15,17 @@ export function planExpiredQueueBatch(rows, options = {}) {
     if (!row || typeof row.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(row.id)) continue;
     if (row.status !== 'searching' || seen.has(row.id)) continue;
     const created = Date.parse(row.created_at);
-    const deadline = Date.parse(row.expires_at);
+    const requestEnd = Date.parse(row.expires_at);
+    if (!Number.isFinite(requestEnd)) continue;
+    // Nested offers may expire well before the overall search deadline.
+    let deadline = requestEnd;
+    if (Array.isArray(row.instructor_offers)) {
+      for (const offer of row.instructor_offers) {
+        if (!['offered', 'suggested'].includes(offer?.status)) continue;
+        const end = Date.parse(offer.expires_at);
+        if (Number.isFinite(end) && end >= created) deadline = Math.min(deadline, end);
+      }
+    }
     if (!Number.isFinite(created) || !Number.isFinite(deadline)) continue;
     // Reject inconsistent fixtures before considering an offline mutation.
     if (created > current || deadline < created) continue;
