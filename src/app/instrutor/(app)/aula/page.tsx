@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
 
-import { assessStudentKiteLevel, recordMeeting, recordMeetingWithSkills, startMeeting } from '@/app/actions/instructor';
+import { assessStudentKiteLevel, recordMeetingWithSkills, startMeeting } from '@/app/actions/instructor';
 import { ActionForm } from '@/components/action-form';
 import { Icon } from '@/components/icon';
 import { Badge, Card, EmptyState, Field, Note, inputClass, textareaClass } from '@/components/ui';
@@ -20,7 +20,7 @@ import { releaseMyBooking } from '@/app/actions/meeting-change';
 import { MeetingChangePanel } from '@/components/meeting-change-panel';
 import { listPendingBalanceRequestsForInstructor } from '@/lib/balance-requests';
 import { InstructorBalanceRequests, type PendingBalanceItem } from '@/components/instructor/balance-requests';
-import { groupInstructorLessons, nextScheduledInstructorLesson, resolveInstructorLessonTab, selectInstructorLesson, mayStartInstructorLesson } from '@/lib/instructor-lesson-tabs';
+import { groupInstructorLessons, nextScheduledInstructorLesson, resolveInstructorLessonTab, selectInstructorLesson, mayStartLesson } from '@/lib/instructor-lesson-tabs';
 import { getBookingLevelAssessments } from '@/lib/booking-level-assessments';
 
 
@@ -66,7 +66,7 @@ export default async function RunLessonPage({
     getMeetingKiteSkills(selectedHistory ? [selectedHistory.meeting.id] : []),
     getBookingLevelAssessments(bookings.map((booking) => booking.id)),
   ]);
-  const todayInCeara = fortalezaDateKey(Date.now());
+  const now = Date.now();
   const cearaDay = (iso: string) => fortalezaDateKey(new Date(iso));
   const completed = bookings
     .filter((booking) => booking.status === 'completed' && !reviews.assessments.has(booking.id))
@@ -169,7 +169,7 @@ export default async function RunLessonPage({
             const actionLabel = expanded ? 'Fechar detalhes'
               : meeting.status === 'done' ? 'Ver detalhes'
                 : meeting.status === 'in_progress' ? 'Continuar aula'
-                  : mayStartInstructorLesson({ booking, meeting }, todayInCeara, cearaDay)
+                  : mayStartLesson({ booking, meeting }, now)
                     ? 'Abrir e iniciar'
                     : Date.parse(meeting.starts_at) - Date.now() <= 24*3600000
                       ? 'Preparar aula' : 'Ver agendamento';
@@ -246,7 +246,7 @@ export default async function RunLessonPage({
                 <>
       {selected ? (() => {
         const { booking, meeting } = selected;
-        const canStart = mayStartInstructorLesson(selected, todayInCeara, cearaDay);
+        const canStart = mayStartLesson(selected, now);
         const studentName = booking.student?.full_name?.trim() || 'Aluno';
         return (
           <Card as="section" className="!rounded-[18px] !border-brand-reserved !bg-brand-wash">
@@ -328,7 +328,7 @@ export default async function RunLessonPage({
               {meeting.status === 'scheduled' && !canStart ? (
                 <Note tone="warning">
                   Você pode consultar os detalhes e preparar a aula com antecedência.
-                  O início real exige o dia agendado, o código de presença e a conclusão
+                  O início fica disponível 24 horas antes do horário da aula e exige o código de presença e a conclusão
                   dos encontros anteriores. Data prevista: {formatDateLong(meeting.starts_at)}.
                 </Note>
               ) : meeting.status === 'scheduled' ? (
@@ -340,8 +340,12 @@ export default async function RunLessonPage({
                     </Field>
                   </div>
                 </ActionForm>
+              ) : !skills.ready ? (
+                <Note tone="warning" title="Não foi possível carregar as etapas">
+                  A aula continua em andamento. Atualize a página para registrar os minutos e a evolução juntos.
+                </Note>
               ) : (
-                <ActionForm action={skills.ready ? recordMeetingWithSkills : recordMeeting}
+                <ActionForm action={recordMeetingWithSkills}
                   submitLabel="Concluir e registrar encontro" className="grid gap-4">
                   <input type="hidden" name="meetingId" value={meeting.id} />
                   <div className="max-w-xs">
@@ -350,8 +354,7 @@ export default async function RunLessonPage({
                         defaultValue={meeting.minutes} required className={inputClass} />
                     </Field>
                   </div>
-                  {skills.ready ? (
-                    <fieldset>
+                  <fieldset>
                       <legend className="text-[16px] font-bold text-ink">Etapas trabalhadas no kite</legend>
                       <p className="mt-1 text-[12px] text-muted">
                         Marque o que o aluno praticou ou já domina neste encontro.
@@ -380,13 +383,7 @@ export default async function RunLessonPage({
                           </div>
                         ))}
                       </div>
-                    </fieldset>
-                  ) : (
-                    <Field label="O que foi trabalhado"
-                      hint="A marcação por etapas estará disponível após a atualização do Supabase.">
-                      <textarea name="note" maxLength={1000} className={textareaClass} />
-                    </Field>
-                  )}
+                  </fieldset>
                 </ActionForm>
               )}
             </div>
@@ -523,7 +520,7 @@ export default async function RunLessonPage({
 
       {activeTab === 'proximas' ? (
         <Note className="mt-4">
-          Inicie no dia da aula com o código de presença do aluno, seguindo a ordem dos encontros.
+          A partir de 24 horas antes do horário agendado, inicie com o código de presença do aluno, seguindo a ordem dos encontros.
           Depois de iniciada, ela vai para a aba Em aula.
         </Note>
       ) : null}

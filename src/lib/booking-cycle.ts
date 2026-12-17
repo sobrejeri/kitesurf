@@ -82,3 +82,9 @@ export function evolutionBookingStatus(
   if (booking.booking_meetings.some((meeting) => meeting.status === 'done')) return 'Em andamento';
   return 'Confirmada';
 }
+
+/** Arredondar 239/240 para 100% ocultaria um minuto ainda devido. */
+export function deliveredPercent(done: number, contracted: number): number {
+  if (contracted <= 0 || done <= 0) return 0;
+  return done >= contracted ? 100 : Math.min(99, Math.round(done * 100 / contracted));
+}

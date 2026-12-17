@@ -8,6 +8,14 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 import { friendlyError, type ActionState } from './errors';
 
+function refreshLessonViews() {
+  for (const path of ['/instrutor/aula', '/instrutor/hoje', '/instrutor/agenda',
+    '/aluno/inicio', '/aluno/aulas', '/aluno/evolucao', '/admin/reservas']) {
+    revalidatePath(path);
+  }
+  revalidatePath('/aluno/reserva/[id]', 'page');
+}
+
 const Start = z.strictObject({ meetingId: z.uuid(), presenceCode: z.string().regex(/^\d{4}$/) });
 
 export async function startMeeting(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -26,7 +34,7 @@ export async function startMeeting(_prev: ActionState, form: FormData): Promise<
     return { error: 'O início seguro da aula ainda não está disponível no banco. Avise a administração.' };
   }
   if (error) return { error: friendlyError(error) };
-  revalidatePath('/instrutor/aula');
+  refreshLessonViews();
   return { ok: 'Presença confirmada. Bom vento!' };
 }
 
@@ -52,8 +60,7 @@ export async function recordMeeting(_prev: ActionState, form: FormData): Promise
     p_note: parsed.data.note,
   });
   if (error) return { error: friendlyError(error) };
-  revalidatePath('/instrutor/aula');
-  revalidatePath('/instrutor/hoje');
+  refreshLessonViews();
   return { ok: 'Aula registrada. O aluno já vê o registro.' };
 }
 
@@ -151,10 +158,8 @@ export async function recordMeetingWithSkills(_prev: ActionState, form: FormData
     console.error('[instructor.meeting.skills]', { code: error.code, message: error.message });
     return { error: friendlyError(error) };
   }
-  revalidatePath('/instrutor/aula');
-  revalidatePath('/instrutor/hoje');
-  revalidatePath('/aluno/evolucao');
-  revalidatePath('/aluno/aulas');
+  refreshLessonViews();
+  if (parsed.data.doneMinutes === 0) return { ok: 'Encontro encerrado sem minutos realizados. Nenhuma etapa foi adicionada.' };
   return { ok: 'Encontro registrado! As etapas trabalhadas já aparecem na evolução do aluno.' };
 }
 

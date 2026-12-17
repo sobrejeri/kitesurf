@@ -12,12 +12,13 @@ const compiled = ts.transpileModule(source, {
 const meetingId = '11111111-1111-4111-8111-111111111111';
 const secondMeetingId = '22222222-2222-4222-8222-222222222222';
 const calls = [];
+const refreshed = [];
 let role = 'instructor';
 let rpcError = null;
 const db = { async rpc(name, args) { calls.push({ name, args }); return { error: rpcError }; } };
 const module = { exports: {} };
 const dependencies = {
-  'next/cache': { revalidatePath() {} },
+  'next/cache': { revalidatePath(path) { refreshed.push(path); } },
   zod: requireNode('zod'),
   '@/lib/auth': { async requireRole(roles) {
     if (!roles.includes(role)) throw new Error('Unauthorized role');
@@ -167,4 +168,19 @@ result = await recordMeetingWithSkills({}, skills(120));
 assert.ok(result.error);
 rpcError = null;
 
+for (const run of [
+  () => startMeeting({}, form({ meetingId, presenceCode: '0123' })),
+  () => recordMeetingWithSkills({}, skills(110)),
+]) {
+  refreshed.length = 0;
+  assert.ok((await run()).ok);
+  for (const path of ['/instrutor/agenda', '/instrutor/hoje', '/instrutor/aula', '/aluno/evolucao', '/aluno/aulas', '/aluno/reserva/[id]', '/admin/reservas']) {
+    assert.ok(refreshed.includes(path), path);
+  }
+}
+refreshed.length = 0;
+rpcError = { code: '22023', message: 'Presence code does not match' };
+assert.ok((await startMeeting({}, form({ meetingId, presenceCode: '4321' }))).error);
+assert.equal(refreshed.length, 0);
+rpcError = null;
 console.log('PASS: instructor ordered presence, no legacy fallback, minutes/evolution atomic RPC, malformed skill rejection and database failure (isolated actions)');

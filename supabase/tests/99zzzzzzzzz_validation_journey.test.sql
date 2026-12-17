@@ -60,8 +60,24 @@ BEGIN
  PERFORM public.mark_my_booking_chat_read(bid,message_id);
  BEGIN PERFORM public.start_ordered_meeting(last_id,pin); RAISE EXCEPTION 'Out-of-order start allowed';
  EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL; END;
+ BEGIN
+   PERFORM public.start_ordered_meeting(first_id,CASE WHEN pin='0000' THEN '0001' ELSE '0000' END);
+   RAISE EXCEPTION 'Incorrect presence code accepted';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ ASSERT (SELECT status FROM public.booking_meetings WHERE id=first_id)='scheduled';
  PERFORM public.start_ordered_meeting(first_id,pin);
+ ASSERT (SELECT status FROM public.booking_meetings WHERE id=first_id)='in_progress';
+ BEGIN
+   PERFORM public.record_meeting_with_skills(first_id,121,ARRAY[1],ARRAY[2]);
+   RAISE EXCEPTION 'Excess minutes accepted';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ ASSERT NOT EXISTS(SELECT 1 FROM public.meeting_skill_progress WHERE meeting_id=first_id);
+ ASSERT (SELECT status FROM public.booking_meetings WHERE id=first_id)='in_progress';
  PERFORM public.record_meeting_with_skills(first_id,110,ARRAY[1],ARRAY[2]);
+ BEGIN
+   PERFORM public.record_meeting_with_skills(first_id,120,ARRAY[3],ARRAY[4]);
+   RAISE EXCEPTION 'Repeated submission accepted';
+ EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL; END;
  ASSERT (SELECT status FROM public.bookings WHERE id=bid)='confirmed','First encounter must not finish a multi-day booking';
  PERFORM public.start_ordered_meeting(last_id,pin);
  PERFORM public.record_meeting_with_skills(last_id,115,ARRAY[3],ARRAY[4]);
@@ -105,6 +121,9 @@ BEGIN
  ASSERT (SELECT status FROM public.bookings WHERE id=bid)='completed','Booking completes once all paid minutes are delivered';
  ASSERT (SELECT sum(done_minutes) FROM public.booking_meetings WHERE booking_id=bid)=240;
  PERFORM pg_temp.act_as(sid);
+ ASSERT (SELECT status FROM public.bookings WHERE id=bid)='completed';
+ ASSERT (SELECT count(*) FROM public.meeting_skill_progress WHERE meeting_id IN (first_id,last_id,makeup_mid))=6;
+ ASSERT (SELECT sum(done_minutes) FROM public.booking_meetings WHERE booking_id=bid AND status='done')=240;
  ASSERT public.booking_balance_minutes(bid)=0,'No balance remains after full delivery';
  PERFORM pg_temp.reset();
  PERFORM pg_temp.act_as(sid);
