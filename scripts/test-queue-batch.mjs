@@ -40,3 +40,10 @@ const first = await runOfflineQueueBatch(rows,{now,activatedAt,dryRun:false,clai
 assert.deepEqual(first.advanced,[id(2),id(6)]);
 const retry = await runOfflineQueueBatch(rows,{now,activatedAt,dryRun:false,claimAndAdvance});
 assert.deepEqual(retry.skipped,[id(2),id(6)]);
+
+for (const status of ['offered','suggested','accepted','declined','expired']) {
+  const activeSearch = { ...rows[2], instructor_offers: [{status, expires_at:now}] };
+  const expected = ['offered','suggested'].includes(status) ? [id(3)] : [];
+  assert.deepEqual(planExpiredQueueBatch([activeSearch], {now,activatedAt}), expected);
+  assert.deepEqual(planExpiredQueueBatch([{...activeSearch,created_at:rows[0].created_at}],{now,activatedAt}),[]);
+}
