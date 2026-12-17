@@ -151,3 +151,14 @@ export function daysCovered(startsAt: string, endsAt: string, first: string, las
   for (let cursor = first > startKey ? first : startKey; cursor < last && cursor <= endKey; cursor = addDays(cursor, 1)) out.push(cursor);
   return out;
 }
+
+export function timeOffError(kind: 'block' | 'day_off' | 'vacation', start: string, end: string, now = Date.now()): string | null {
+  const from = Date.parse(start);
+  const until = Date.parse(end);
+  if (!Number.isFinite(from) || !Number.isFinite(until) || until <= from) return 'Informe um período válido, com término após o início.';
+  if (kind === 'block' ? from <= now : localDayKey(from) < localDayKey(now)) {
+    return kind === 'block' ? 'O bloqueio deve começar no futuro.' : 'Escolha hoje ou uma data futura para começar.';
+  }
+  const days = { block: 30, day_off: 14, vacation: 180 }[kind];
+  return until - from > days * 86_400_000 ? `O período máximo é de ${days} dias.` : null;
+}

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { requireRole } from '@/lib/auth';
-import { isDayKey, parseScheduleForm, toRpcDays, wholeDaysToRange } from '@/lib/instructor-agenda';
+import { isDayKey, parseScheduleForm, timeOffError, toRpcDays, wholeDaysToRange } from '@/lib/instructor-agenda';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { friendlyError, type ActionState } from './errors';
 
@@ -50,8 +50,8 @@ export async function saveInstructorSchedule(_previous: ActionState, form: FormD
 
 const Block = z.strictObject({
   kind: z.literal('block'),
-  start: z.iso.datetime({ local: true, precision: -1 }),
-  end: z.iso.datetime({ local: true, precision: -1 }),
+  start: z.iso.datetime({ local: true, precision: -1 }).refine((value) => value.length === 16),
+  end: z.iso.datetime({ local: true, precision: -1 }).refine((value) => value.length === 16),
   reason: z.string().max(160),
 });
 const WholeDays = z.strictObject({
@@ -67,6 +67,7 @@ const WholeDays = z.strictObject({
 export async function blockInstructorTime(_previous: ActionState, form: FormData): Promise<ActionState> {
   await requireRole(['instructor']);
   const kind = form.get('kind') ?? 'block';
+  if (kind !== 'block' && kind !== 'day_off' && kind !== 'vacation') return { error: 'Tipo de bloqueio inválido.' };
   const reason = String(form.get('reason') ?? '').trim();
   let p_start: string;
   let p_end: string;
@@ -75,9 +76,6 @@ export async function blockInstructorTime(_previous: ActionState, form: FormData
     if (!parsed.success) return { error: 'Informe datas e horários válidos para o bloqueio.' };
     p_start = `${parsed.data.start}:00-03:00`;
     p_end = `${parsed.data.end}:00-03:00`;
-    if (Date.parse(p_end) <= Date.parse(p_start) || Date.parse(p_start) < Date.now()) {
-      return { error: 'O bloqueio deve ser no futuro, com término após o início.' };
-    }
   } else {
     const parsed = WholeDays.safeParse({ kind, firstDay: form.get('firstDay'), lastDay: form.get('lastDay'), reason });
     if (!parsed.success) return { error: 'Escolha se é folga ou férias e informe o primeiro e o último dia.' };
@@ -87,6 +85,8 @@ export async function blockInstructorTime(_previous: ActionState, form: FormData
     p_start = range.start;
     p_end = range.end;
   }
+  const periodError = timeOffError(kind, p_start, p_end);
+  if (periodError) return { error: periodError };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc('add_my_time_off', { p_start, p_end, p_kind: String(kind), p_reason: reason });
   if (error) {

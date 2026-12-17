@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {
   addDays, daysCovered, groupByLocalDay, isDayKey, localDayKey, monthGrid, parseScheduleForm, shiftSummary,
-  toRpcDays, viewRange, wholeDaysToRange, weekdayOf,
+  timeOffError, toRpcDays, viewRange, wholeDaysToRange, weekdayOf,
 } from '../src/lib/instructor-agenda.ts';
 
 const form = (fields) => (name) => fields[name] ?? null;
@@ -95,3 +95,17 @@ for (const rpc of ['save_my_weekly_schedule', 'add_my_time_off', 'unblock_my_tim
 assert.ok(!actions.includes("rpc('block_my_time'") && !actions.includes("rpc('save_my_schedule'"), 'usar as RPCs v2 (com trava e reconciliação)');
 assert.equal((actions.match(/z\.strictObject/g) ?? []).length, 3, 'schemas estritos para bloqueio, dias inteiros e horário extra (ids usam z.uuid)');
 console.log('Instructor schedule Server Action guards passed.');
+
+const midnight = Date.parse('2027-01-01T03:00:00Z');
+for (const [kind, limit] of [['day_off', 14], ['vacation', 180], ['block', 30]]) {
+  const start = midnight + (kind === 'block' ? 60000 : 0);
+  const iso = (delta) => new Date(start + delta).toISOString();
+  assert.equal(timeOffError(kind, iso(0), iso(limit * 86400000), midnight), null);
+  assert.match(timeOffError(kind, iso(0), iso(limit * 86400000 + 60000), midnight), new RegExp(String(limit)));
+  assert.ok(timeOffError(kind, iso(0), iso(0), midnight));
+  assert.ok(timeOffError(kind, iso(-86400000), iso(86400000), midnight));
+}
+const yearEnd = wholeDaysToRange('2026-12-31', '2027-01-01');
+assert.equal(timeOffError('day_off', yearEnd.start, yearEnd.end, midnight - 1), null);
+assert.ok(timeOffError('day_off', yearEnd.start, yearEnd.end, midnight));
+assert.ok(timeOffError('block', 'invalid', yearEnd.end, midnight));
