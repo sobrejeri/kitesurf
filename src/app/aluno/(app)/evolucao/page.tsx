@@ -13,10 +13,11 @@ import {
   evolutionBookingStatus,
   selectedStudentBooking,
 } from '@/lib/booking-cycle';
+import { mayStartLesson } from '@/lib/instructor-lesson-tabs';
 import { getStudentKiteLevel } from '@/lib/student-kite-level';
 import { getBookingLevelAssessments } from '@/lib/booking-level-assessments';
 import { getMeetingKiteSkills } from '@/lib/meeting-skills';
-import { formatDateLong, formatMinutes, formatTime, fortalezaDateKey } from '@/lib/format';
+import { formatDateLong, formatMinutes, formatTime } from '@/lib/format';
 import { KITE_CURRICULA, KITE_LEVEL_BADGES, kiteStageStatus } from '@/lib/kite-steps';
 import { VALIDATION_WITHOUT_CHECKOUT } from '@/lib/booking-mode';
 
@@ -147,7 +148,7 @@ export default async function ProgressPage({
     : 0;
   const balance = selected?.status === 'confirmed' ? bookingBalanceMinutes(selected) : 0;
   const percentHours = deliveredPercent(doneMinutes, contracted);
-  const todayCeara = fortalezaDateKey(Date.now());
+  const now = Date.now();
 
   const levelLabel = kiteLevel.assessed
     ? KITE_LEVEL_BADGES[kiteLevel.assessed].label
@@ -402,12 +403,7 @@ export default async function ProgressPage({
                       const done = meeting.status === 'done';
                       const practiced = registeredSkills.filter(
                         (entry) => entry.meeting_id === meeting.id);
-                      const priorComplete = selected.booking_meetings.every(
-                        (prior) => prior.position >= meeting.position || prior.status === 'done');
-                      const meetingDay = fortalezaDateKey(new Date(meeting.starts_at));
-                      const canStart = selected.status === 'confirmed'
-                        && meeting.status === 'scheduled'
-                        && priorComplete && meetingDay <= todayCeara;
+                      const canStart = mayStartLesson({ booking: selected, meeting }, now);
                       const status = done ? 'Concluído'
                         : meeting.status === 'in_progress' ? 'Em aula'
                         : meeting.status === 'cancelled' ? 'Cancelado'
