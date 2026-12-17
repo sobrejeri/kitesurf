@@ -10,6 +10,11 @@ select count(*) as n_notif from public.app_notifications \gset before_
 select count(*) as n_skills from public.meeting_skill_progress \gset before_
 select count(*) as n_interrupted from public.booking_meetings where interruption_count > 0 \gset before_
 begin;
+-- These rollback-only simulations shift meetings across the current day.
+-- Isolate earlier synthetic bookings of the fixture instructor.
+update public.bookings set status='cancelled', cancelled_at=now()
+where instructor_id='00000000-0000-0000-0000-0000000000a1'
+and status in ('confirmed','awaiting_payment');
 
 create function pg_temp.try(q text, who uuid) returns text language plpgsql as $$
 declare st text; msg text;

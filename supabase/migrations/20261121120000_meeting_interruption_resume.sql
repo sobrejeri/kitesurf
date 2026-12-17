@@ -1,11 +1,5 @@
 -- #93 Etapa 1/4 (Fase A, ADITIVA): interrupção excepcional por aula e retomada agendada pelo instrutor.
--- Decisão de produto (21/11/2026, docs/FLUXO_INTERRUPCAO_AULA_93.md): a unidade é a aula/encontro; aula concluída normalmente,
--- ainda que com menos minutos que o previsto, NÃO gera saldo. Só o instrutor atribuído registra interrupção (motivo + tempo restante)
--- e agenda a continuidade do MESMO encontro (sem nova linha, sem cobrança). O aluno é avisado e vai ao chat da reserva.
---
--- Esta migration NÃO altera funções legadas de registro (record_meeting, record_meeting_with_skills) nem as de saldo
--- (request/respond_balance_meeting, close_booking_balance): reservas e telas atuais seguem iguais até a Fase B.
--- Mudam apenas start_ordered_meeting e start_meeting, que passam a recusar um encontro interrompido ainda sem continuidade agendada.
+-- A retomada mantém o mesmo encontro. Minutos ministrados e restantes são contabilizados separadamente.
 -- Nenhuma linha existente é alterada: as colunas novas entram com valores neutros (interruption_count = 0).
 --
 -- Modelo (estado explícito no encontro original):
@@ -198,7 +192,7 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- 3. Concluir (normal ou continuidade). Caminho NOVO: não cria saldo por minutos a menos.
+-- 3. Concluir (normal ou continuidade). Preserva o saldo de minutos ainda não ministrados.
 --    A reserva só conclui quando nenhum encontro seguir 'scheduled'/'in_progress' (interrompidos pendentes contam como pendentes).
 --    Chamada repetida é recusada (o encontro já está 'done'); habilidades não duplicam.
 -- ---------------------------------------------------------------------------

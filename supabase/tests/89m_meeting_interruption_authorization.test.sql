@@ -2,6 +2,11 @@
 -- Banco descartável; tudo revertido (ROLLBACK).
 \set ON_ERROR_STOP on
 begin;
+-- These rollback-only simulations shift meetings across the current day.
+-- Isolate earlier synthetic bookings of the fixture instructor.
+update public.bookings set status='cancelled', cancelled_at=now()
+where instructor_id='00000000-0000-0000-0000-0000000000a1'
+and status in ('confirmed','awaiting_payment');
 -- #93 P0: redefinition of the legacy starter must never reopen its RPC to clients.
 -- Check effective privileges (including PUBLIC), not just explicit ACL entries.
 do $$ begin

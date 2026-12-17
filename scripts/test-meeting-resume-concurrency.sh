@@ -13,7 +13,7 @@ set -euo pipefail
 PSQL=(psql -X -h "$PG_TEST_SOCKET" -p "$PG_TEST_PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -Atq)
 scratch="$(mktemp -d)"
 A1=00000000-0000-0000-0000-0000000000a1; B1=00000000-0000-0000-0000-0000000000b1; B2=00000000-0000-0000-0000-0000000000b2
-cleanup() { "${PSQL[@]}" -c "update public.booking_meetings set status='cancelled' where booking_id in (select v::uuid from public.zz_ids where k like 'bk%'); update public.bookings set status='cancelled' where id in (select v::uuid from public.zz_ids where k like 'bk%'); drop table if exists public.zz_ids; drop function if exists public.zz_free_slot(int,int)" >/dev/null 2>&1 || true; rm -rf "$scratch"; }
+cleanup() { "${PSQL[@]}" -c "update public.booking_meetings set status='cancelled' where interruption_count=0 and booking_id in (select v::uuid from public.zz_ids where k like 'bk%'); update public.bookings set status='cancelled' where id in (select v::uuid from public.zz_ids where k like 'bk%'); drop table if exists public.zz_ids; drop function if exists public.zz_free_slot(int,int)" >/dev/null 2>&1 || true; rm -rf "$scratch"; }
 trap cleanup EXIT
 dl0="$("${PSQL[@]}" -c "select deadlocks from pg_stat_database where datname='postgres'")"
 
@@ -154,7 +154,7 @@ n="$("${PSQL[@]}" -c "select count(*) from public.booking_meetings a join public
 [ "$n" = "0" ] || { echo "F4: dupla reserva do instrutor a1: $n par(es) sobreposto(s)" >&2; exit 1; }
 echo "F4 ok: schedule x create_booking sem deadlock e sem dupla reserva (criacao: rc=$(cat "$scratch/f4b.rc"))"
 # cancela a reserva criada pelo aluno b1 em F4, se houver, para nao ocupar o horario em F5
-"${PSQL[@]}" -c "update public.booking_meetings set status='cancelled' where booking_id in (select id from public.bookings where student_id='$B1'::uuid and created_at > now() - interval '2 minutes'); update public.bookings set status='cancelled' where student_id='$B1'::uuid and created_at > now() - interval '2 minutes'" >/dev/null
+"${PSQL[@]}" -c "update public.booking_meetings set status='cancelled' where interruption_count=0 and booking_id in (select id from public.bookings where student_id='$B1'::uuid and created_at > now() - interval '2 minutes'); update public.bookings set status='cancelled' where student_id='$B1'::uuid and created_at > now() - interval '2 minutes'" >/dev/null
 "${PSQL[@]}" -c "update public.booking_meetings set starts_at = now() - interval '9 hours', status='scheduled', interruption_state='awaiting_resume', resume_scheduled_at=null where id='$M1_2'" >/dev/null
 
 # ---- F5: create_booking (segura o instrutor) x schedule_meeting_resume no mesmo horario ----

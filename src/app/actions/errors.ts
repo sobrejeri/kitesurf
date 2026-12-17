@@ -50,6 +50,8 @@ const KNOWN: readonly [RegExp, string][] = [
     'A continuidade precisa ser em uma data futura, em até 90 dias.'],
   [/Continuation time changes booking order/i,
     'Essa data atrapalha a ordem dos encontros da reserva. Escolha uma data antes do próximo encontro.'],
+  [/Partially performed booking needs admin cancellation/i,
+    'Esta reserva já teve aula iniciada. Peça à administração para analisar o cancelamento e preservar os minutos realizados.'],
   [/Only an interrupted meeting waiting for continuation can be scheduled/i,
     'Este encontro não está aguardando continuidade.'],
   [/Schedule the continuation of the interrupted meeting first/i,
