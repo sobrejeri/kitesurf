@@ -11,7 +11,7 @@ export const OFFER_POLL_MS = 10_000;
  * recarregasse a tela dentro dos 2 minutos de validade; com um instrutor só na praia não há "próximo da fila" e a solicitação
  * simplesmente expirava sem ser vista. Só atualiza com a aba visível, não empilha chamadas e para ao sair da tela.
  */
-export function InstructorOfferPoller() {
+export function InstructorOfferPoller({ agenda = false }: { agenda?: boolean } = {}) {
   const router = useRouter();
   const busy = useRef(false);
   const [lastCheck, setLastCheck] = useState<Date | null>(null);
@@ -25,7 +25,7 @@ export function InstructorOfferPoller() {
       try { router.refresh(); setLastCheck(new Date()); } finally { cooldown = window.setTimeout(() => { busy.current = false; cooldown = undefined; }, 1500); }
     };
     document.addEventListener('visibilitychange', poll);
-    const interval = window.setInterval(poll, OFFER_POLL_MS);
+    const interval = window.setInterval(poll, agenda ? 30_000 : OFFER_POLL_MS);
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', poll);
@@ -33,7 +33,9 @@ export function InstructorOfferPoller() {
       if (cooldown !== undefined) window.clearTimeout(cooldown);
       busy.current = false;
     };
-  }, [router]);
+  }, [router, agenda]);
+
+  if (agenda) return null;
 
   return (
     <p role="status" aria-live="polite" className="text-[12px] text-muted">

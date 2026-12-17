@@ -8,7 +8,7 @@ import { isDayKey, parseScheduleForm, timeOffError, toRpcDays, wholeDaysToRange 
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { friendlyError, type ActionState } from './errors';
 
-const AREAS = ['/instrutor/disponibilidade', '/instrutor/agenda'] as const;
+const AREAS = ['/instrutor/disponibilidade', '/instrutor/agenda', '/instrutor/solicitacao', '/instrutor/hoje'] as const;
 const refresh = () => AREAS.forEach((path) => revalidatePath(path));
 
 /** What a save/time-off RPC reports back: offers returned to the queue and confirmed classes now outside the schedule. */

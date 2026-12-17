@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { unblockInstructorTime } from '@/app/actions/availability';
 import { ActionForm } from '@/components/action-form';
 import { AgendaCalendar, agendaHref, type AgendaEntry, type AgendaExtra, type AgendaTimeOff } from '@/components/instructor/agenda-calendar';
+import { InstructorOfferPoller } from '@/components/instructor/offer-poller';
 import { TimeOffForm } from '@/components/instructor/time-off-form';
 import { ButtonLink, Card, Note, PageHeader, inputClass } from '@/components/ui';
 import { requireRole } from '@/lib/auth';
@@ -80,6 +81,7 @@ export default async function InstructorAgendaPage({ searchParams }: { searchPar
 
   return (
     <>
+      <InstructorOfferPoller agenda />
       <PageHeader title="Minha agenda" eyebrow="Programação real"
         lead="Aulas confirmadas, turnos, pausas, folgas e férias. Tudo o que você registra vale para novas reservas." />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

@@ -18,13 +18,14 @@ export async function respondToInstructorOffer(_previous: ActionState, form: For
   const { data, error } = response.data === 'accept'
     ? await db.rpc('accept_instructor_offer', { p_offer_id: offer.data })
     : await db.rpc('decline_instructor_offer', { p_offer_id: offer.data });
+  revalidatePath('/instrutor/solicitacao');
+  revalidatePath('/instrutor/hoje');
+  revalidatePath('/instrutor/agenda');
   if (error) {
     console.error('[offers.respond]', { code: error.code, message: error.message });
     return { error: friendlyError(error) };
   }
-  revalidatePath('/instrutor/solicitacao');
-  revalidatePath('/instrutor/hoje');
-  revalidatePath('/instrutor/agenda');
+  revalidatePath('/instrutor/disponibilidade');
   if (response.data === 'decline') return { ok: 'Oferta recusada. Sua posição na fila foi preservada.' };
   return typeof data === 'string' && z.uuid().safeParse(data).success
     ? { ok: VALIDATION_WITHOUT_CHECKOUT

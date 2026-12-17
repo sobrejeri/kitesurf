@@ -21,6 +21,7 @@ const dependencies={
   'next/link':{default:({children,href})=>React.createElement('a',{href},children)},
   '@/app/actions/availability':{unblockInstructorTime:async()=>{throw Error('No writes during review');}},
   '@/components/action-form':{ActionForm:props=>{actionForms++;return box(props);}},
+  '@/components/instructor/offer-poller':{InstructorOfferPoller:({agenda})=>{assert.equal(agenda,true);return React.createElement('span',null,'agenda-refresh');}},
   '@/components/instructor/agenda-calendar':{agendaHref:(day,view)=>`/instrutor/agenda?visao=${view}&dia=${day}`,AgendaCalendar:props=>{captured=props;return React.createElement('div');}},
   '@/components/instructor/time-off-form':{TimeOffForm:props=>{timeOffForms++;return box(props);}},
   '@/components/ui':{ButtonLink:box,Card:box,Field:box,Note:box,PageHeader:box,inputClass:''},
@@ -56,7 +57,7 @@ for(const view of ['day','week','month']){
     {id:'after',starts_at:iso(last),ends_at:iso(last+60*60_000),kind:'block',reason:'Fixture'},
   ];
   captured=undefined;queries=[];
-  renderToStaticMarkup(await page({searchParams:Promise.resolve({dia:date,visao:view})}));
+  assert.match(renderToStaticMarkup(await page({searchParams:Promise.resolve({dia:date,visao:view})})),/agenda-refresh/);
   assert.ok(captured,'real page must render the calendar');
   assert.deepEqual([...captured.entries.map(x=>x.id)],['earlier','later'],view+': final local night retained, ordered by instant, range half-open');
   assert.deepEqual([...captured.off.map(x=>x.id)],['cross-end'],view+': crossing block retained, adjacent blocks excluded');
