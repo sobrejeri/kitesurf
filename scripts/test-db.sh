@@ -51,6 +51,39 @@ PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" PG_TEST_REQUEST_MODE=preferred bash 
 # Roda ANTES do A->B->C, que cria um terceiro instrutor e mudaria a contagem de elegíveis.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-offer-queue-edges.sh"
 
+# Exercise the actual activation script with a stub in the disposable cluster only.
+"${PSQL[@]}" <<'SQL'
+create schema cron;
+create table cron.job(jobname text primary key, schedule text, command text, active boolean default true);
+create function cron.schedule(text,text,text) returns bigint language sql as $$
+  insert into cron.job(jobname,schedule,command) values($1,$2,$3) returning 1::bigint;
+$$;
+SQL
+activate_queue() {
+  "${PSQL[@]}" -c "set vento.enable_scoped_queue='confirmed'" -f "$ROOT/scripts/ops/enable-scoped-queue.sql"
+}
+if "${PSQL[@]}" -f "$ROOT/scripts/ops/enable-scoped-queue.sql" >"$DATA/unconfirmed.log" 2>&1; then
+  echo "Unexpected activation without opt-in" >&2
+  exit 1
+fi
+grep -q 'Activation not requested' "$DATA/unconfirmed.log"
+activate_queue
+if activate_queue >"$DATA/duplicate.log" 2>&1; then
+  echo "Unexpected duplicate scheduler" >&2
+  exit 1
+fi
+grep -q 'Review existing queue jobs' "$DATA/duplicate.log"
+"${PSQL[@]}" <<'SQL'
+do $$
+declare cmd text; result integer;
+begin
+  select command into strict cmd from cron.job where jobname='vento-queue-since' and schedule='* * * * *';
+  execute cmd into result;
+  assert result=0,'activation must not pick up old requests';
+  raise notice 'PASS: activation requires opt-in, rejects duplicates and skips existing data';
+end $$;
+drop schema cron cascade;
+SQL
 # A declines, B expires, C accepts in the same disposable database.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-offer-queue-abc.sh"
 

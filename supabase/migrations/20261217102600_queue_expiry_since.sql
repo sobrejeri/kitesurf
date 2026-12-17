@@ -25,5 +25,11 @@ begin
   end loop;
   return processed;
 end $$;
-revoke all on function public.run_queue_expiry_since(timestamptz,integer) from public,anon,authenticated,service_role;
+revoke all on function public.run_queue_expiry_since(timestamptz,integer) from public,anon,authenticated;
+do $$
+begin
+  if to_regrole('service_role') is not null then
+    revoke all on function public.run_queue_expiry_since(timestamptz,integer) from service_role;
+  end if;
+end $$;
 commit;
