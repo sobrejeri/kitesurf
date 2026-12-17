@@ -87,6 +87,7 @@ bash "$ROOT/scripts/test-schedule-upgrade.sh"
 
 # P2-1: pagar uma reserva e criar outra com o mesmo instrutor (mesmo aluno) ao mesmo tempo não pode dar deadlock.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-payment-lock-order.sh"
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-meeting-resume-concurrency.sh"
 
 # #88: caminho de atualização por cima de um ambiente com a migration original já aplicada + backup/restauração (clusters próprios).
 bash "$ROOT/scripts/test-migration-upgrade-path.sh"
@@ -102,6 +103,7 @@ bash "$ROOT/scripts/test-rehearse-chain.sh"
 
 # #90: independently exercise installation and upgrade in disposable clusters.
 bash "$ROOT/scripts/test-request-input-migration.sh"
+bash "$ROOT/scripts/test-meeting-interruption-upgrade.sh"
 
 # #96: real two-connection push lease/attempt race in this disposable cluster.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-push-outbox-concurrency.sh"
