@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { visibleRefresh } from '@/lib/visible-refresh';
 import { createPortal } from 'react-dom';
 import { chatBookingId, chatSessionBubbles, chatStableTabs, mergeChatMessages, chatWasRead, presenceLabel, chatThreadTag, type ChatRead, type ChatArea, type ChatMessage, type ChatThread } from '@/lib/chat-dock';
 import {CHAT_FILE_TYPES,MAX_CHAT_FILE} from '@/lib/chat-files';
@@ -133,12 +134,14 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
 
   const refreshInbox = useCallback(async (signal?:AbortSignal) => {
     const response = await fetch(endpoint,{cache:'no-store',signal});
+    if (signal?.aborted) return;
     const clear = () => {setThreads([]);setMessages([]);setDrafts({});setDetail(null);setOpen(false);setSelectedId(null);setOpenedIds([]);setTabSequence([]);setHiddenUnread({});setLocationDraft(null);selectedRef.current=null;};
     if (response.status===401 || response.status===403 || response.redirected) {
       clear();throw new Error('Entre novamente para abrir as conversas.');
     }
     if (!response.ok) throw new Error('As conversas estão temporariamente indisponíveis.');
     const data = await response.json();
+    if (signal?.aborted) return;
     if(data.viewerId!==viewerId){clear();throw new Error('Sua conta mudou. Atualize a página.');}
     setFeaturesReady(data.featuresReady);if(!visibilityBusy.current)setShowOnline(data.showOnline);
     setThreads(data.threads);setInboxError('');
@@ -161,19 +164,10 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
 
   useEffect(()=>{
     setMounted(true);
-    const controller = new AbortController();let timer:ReturnType<typeof setTimeout>;
-    let busy=false;
-    const update = async () => {
-      if (busy || controller.signal.aborted) return;
-      busy=true;
-      try { if (document.visibilityState==='visible') await refreshInbox(controller.signal); }
-      catch { if (!controller.signal.aborted) setInboxError('Não foi possível atualizar as conversas. Vamos tentar novamente.'); }
-      finally { busy=false; }
-    };
-    const poll = async () => { await update();if (!controller.signal.aborted) timer=setTimeout(poll,3000); };
-    void poll();
-    window.addEventListener('focus',update);document.addEventListener('visibilitychange',update);
-    return ()=>{controller.abort();clearTimeout(timer);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update);};
+    return visibleRefresh(async signal => {
+      try { await refreshInbox(signal); }
+      catch { if (!signal.aborted) setInboxError('Não foi possível atualizar as conversas. Vamos tentar novamente.'); }
+    }, 3000);
   },[refreshInbox]);
 
   const show = useCallback((id:string) => {
@@ -218,28 +212,27 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
 
   useEffect(()=>{
     if (!open || !selectedId) return;
-    const controller = new AbortController();let timer:ReturnType<typeof setTimeout>;
-    const update = async () => {
+    const stop = visibleRefresh(async signal => {
       try {
-        if (document.visibilityState==='visible') {
-          const response=await fetch(`${endpoint}?bookingId=${selectedId}`,{cache:'no-store',signal:controller.signal});
-          const data=await response.json();
-          if (!response.ok) throw new Error(data.error);
-          if (!controller.signal.aborted && data.viewerId===viewerId) {
-            setConnectionError('');setDetail(data.thread);setMessages(previous=>mergeChatMessages(previous,data.messages));
-            setFeaturesReady(data.featuresReady);setPeerLastSeen(data.peerLastSeen);setPeerRead(data.peerRead);
-            if (!historyLoaded.current) setHasOlder(data.hasOlder);
+        const response=await fetch(`${endpoint}?bookingId=${selectedId}`,{cache:'no-store',signal});
+        const data=await response.json();
+        if (signal.aborted || selectedRef.current!==selectedId) return;
+        if (!response.ok || data.viewerId!==viewerId) {
+          if ([401,403,404].includes(response.status) || (response.ok && data.viewerId!==viewerId)) {
+            setMessages([]);setDetail(null);setOpen(false);setSelectedId(null);selectedRef.current=null;
           }
+          throw new Error(data.error || 'Conversa indisponível.');
         }
-      } catch (cause) {if (!controller.signal.aborted) setConnectionError(cause instanceof Error?cause.message:'Não foi possível abrir a conversa.');}
-      finally {if (!controller.signal.aborted) timer=setTimeout(update,3000);}
-    };
-    void update();
+        setConnectionError('');setDetail(data.thread);setMessages(previous=>mergeChatMessages(previous,data.messages));
+        setFeaturesReady(data.featuresReady);setPeerLastSeen(data.peerLastSeen);setPeerRead(data.peerRead);
+        if (!historyLoaded.current) setHasOlder(data.hasOlder);
+      } catch (cause) {if (!signal.aborted) setConnectionError(cause instanceof Error?cause.message:'Não foi possível abrir a conversa.');}
+    }, 3000);
     // On iPhone, focusing on open summons the keyboard and scrolls the
     // fixed window under the status bar before it can measure VisualViewport.
     // The user decides when to focus the composer.
     if (window.innerWidth >= 768) input.current?.focus();
-    return ()=>{controller.abort();clearTimeout(timer);};
+    return stop;
   },[endpoint,open,selectedId,viewerId]);
 
   // iOS WebKit keeps fixed portals relative to the layout viewport while
