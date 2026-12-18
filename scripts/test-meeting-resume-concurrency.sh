@@ -13,7 +13,7 @@ set -euo pipefail
 PSQL=(psql -X -h "$PG_TEST_SOCKET" -p "$PG_TEST_PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -Atq)
 scratch="$(mktemp -d)"
 A1=00000000-0000-0000-0000-0000000000a1; B1=00000000-0000-0000-0000-0000000000b1; B2=00000000-0000-0000-0000-0000000000b2
-cleanup() { "${PSQL[@]}" -c "update public.booking_meetings set status='cancelled' where interruption_count=0 and booking_id in (select v::uuid from public.zz_ids where k like 'bk%'); update public.bookings set status='cancelled' where id in (select v::uuid from public.zz_ids where k like 'bk%'); drop table if exists public.zz_ids; drop function if exists public.zz_free_slot(int,int)" >/dev/null 2>&1 || true; rm -rf "$scratch"; }
+cleanup() { "${PSQL[@]}" -c "update public.booking_meetings set status='cancelled' where interruption_count=0 and booking_id in (select v::uuid from public.zz_ids where k like 'bk%'); update public.bookings set status='cancelled' where id in (select v::uuid from public.zz_ids where k like 'bk%'); drop table if exists public.zz_ids; drop function if exists public.zz_window_slot(uuid,boolean); drop function if exists public.zz_free_slot(int,int)" >/dev/null 2>&1 || true; rm -rf "$scratch"; }
 trap cleanup EXIT
 dl0="$("${PSQL[@]}" -c "select deadlocks from pg_stat_database where datname='postgres'")"
 
@@ -30,6 +30,26 @@ trap 'cleanup; restore_schedule' EXIT
 
 "${PSQL[@]}" <<'SQL'
 create table public.zz_ids(k text primary key, v text);
+-- Select a free hour relative to this run, including around Fortaleza midnight.
+-- Only the initial time of the synthetic lesson moves. Keep the overlap trigger active.
+create function public.zz_window_slot(target uuid, future boolean) returns timestamptz language plpgsql as $$
+declare chosen timestamptz;
+begin
+  select candidate into chosen
+  from generate_series(1, 88) n
+  cross join lateral (select now() + (case when future then 1 else -1 end)
+    * make_interval(mins => 60 + n*15) as candidate) slots
+  where not exists (
+    select 1 from public.booking_meetings m join public.bookings b on b.id=m.booking_id
+    where m.id<>target and m.status<>'cancelled'
+      and (b.instructor_id='00000000-0000-0000-0000-0000000000a1'
+        or b.student_id='00000000-0000-0000-0000-0000000000b2')
+      and tstzrange(m.starts_at,m.starts_at+make_interval(mins=>m.minutes),'[)')
+        && tstzrange(candidate,candidate+interval '1 hour','[)')
+  ) order by n limit 1;
+  if chosen is null then raise exception 'Fixture: no free lesson hour in start window'; end if;
+  return chosen;
+end $$;
 create function public.zz_free_slot(p_from int, p_to int) returns timestamptz language sql as $$
   select c.st from (select (date_trunc('day', now() at time zone 'America/Fortaleza') + make_interval(days => d, hours => h)) at time zone 'America/Fortaleza' st
     from generate_series(p_from, p_to) d cross join generate_series(8, 10) h) c
@@ -85,7 +105,7 @@ begin
     select id into m1 from public.booking_meetings where booking_id = bk and position = 1;
     select id into m2 from public.booking_meetings where booking_id = bk and position = 2;
     select presence_code into pin from public.bookings where id = bk;
-    update public.booking_meetings set starts_at = now() - make_interval(hours => 4 + n*5) where id = m1;
+    update public.booking_meetings set starts_at = public.zz_window_slot(m1,false) where id = m1;
     perform set_config('request.jwt.claim.sub', a1::text, true); execute 'set local role authenticated';
     perform public.start_ordered_meeting(m1, pin);
     perform public.interrupt_meeting(m1, 'Vento forte demais para voar', 30, 30, array[1], array[]::int[]);
@@ -132,7 +152,7 @@ grep -qi "start window\|55000" "$scratch/f2b.err" || [ "$(cat "$scratch/f2b.rc")
 echo "F2 ok: schedule x start_ordered sem deadlock"
 
 # ---- F3: start_ordered_meeting real (segura) x schedule_meeting_resume real ----
-"${PSQL[@]}" -c "update public.booking_meetings set starts_at = now() + interval '1 hour' where id='$M1_1'" >/dev/null
+"${PSQL[@]}" -c "update public.booking_meetings set starts_at = public.zz_window_slot(id,true) where id='$M1_1'" >/dev/null
 { as_inst; echo "begin; select public.start_ordered_meeting('$M1_1'::uuid, '$PIN1'); select pg_sleep(1.5); commit;"; } > "$scratch/f3a.sql"
 { as_inst; echo "select public.schedule_meeting_resume('$M1_1'::uuid, '$T1'::timestamptz);"; } > "$scratch/f3b.sql"
 run f3a "$scratch/f3a.sql" & p1=$!; sleep 0.5; run f3b "$scratch/f3b.sql" & p2=$!; wait $p1 $p2 || true
@@ -155,7 +175,7 @@ n="$("${PSQL[@]}" -c "select count(*) from public.booking_meetings a join public
 echo "F4 ok: schedule x create_booking sem deadlock e sem dupla reserva (criacao: rc=$(cat "$scratch/f4b.rc"))"
 # cancela a reserva criada pelo aluno b1 em F4, se houver, para nao ocupar o horario em F5
 "${PSQL[@]}" -c "update public.booking_meetings set status='cancelled' where interruption_count=0 and booking_id in (select id from public.bookings where student_id='$B1'::uuid and created_at > now() - interval '2 minutes'); update public.bookings set status='cancelled' where student_id='$B1'::uuid and created_at > now() - interval '2 minutes'" >/dev/null
-"${PSQL[@]}" -c "update public.booking_meetings set starts_at = now() - interval '9 hours', status='scheduled', interruption_state='awaiting_resume', resume_scheduled_at=null where id='$M1_2'" >/dev/null
+"${PSQL[@]}" -c "update public.booking_meetings set starts_at = public.zz_window_slot(id,false), status='scheduled', interruption_state='awaiting_resume', resume_scheduled_at=null where id='$M1_2'" >/dev/null
 
 # ---- F5: create_booking (segura o instrutor) x schedule_meeting_resume no mesmo horario ----
 { as_stu "$B1"; echo "begin; select public.create_booking('$JERI'::uuid, 'first_time', 'Português', jsonb_build_array(jsonb_build_object('starts_at', '$T2'::timestamptz, 'hours', 1))); select pg_sleep(1.5); commit;"; } > "$scratch/f5a.sql"

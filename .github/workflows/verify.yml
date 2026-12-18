@@ -133,6 +133,8 @@ jobs:
         run: node --experimental-strip-types scripts/test-admin-agenda-range.mjs
       - name: Test per-level quote selection and exact money inputs
         run: node --experimental-strip-types scripts/test-level-prices.mjs
+      - name: Test chat and inbox reconnection
+        run: node --experimental-strip-types scripts/test-visible-refresh.mjs
       - name: Test floating chat conversations and message order
         run: node --experimental-strip-types scripts/test-chat-dock.mjs
       - name: Test personal home booking selection and progress
