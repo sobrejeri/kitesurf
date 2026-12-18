@@ -6,7 +6,7 @@ set -euo pipefail
 psql -X -h "$PG_TEST_SOCKET" -p "$PG_TEST_PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
 do $$
 declare
- v_beach uuid; v_old timestamptz; v_new timestamptz;
+ v_beach uuid; v_old timestamptz; v_new timestamptz; v_near timestamptz;
  v_booking uuid; v_meeting uuid; v_change uuid;
  v_choice timestamptz; v_visible integer; v_frozen public.bookings;
 
@@ -34,7 +34,14 @@ begin
  select id into strict v_meeting from public.booking_meetings where booking_id=v_booking;
  -- Move only the disposable fixture's meeting inside the 72-hour window.
  -- Restore the original future date before the authorized postponement flow.
- update public.booking_meetings set starts_at=now()+interval '48 hours' where id=v_meeting;
+ select st into v_near
+ from generate_series(now()+interval '25 hours',now()+interval '69 hours',interval '30 minutes') as slots(st)
+ where public.instructor_can_attend(
+   '00000000-0000-0000-0000-0000000000a1',
+   jsonb_build_array(jsonb_build_object('starts_at',st,'hours',2))
+ ) order by abs(extract(epoch from (st-now()-interval '48 hours'))) limit 1;
+ if v_near is null then raise exception 'No available fixture inside 72-hour window'; end if;
+ update public.booking_meetings set starts_at=v_near where id=v_meeting;
  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b2',true);
  execute 'set local role authenticated';
  begin

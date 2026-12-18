@@ -25,6 +25,10 @@ function refreshMeetingViews(bookingId?:string) {
   revalidatePath('/instrutor/hoje');
   revalidatePath('/aluno/aulas');
   revalidatePath('/aluno/evolucao');
+  revalidatePath('/admin/reservas');
+  revalidatePath('/aluno/inicio');
+  revalidatePath('/instrutor/solicitacao');
+  if (!bookingId) revalidatePath('/aluno/reserva/[id]', 'page');
   if (bookingId) revalidatePath('/aluno/reserva/'+bookingId);
 }
 
@@ -184,7 +188,6 @@ export async function respondBookingReassignment(
       return {error:friendlyError(error)};
     }
     refreshMeetingViews();
-    revalidatePath('/instrutor/solicitacao');
     return {ok:parsed.data.decision==='accept'
       ? 'Reserva assumida! Consulte os encontros na agenda.'
       : 'Oferta recusada. A fila continuará com o próximo instrutor.'};
