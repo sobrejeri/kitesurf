@@ -4,6 +4,7 @@ const browser=await webkit.launch();
 try{
   for (const width of [320,390,430,1366]){
     const page=await browser.newPage({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500,locale:'pt-BR',timezoneId:'America/Fortaleza'});
+    await page.route('**/*',route=>new URL(route.request().url()).origin==='http://127.0.0.1:3091'?route.continue():route.abort());
     page.on('pageerror',e=>console.error(e.message));
     page.setDefaultTimeout(10000);
     const button=name=>page.getByRole('button',{name,exact:true});
