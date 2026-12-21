@@ -1,5 +1,7 @@
 name: Vento WebKit isolated lesson review
 on:
+  pull_request:
+    branches: ['dot/vento-revisao-reserva-mobile-20261218']
   push:
     branches: ['qa/vento-webkit-review-431-1221']
 permissions:
