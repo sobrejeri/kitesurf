@@ -32,7 +32,9 @@ assert.equal(verifiedReceipt(card,order,id,'456').method,'credit_card');
 for (const installments of [1,2,6,12]) {
   assert.equal(verifiedReceipt({...card,installments},order,id,'456').installments,installments);
 }
-for(const wrong of [{...pix,installments:2},{...card,installments:0},{...card,installments:2.5},{...card,installments:'2'},{...pix,live_mode:true},{...pix,collector_id:789},{...pix,status:'pending'},
+assert.equal(verifiedReceipt({...card,transaction_amount:0.29},order,id,'456').amount,29);
+for(const wrong of [{...card,payment_method_id:undefined},{...card,payment_method_id:' '},
+  {...pix,transaction_amount:123.451},{...pix,installments:2},{...card,installments:0},{...card,installments:2.5},{...card,installments:'2'},{...pix,live_mode:true},{...pix,collector_id:789},{...pix,status:'pending'},
   {...card,installments:13},{...card,transaction_amount_refunded:1},{...card,payment_type_id:'debit_card'}]) {
   assert.equal(verifiedReceipt(wrong,order,id,'456'),null);
 }

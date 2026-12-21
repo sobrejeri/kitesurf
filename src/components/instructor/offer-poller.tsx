@@ -20,15 +20,19 @@ export function InstructorOfferPoller({ agenda = false }: { agenda?: boolean } =
     let active = true;
     let cooldown: number | undefined;
     const poll = () => {
-      if (!active || busy.current || document.visibilityState !== 'visible') return;
+      if (!active || busy.current || window.navigator.onLine === false || document.visibilityState !== 'visible') return;
       busy.current = true;
       try { router.refresh(); setLastCheck(new Date()); } finally { cooldown = window.setTimeout(() => { busy.current = false; cooldown = undefined; }, 1500); }
     };
     document.addEventListener('visibilitychange', poll);
+    window.addEventListener('online', poll);
+    window.addEventListener('pageshow', poll);
     const interval = window.setInterval(poll, agenda ? 30_000 : OFFER_POLL_MS);
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', poll);
+      window.removeEventListener('online', poll);
+      window.removeEventListener('pageshow', poll);
       window.clearInterval(interval);
       if (cooldown !== undefined) window.clearTimeout(cooldown);
       busy.current = false;
@@ -40,7 +44,7 @@ export function InstructorOfferPoller({ agenda = false }: { agenda?: boolean } =
   return (
     <p role="status" aria-live="polite" className="text-[12px] text-muted">
       Esta tela verifica novas solicitações sozinha a cada 10 segundos. Cada oferta vale por 2 minutos: deixe-a aberta enquanto estiver disponível
-      {lastCheck ? ` · última verificação ${new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Fortaleza', timeStyle: 'medium' }).format(lastCheck)}` : ''}.
+      {lastCheck ? ` · última tentativa ${new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Fortaleza', timeStyle: 'medium' }).format(lastCheck)}` : ''}.
     </p>
   );
 }
