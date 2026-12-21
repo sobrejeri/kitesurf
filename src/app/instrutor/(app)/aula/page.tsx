@@ -174,9 +174,10 @@ export default async function RunLessonPage({
             const actionLabel = expanded ? 'Fechar detalhes'
               : meeting.status === 'done' ? 'Ver detalhes'
                 : meeting.status === 'in_progress' ? 'Continuar aula'
+                  : flowOn && meeting.interruption_state === 'awaiting_resume' ? 'Agendar continuidade'
                   : mayStartLesson({ booking, meeting }, now)
                     ? 'Abrir e iniciar'
-                    : Date.parse(meeting.starts_at) - Date.now() <= 24*3600000
+                    : Date.parse(meeting.starts_at) - now <= 24*3600000
                       ? 'Preparar aula' : 'Ver agendamento';
             const target = expanded
               ? '/instrutor/aula?aba=' + activeTab + '#aula-' + meeting.id
@@ -263,8 +264,9 @@ export default async function RunLessonPage({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[19px] font-bold text-ink">
                   {meeting.status === 'in_progress' ? 'Continuar aula'
+                    : flowOn && meeting.interruption_state === 'awaiting_resume' ? 'Agendar continuidade'
                     : canStart ? 'Iniciar aula'
-                      : Date.parse(meeting.starts_at)-Date.now() <= 24*3600000
+                      : Date.parse(meeting.starts_at) - now <= 24*3600000
                         ? 'Preparar aula' : 'Detalhes da aula'}
                 </h2>
                 <Badge tone={meeting.status === 'in_progress' ? 'warning' : 'brand'}>
@@ -367,7 +369,9 @@ export default async function RunLessonPage({
                 </Note>
               ) : meeting.status === 'scheduled' && !canStart ? (
                 <Note tone="warning">
-                  Você pode consultar os detalhes e preparar a aula com antecedência.
+                  {booking.booking_meetings.some(m => m.position < meeting.position && m.status !== 'done')
+                    ? 'Conclua o encontro anterior antes de iniciar esta aula. '
+                    : 'Você pode consultar os detalhes e preparar a aula com antecedência. '}
                   O início fica disponível 24 horas antes do horário da aula e exige o código de presença e a conclusão
                   dos encontros anteriores. Data prevista: {formatDateLong(meeting.starts_at)}.
                 </Note>

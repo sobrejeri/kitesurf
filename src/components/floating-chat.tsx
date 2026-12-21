@@ -326,7 +326,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
         body:JSON.stringify({type:'send',bookingId:id,body})});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
       setDrafts(previous=>({...previous,[id]:previous[id]===original?'':(previous[id] ?? '')}));
-      follow.current=true;
+      if(selectedRef.current===id)follow.current=true;
       // Delivery was confirmed above. A refresh failure must not report a
       // failed send or encourage the user to send the same message twice.
       try {
@@ -335,7 +335,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
         await refreshInbox();
       } catch { /* The active conversation retries automatically. */ }
     } catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível enviar. Sua mensagem foi preservada.');}
-    finally{setSending(false);input.current?.focus();}
+    finally{setSending(false);if(selectedRef.current===id && window.innerWidth>=768)input.current?.focus();}
   }
   async function older() {
     if (!first || !selectedId || loadingOlder) return;
@@ -347,7 +347,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       if(box.current)restoreScroll.current={height:box.current.scrollHeight,top:box.current.scrollTop};
       historyLoaded.current=true;follow.current=false;
       setMessages(previous=>mergeChatMessages(data.messages,previous));setHasOlder(data.hasOlder);
-    }catch{setError('Não foi possível carregar as mensagens anteriores.');}
+    }catch{if(selectedRef.current===id)setError('Não foi possível carregar as mensagens anteriores.');}
     finally{setLoadingOlder(false);}
   }
   function requestClose(dismissId:string|null=null){
@@ -466,7 +466,8 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
     const form=new FormData();form.set('bookingId',id);form.set('file',file);
     try{const response=await fetch(endpoint,{method:'POST',headers:{'x-vento-chat':'1'},body:form});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
-      follow.current=true;try{await refreshInbox();}catch{setInboxError('Mensagem enviada. A lista será atualizada automaticamente.');}
+      if(selectedRef.current===id)follow.current=true;
+      try{await refreshInbox();}catch{setInboxError('Mensagem enviada. A lista será atualizada automaticamente.');}
     }catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível enviar o arquivo.');}
     finally{setUploading(false);}
   }
@@ -477,7 +478,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
     navigator.geolocation.getCurrentPosition(position=>{
       if(selectedRef.current===id)setLocationDraft({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy});
       setLocating(false);
-    },()=>{setLocating(false);setError('Não foi possível obter a localização. Verifique a permissão do aparelho.');},
+    },()=>{setLocating(false);if(selectedRef.current===id)setError('Não foi possível obter a localização. Verifique a permissão do aparelho.');},
     {enableHighAccuracy:true,timeout:10000,maximumAge:0});
   }
   async function shareLocation(){
@@ -486,7 +487,8 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
     try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','x-vento-chat':'1'},
       body:JSON.stringify({type:'location',bookingId:id,latitude:locationDraft.latitude,longitude:locationDraft.longitude})});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
-      setLocationDraft(null);follow.current=true;try{await refreshInbox();}catch{setInboxError('Mensagem enviada. A lista será atualizada automaticamente.');}
+      if(selectedRef.current===id){setLocationDraft(null);follow.current=true;}
+      try{await refreshInbox();}catch{setInboxError('Mensagem enviada. A lista será atualizada automaticamente.');}
     }catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível compartilhar a localização.');}
     finally{setSending(false);}
   }

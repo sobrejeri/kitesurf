@@ -53,6 +53,12 @@ assert.equal(mayStartLesson(groups.proximas[1], Date.parse('2026-11-04T13:59:59.
   'Meeting stays locked one millisecond before the 24-hour window');
 assert.equal(mayStartLesson(groups.proximas[1], Date.parse('2026-11-04T14:00:00.000Z')),true,
   'Meeting 2 unlocks at exactly 24 hours when its previous meeting is done');
+const second = groups.proximas[1];
+const resume = interruption_state => ({...second, meeting: {...second.meeting, interruption_state}});
+const boundary = Date.parse('2026-11-04T14:00:00Z');
+assert.equal(mayStartLesson(resume('awaiting_resume'), boundary), false);
+assert.equal(mayStartLesson(resume('resume_scheduled'), boundary-1), false);
+assert.equal(mayStartLesson(resume('resume_scheduled'), boundary), true);
 const blocked = groupInstructorLessons([
   booking('G', 'confirmed', [['scheduled','03'],['scheduled','05']]),
 ]);

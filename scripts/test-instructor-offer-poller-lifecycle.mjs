@@ -30,6 +30,9 @@ const document = {
   },
 };
 const window = {
+  navigator: { onLine: true },
+  addEventListener: (name, fn) => { assert.ok(!listeners.has(name)); listeners.set(name, fn); },
+  removeEventListener: (name, fn) => { assert.equal(listeners.get(name), fn); listeners.delete(name); },
   setInterval(callback, ms) { const id = ++serial; intervals.set(id, { callback, ms }); return id; },
   clearInterval(id) { intervals.delete(id); },
   setTimeout(callback, ms) { const id = ++serial; timeouts.set(id, { callback, ms }); return id; },
@@ -74,6 +77,13 @@ tick();
 listeners.get('visibilitychange')();
 assert.equal(refreshes, 1, 'cooldown suppresses duplicate visibility/timer calls');
 releaseCooldown();
+window.navigator.onLine = false;
+tick();
+listeners.get('pageshow')();
+assert.equal(refreshes, 1, 'offline polls must not report a new check');
+window.navigator.onLine = true;
+listeners.get('online')();
+listeners.get('pageshow')();
 tick();
 assert.equal(refreshes, 2, 'subsequent polling resumes after cooldown');
 assert.equal(updates, 2);

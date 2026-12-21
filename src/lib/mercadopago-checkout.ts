@@ -6,7 +6,7 @@ export const MP_ID = /^[1-9][0-9]{0,18}$/;
 export const MP_PREF = /^[A-Za-z0-9_-]{8,100}$/;
 const record = (v:unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Record<string,unknown>;
 const cents = (v:unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0
-  ? Math.round(v*100) : null;
+  && Math.round(v * 100) / 100 === v ? Math.round(v * 100) : null;
 
 export function sandboxLink(value: unknown) {
   const {id, sandbox_init_point: url} = record(value);
@@ -53,7 +53,7 @@ export function verifiedReceipt(value: unknown, orderValue: unknown, paymentId:s
   const installments = p.installments ?? (p.payment_method_id === 'pix' ? 1 : null);
   if (typeof installments !== 'number' || !Number.isInteger(installments) || installments < 1 || installments > SANDBOX_MAX_INSTALLMENTS) return null;
   const method=p.payment_method_id==='pix' && p.payment_type_id==='bank_transfer' && installments===1 ? 'pix'
-    : p.payment_type_id==='credit_card' && p.payment_method_id!=='pix' ? 'credit_card' : null;
+    : p.payment_type_id==='credit_card' && typeof p.payment_method_id==='string' && p.payment_method_id.trim()!=='' && p.payment_method_id!=='pix' ? 'credit_card' : null;
   const amount=cents(p.transaction_amount);
   const paidAt=typeof p.date_approved==='string' ? Date.parse(p.date_approved) : NaN;
   if (p.live_mode !== false || p.status !== 'approved' || String(p.id) !== paymentId || !MP_ID.test(paymentId)
