@@ -105,6 +105,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
   const [uploading,setUploading] = useState(false);
   const photoInput=useRef<HTMLInputElement>(null);
   const fileInput=useRef<HTMLInputElement>(null);
+  const [deliveries] = useState(() => new EventTarget());
   const lastRead=useRef('');
   const visibilityBusy=useRef(false);
   const box = useRef<HTMLDivElement>(null);
@@ -167,8 +168,8 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
     return visibleRefresh(async signal => {
       try { await refreshInbox(signal); }
       catch { if (!signal.aborted) setInboxError('Não foi possível atualizar as conversas. Vamos tentar novamente.'); }
-    }, 3000);
-  },[refreshInbox]);
+    }, 3000, true, deliveries);
+  },[refreshInbox,deliveries]);
 
   const show = useCallback((id:string) => {
     // Selection changes only the conversation and its highlight, NEVER
@@ -227,13 +228,13 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
         setFeaturesReady(data.featuresReady);setPeerLastSeen(data.peerLastSeen);setPeerRead(data.peerRead);
         if (!historyLoaded.current) setHasOlder(data.hasOlder);
       } catch (cause) {if (!signal.aborted) setConnectionError(cause instanceof Error?cause.message:'Não foi possível abrir a conversa.');}
-    }, 3000);
+    }, 3000, true, deliveries);
     // On iPhone, focusing on open summons the keyboard and scrolls the
     // fixed window under the status bar before it can measure VisualViewport.
     // The user decides when to focus the composer.
     if (window.innerWidth >= 768) input.current?.focus();
     return stop;
-  },[endpoint,open,selectedId,viewerId]);
+  },[endpoint,open,selectedId,viewerId,deliveries]);
 
   // iOS WebKit keeps fixed portals relative to the layout viewport while
   // the keyboard shrinks/pans its *visual* viewport. Follow both resize and
@@ -327,13 +328,8 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       const data=await response.json();if(!response.ok)throw new Error(data.error);
       setDrafts(previous=>({...previous,[id]:previous[id]===original?'':(previous[id] ?? '')}));
       if(selectedRef.current===id)follow.current=true;
-      // Delivery was confirmed above. A refresh failure must not report a
-      // failed send or encourage the user to send the same message twice.
-      try {
-        const updated=await fetch(`${endpoint}?bookingId=${id}`,{cache:'no-store'});
-        if(updated.ok){const next=await updated.json();if(selectedRef.current===id && next.viewerId===viewerId)setMessages(previous=>mergeChatMessages(previous,next.messages));}
-        await refreshInbox();
-      } catch { /* The active conversation retries automatically. */ }
+      // The send is complete. Reuse cancellable reads without blocking the composer.
+      deliveries.dispatchEvent(new Event('change'));
     } catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível enviar. Sua mensagem foi preservada.');}
     finally{setSending(false);if(selectedRef.current===id && window.innerWidth>=768)input.current?.focus();}
   }
@@ -467,7 +463,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
     try{const response=await fetch(endpoint,{method:'POST',headers:{'x-vento-chat':'1'},body:form});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
       if(selectedRef.current===id)follow.current=true;
-      try{await refreshInbox();}catch{setInboxError('Mensagem enviada. A lista será atualizada automaticamente.');}
+      deliveries.dispatchEvent(new Event('change'));
     }catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível enviar o arquivo.');}
     finally{setUploading(false);}
   }
@@ -488,7 +484,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       body:JSON.stringify({type:'location',bookingId:id,latitude:locationDraft.latitude,longitude:locationDraft.longitude})});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
       if(selectedRef.current===id){setLocationDraft(null);follow.current=true;}
-      try{await refreshInbox();}catch{setInboxError('Mensagem enviada. A lista será atualizada automaticamente.');}
+      deliveries.dispatchEvent(new Event('change'));
     }catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível compartilhar a localização.');}
     finally{setSending(false);}
   }
