@@ -1,0 +1,47 @@
+name: Vento WebKit isolated lesson review
+on:
+  push:
+    branches: ['qa/vento-webkit-review-431-1221']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pnpm install --frozen-lockfile
+      - run: node --experimental-strip-types scripts/test-lesson-builder-review.mjs
+      - name: Run WebKit with isolated booking action
+        run: |
+          set -eu
+          mkdir -p isolated/src/app/actions
+          cp package.json tsconfig.json postcss.config.* isolated/
+          cp -r src/lib src/components src/data isolated/src/
+          cp src/app/globals.css isolated/src/app/
+          cp scripts/webkit-review.mjs isolated/
+          cd isolated
+          mkdir browser
+          npm install --prefix browser --ignore-scripts --no-fund --no-audit playwright@1.56.1
+          browser/node_modules/.bin/playwright install --with-deps webkit
+          cat > src/app/page.tsx <<'END'
+          import { LessonBuilder } from '@/components/student/lesson-builder';
+          export default function Page(){return <main style={{padding:16}}><LessonBuilder quotes={[{hours:4,hourly_rate_cents:10000,total_cents:40000,transport_hourly_cents:2000,transport_cents:8000,total_with_transport_cents:48000}]} beaches={[{id:'test',name:'Preá',region:'CE',active:true}]} defaults={{beachId:'test',level:'first_time',language:'Português',hours:4,date:'2099-02-02',preferredInstructorId:null}} studentLevel="first_time" occupiedSlots={[]}/></main>}
+          END
+          echo "import './globals.css'; export default function Root({children}){return <html lang='pt-BR'><body>{children}</body></html>}" >src/app/layout.tsx
+          echo "export async function createBooking(_,form){window.attempts=(window.attempts||0)+1;window.payload=Object.fromEntries(form);return {error:'Simulado'}}" >src/app/actions/booking.ts
+          ../node_modules/.bin/next dev --webpack -H 127.0.0.1 -p 3091 > /tmp/next-test.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true; tail -40 /tmp/next-test.log' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3091/ -o /dev/null
+          node webkit-review.mjs
