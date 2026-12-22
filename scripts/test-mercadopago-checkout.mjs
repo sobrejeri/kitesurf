@@ -77,3 +77,79 @@ assert.match(adminSettings,/Conectar Mercado Pago \(teste\)', href: MP_OAUTH_PAT
 assert.match(adminServer,/mode!=='off' && mode!=='sandbox'/);
 assert.match(adminServer,/dbUrl\.protocol!=='https:'/);
 console.log('Admin: atalho de autorização restrito à homologação configurada.');
+
+// Run the actual webhook handler. Provider reads and settlement are isolated.
+const {default:compiler}=await import('typescript');
+const {runInNewContext}=await import('node:vm');
+const handler={};
+const route=compiler.transpileModule(await source('src/app/api/mercadopago/webhook/route.ts'),{
+  compilerOptions:{module:compiler.ModuleKind.CommonJS,target:compiler.ScriptTarget.ES2022},
+}).outputText;
+const checkout=await import('../src/lib/mercadopago-checkout.ts');
+const settings={secret:key,collector:'456'};
+let enabled=true, payment=pix, merchant=order, settlement={data:'paid'}, providerDown=false;
+const reads=[], writes=[];
+const gateway={
+  mercadoPagoSettings:async()=>enabled?settings:null,
+  mercadoPagoCall:async(_,path)=>{
+    reads.push(path);
+    if(providerDown)throw Error('offline');
+    if(path==='/v1/payments/'+id)return payment;
+    if(path==='/merchant_orders/122')return merchant;
+    throw Error('Unexpected provider request');
+  },
+  paymentDb:()=>({rpc:async(name,params)=>{
+    writes.push([name,{...params}]);
+    return settlement;
+  }}),
+};
+runInNewContext(route,{exports:handler,Response,require(name){
+  if(name==='@/lib/mercadopago-server')return gateway;
+  if(name==='@/lib/mercadopago-checkout')return checkout;
+  throw Error('Unexpected import '+name);
+}});
+async function deliver(signature=sig) {
+  reads.length=writes.length=0;
+  const response=await handler.POST(new Request(webhook,{method:'POST',
+    headers:{'x-signature':signature,'x-request-id':req}}));
+  return response.status;
+}
+enabled=false;
+assert.equal(await deliver(),404);
+assert.equal(reads.length+writes.length,0);
+enabled=true;
+assert.equal(await deliver('invalid'),401);
+assert.equal(reads.length+writes.length,0);
+for(const patch of [{live_mode:true},{collector_id:789},{status:'pending'},{status:'rejected'}]){
+  payment={...pix,...patch};
+  assert.equal(await deliver(),204);
+  assert.deepEqual(reads,['/v1/payments/'+id]);
+  assert.equal(writes.length,0);
+}
+payment=pix;
+merchant={...order,payments:[]};
+assert.equal(await deliver(),422);
+assert.equal(writes.length,0);
+merchant=order;
+providerDown=true;
+assert.equal(await deliver(),503);
+assert.equal(writes.length,0);
+providerDown=false;
+for(const fixture of [pix,card,{...card,installments:6},{...card,installments:12}]){
+  payment=fixture;
+  for(let attempt=0;attempt<2;attempt++){
+    assert.equal(await deliver(),204);
+    assert.deepEqual(reads,['/v1/payments/'+id,'/merchant_orders/122']);
+    assert.deepEqual(writes,[['vento_settle_mercadopago_checkout',{
+      p_reference:ref,p_mode:'sandbox',p_order:pref,p_charge:id,p_amount:12345,
+      p_method:fixture===pix?'pix':'credit_card',p_installments:fixture.installments??1,p_paid_at:end,
+    }]]);
+  }
+}
+for(const [data,status] of [['unknown',204],['review',204],['conflict',409]]){
+  settlement={data};
+  assert.equal(await deliver(),status);
+}
+settlement={error:{code:'offline'}};
+assert.equal(await deliver(),503);
+console.log('PASS: sandbox webhook routing, Pix, credit, repeat delivery, rejection and retries without external calls.');
