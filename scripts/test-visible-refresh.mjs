@@ -68,3 +68,55 @@ drain();notify();emit('focus');
 assert.equal(reads.length,4);
 assert.equal(timers.size,0);
 console.log('PASS: coalesced delivery refresh, timeouts, stale response, offline cleanup');
+
+// Exercise the real notification component with controlled router and React hooks.
+{
+  const {default:compiler}=await import('typescript');
+  const {runInNewContext}=await import('node:vm');
+  const {readFileSync}=await import('node:fs');
+  const component=readFileSync(new URL('../src/components/inbox-refresh.tsx',import.meta.url),'utf8');
+  const code=compiler.transpileModule(component,{compilerOptions:{
+    module:compiler.ModuleKind.CommonJS, target:compiler.ScriptTarget.ES2022, jsx:compiler.JsxEmit.ReactJSX
+  }}).outputText;
+  const exports={};
+  let refreshes=0,changesSeen=0,subscribe,mount;
+  const hooks={
+    useSyncExternalStore(fn,read,server){
+      subscribe=fn;
+      assert.equal(server(),false);
+      return read();
+    },
+    useEffect(fn){mount=fn;},
+  };
+  const deps={
+    react:hooks,'react/jsx-runtime':{jsx:(tag,props)=>({tag,props})},
+    'next/navigation':{useRouter:()=>({refresh:()=>{refreshes++;}})},
+    '@/lib/visible-refresh':{visibleRefresh},
+  };
+  runInNewContext(code,{exports,window,navigator,require:id=>{assert.ok(id in deps);return deps[id];}});
+  const render=exports.InboxRefresh;
+  assert.equal(render(),null);
+  const unsubscribe=subscribe(()=>{changesSeen++;});
+  const unmount=mount();
+  assert.equal(timers.size,1);
+  navigator.onLine=false;emit('offline');
+  assert.equal(render().props.role,'status');
+  assert.match(render().props.children,/Sem conexão/);
+  assert.equal(timers.size,0);
+  document.visibilityState='hidden';
+  navigator.onLine=true;emit('online');emit('pageshow');
+  assert.equal(refreshes,0);
+  assert.equal(render(),null);
+  document.visibilityState='visible';
+  document.dispatchEvent(new Event('visibilitychange'));
+  emit('focus');
+  await Promise.resolve();
+  assert.equal(refreshes,1);
+  assert.equal(changesSeen,2);
+  unsubscribe();unmount();
+  navigator.onLine=false;emit('offline');navigator.onLine=true;emit('online');
+  assert.equal(refreshes,1);
+  assert.equal(changesSeen,2);
+  assert.equal(timers.size,0);
+  console.log('PASS: inbox offline status, hidden tab, reconnect and listener cleanup');
+}
