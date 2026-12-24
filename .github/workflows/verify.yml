@@ -21,9 +21,18 @@ jobs:
           node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: node --experimental-strip-types scripts/test-mercadopago-checkout.mjs
       - run: pnpm typecheck
       - run: pnpm lint
       - run: node scripts/test-pwa-offline.mjs
+      - name: Test safe Portuguese weak-password guidance
+        run: node --experimental-strip-types scripts/test-auth-weak-password.mjs
+      - name: Test push subscription consent, ownership inputs, revocation and logout
+        run: node scripts/test-push-subscriptions.mjs
+      - name: Test passive push receiver privacy and navigation
+        run: node scripts/test-pwa-push.mjs
+      - name: Test read-only Storage probe safeguards
+        run: node --test scripts/e2e/storage-readonly.test.mjs
       - name: Verify student level is asked only at signup
         run: node scripts/test-auth-kite-level.mjs
       - name: Verify e-mail confirmation and password links return to the public site
@@ -32,6 +41,10 @@ jobs:
         run: node --experimental-strip-types scripts/test-student-conflict-message.mjs
       - name: Verify CPF/CNPJ registration for instructors and affiliates
         run: node --experimental-strip-types scripts/test-tax-id.mjs
+      - name: Test instructor support vehicle metadata without changing pricing or eligibility
+        run: node scripts/test-instructor-support-vehicle.mjs
+      - name: Test read-only Admin vehicle metadata with role and second factor
+        run: node scripts/test-admin-support-vehicle.mjs
       - name: Verify administrators need the authenticator-app code
         run: node --experimental-strip-types scripts/test-admin-second-factor.mjs
       - name: Test Admin booking progress calculations
@@ -72,6 +85,10 @@ jobs:
         run: node scripts/test-student-subpage-header-clearance.mjs
       - name: Test 4h / 2-meeting booking Server Action and legacy queue fallback
         run: node scripts/test-booking-four-hours-action.mjs
+      - name: Test interruption flow rules and screen regression (flag off by default)
+        run: node --experimental-strip-types scripts/test-meeting-interruption-lib.mjs
+      - name: Test interruption Server Actions (permissions, flag, validation, fail-closed)
+        run: node scripts/test-meeting-interruption-actions.mjs
       - name: Test instructor ordered presence and atomic skills Server Actions
         run: node scripts/test-instructor-meeting-actions.mjs
       - name: Test student multi-booking and history separation
@@ -82,10 +99,42 @@ jobs:
         run: node scripts/test-student-desktop.mjs
       - name: Test student schedule conflicts and evolution destinations
         run: node --experimental-strip-types scripts/test-student-schedule.mjs
+      - name: Test TOTP generator used by the authenticated E2E runner (RFC 6238 vectors)
+        run: node scripts/test-e2e-totp.mjs
+      - name: Test E2E priority scenario helpers (Fortaleza dates, expected balance)
+        run: node scripts/test-e2e-scenario-lib.mjs
+      - name: E2E unique target checks
+        run: node scripts/test-e2e-unique-target.mjs
+      - name: E2E booking target isolation
+        run: node scripts/test-e2e-booking-targets.mjs
+      - name: E2E single acceptance and bound confirmation
+        run: node scripts/test-e2e-accept-once.mjs
+      - name: E2E bound second meeting resume and ambiguous write safety
+        run: node scripts/test-e2e-second-meeting.mjs
+      - name: E2E durable checkpoint lock, CAS and cross-process exclusion
+        run: node scripts/test-e2e-checkpoint-store.mjs
+      - name: E2E CLI reports with blocked and unread resume checkpoints
+        run: node scripts/test-e2e-run-report.mjs
+      - name: Test E2E origin guards, redaction and capture masking
+        run: node scripts/test-e2e-security.mjs
+      - name: Test instructor request inbox refreshes by itself (single-instructor visibility)
+        run: node --experimental-strip-types scripts/test-instructor-offer-visibility.mjs
+      - name: Test instructor offer poller effect lifecycle
+        run: node scripts/test-instructor-offer-poller-lifecycle.mjs
+      - name: Test student view of interrupted lessons (flag off by default, no balance/make-up)
+        run: node --experimental-strip-types scripts/test-student-interruption-view.mjs
+      - name: Test interruption reads against legacy and extended schemas
+        run: node scripts/test-meeting-interruption-reads.mjs
+      - name: Test instructor agenda rules (shifts, breaks, time off, calendar views, Fortaleza day mapping)
+        run: |
+          node --experimental-strip-types scripts/test-instructor-agenda.mjs
+          node scripts/test-instructor-agenda-page.mjs
       - name: Test real admin agenda date ranges
         run: node --experimental-strip-types scripts/test-admin-agenda-range.mjs
       - name: Test per-level quote selection and exact money inputs
         run: node --experimental-strip-types scripts/test-level-prices.mjs
+      - name: Test chat and inbox reconnection
+        run: node --experimental-strip-types scripts/test-visible-refresh.mjs
       - name: Test floating chat conversations and message order
         run: node --experimental-strip-types scripts/test-chat-dock.mjs
       - name: Test personal home booking selection and progress
@@ -143,7 +192,33 @@ jobs:
         run: node scripts/test-sandbox-webhook-inbox.mjs
       - name: Verify sandbox financial CSV formula injection safety
         run: node scripts/test-sandbox-finance-csv.mjs
+      - name: Presence fixture clock remains valid across Fortaleza midnight
+        run: node scripts/test-presence-fixture-midnight.mjs
+      - name: Test external push dispatcher without network delivery
+        run: |
+          npm ci --prefix scripts/push-dispatcher --ignore-scripts --no-audit --no-fund
+          node scripts/test-push-dispatcher.mjs
       - run: pnpm build
+      - run: node scripts/test-business-core-data.mjs
+      - run: node --experimental-strip-types scripts/test-admin-indicators.mjs
+      - run: node --experimental-strip-types scripts/test-business-shell.mjs
+      - run: node --experimental-strip-types scripts/test-business-services.mjs
+      - run: node --experimental-strip-types scripts/test-business-bookings.mjs
+      - run: node --experimental-strip-types scripts/test-business-cash.mjs
+      - run: node --experimental-strip-types scripts/test-business-finance.mjs
+      - run: node --experimental-strip-types scripts/test-business-stock.mjs
+      - run: node --experimental-strip-types scripts/test-business-shop.mjs
+      - run: node --experimental-strip-types scripts/test-public-store.mjs
+      - run: node --experimental-strip-types scripts/test-business-affiliates.mjs
+      - run: node --experimental-strip-types scripts/test-business-company.mjs
+      - run: node --experimental-strip-types scripts/test-business-instructors.mjs
+      - run: node scripts/test-instructor-company-payments.mjs
+      - run: node scripts/test-business-receipt-upload.mjs
+      - run: node scripts/test-payment-receipt-form.mjs
+      - run: node scripts/test-company-payment-readonly.mjs
+      - run: node --experimental-strip-types scripts/test-public-store-submit.mjs
+      - run: node --experimental-strip-types scripts/test-public-store-action-result.mjs
+      - run: node --experimental-strip-types scripts/test-business-public-store-gate.mjs
       - name: Run isolated database migrations and SQL assertions
         # Avoid Ubuntu apt mirrors: their DNS can fail on hosted runners.
         # The official PostgreSQL image has all required server/client tools.

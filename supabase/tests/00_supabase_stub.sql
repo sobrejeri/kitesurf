@@ -15,7 +15,14 @@ exception when duplicate_object then null; end $$;
 create table auth.users (
   id uuid primary key,
   email text,
+  email_confirmed_at timestamptz,
   raw_user_meta_data jsonb not null default '{}'
+);
+
+-- Minimal live-session structure used by owner-bound push subscriptions.
+create table auth.sessions (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade
 );
 
 create function auth.uid() returns uuid language sql stable as $$

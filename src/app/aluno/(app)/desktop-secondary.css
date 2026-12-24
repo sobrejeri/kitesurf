@@ -473,3 +473,122 @@
     transition:none;
   }
 }
+
+/* V1 desktop density: consistent sizing at 100% browser zoom.
+   Deliberately desktop-only; the approved phone layout is untouched.
+   Avoid transforms/zoom, preserve focus, images, QR and intrinsic content. */
+@media (min-width:1024px) {
+  .vento-student-redesign {
+    --pc-sidebar-width:220px;
+    --pc-topbar-height:56px;
+    --pc-content-max:1280px;
+    --pc-gutter:clamp(16px,2vw,28px);
+    --pc-panel-padding:18px;
+  }
+  .vento-student-redesign .vento-pc-sidebar{width:var(--pc-sidebar-width);padding:18px 12px 14px}
+  .vento-student-redesign .vento-pc-sidebar-logo{width:180px;margin:0 auto 22px}
+  .vento-student-redesign .vento-pc-sidebar .vento-pc-side-nav{gap:3px}
+  .vento-student-redesign .vento-pc-sidebar .vento-pc-side-link{min-height:40px;padding:8px 12px;gap:10px;font-size:14px;border-radius:16px}
+  .vento-student-redesign .vento-pc-sidebar .vento-pc-side-link svg{width:19px;height:19px}
+  .vento-student-redesign .vento-pc-sidebar .vento-pc-side-link.with-divider{margin-top:14px}
+  .vento-student-redesign .vento-pc-side-signout{padding-top:16px}
+  .vento-student-redesign .vento-pc-side-signout button,.vento-student-redesign .vento-pc-side-signout:not(form){min-height:40px;font-size:13px}
+  .vento-student-redesign .vento-pc-side-waves{min-height:32px;margin:12px -12px -14px}
+  .vento-student-redesign .vento-pc-account-bar{height:var(--pc-topbar-height);left:var(--pc-sidebar-width);padding-inline:var(--pc-gutter);gap:12px}
+  .vento-student-redesign .vento-pc-account-bar .vento-pc-notification{width:36px;height:36px}
+  .vento-student-redesign .vento-pc-account-bar .vento-pc-notification svg{width:18px;height:18px}
+  .vento-student-redesign .vento-student-main{width:calc(100% - var(--pc-sidebar-width));margin-left:var(--pc-sidebar-width);padding:calc(var(--pc-topbar-height) + 18px) var(--pc-gutter) 32px}
+  .vento-student-redesign .vento-student-main>.vento-pc-page,
+  .vento-student-redesign .vento-student-main>.vento-pc-secondary-page,
+  .vento-student-redesign .vento-student-main>.kite-modelo3{width:100%;max-width:var(--pc-content-max);margin-inline:auto}
+  .vento-student-redesign :is(.vento-pc-page-heading,.vento-pc-banner,.vento-pc-lessons .vento-pc-banner){min-height:150px;padding:20px 24px;border-radius:18px}
+  .vento-student-redesign :is(.vento-pc-page-heading,.vento-pc-banner) h1{font-size:clamp(26px,2.4vw,36px);max-width:610px;margin:8px 0 6px}
+  .vento-student-redesign :is(.vento-pc-page-heading,.vento-pc-banner) p{font-size:14px}
+  .vento-student-redesign .vento-pc-overline{font-size:10px;padding-left:42px;letter-spacing:.17em}
+  .vento-student-redesign .vento-pc-overline:before{width:32px;height:4px;top:6px}
+  .vento-student-redesign .vento-pc-primary{min-height:40px;padding:9px 18px;font-size:13px;gap:10px}
+  .vento-student-redesign .vento-pc-home-grid{gap:14px;margin-top:14px}
+  .vento-student-redesign .vento-pc-next-hero{min-height:300px;border-radius:18px}
+  .vento-student-redesign .vento-pc-next-content{padding:18px 20px;width:min(76%,430px)}
+  .vento-student-redesign .vento-pc-next-hero h2{font-size:clamp(26px,2.2vw,34px);margin:9px 0 12px}
+  .vento-student-redesign .vento-pc-next-fields{gap:6px;margin-bottom:8px}
+  .vento-student-redesign .vento-pc-next-fields>div{font-size:13px}
+  .vento-student-redesign .vento-pc-next-fields svg{width:18px;height:18px}
+  .vento-student-redesign .vento-pc-next-instructor{margin:8px 0 12px;padding-top:8px}
+  .vento-student-redesign .vento-pc-level-pill{font-size:11px;padding:5px 9px}
+  .vento-student-redesign .vento-pc-welcome-card{padding:16px;border-radius:18px}
+  .vento-student-redesign .vento-pc-welcome-card>h2{font-size:clamp(20px,1.8vw,26px)}
+  .vento-student-redesign .vento-pc-welcome-card>p{font-size:13px;margin:6px 0 12px}
+  .vento-student-redesign .vento-pc-progress-panel{padding:12px;border-radius:14px}
+  .vento-student-redesign .vento-pc-progress-panel h3{font-size:14px}
+  .vento-student-redesign .vento-pc-progress-row{gap:10px;margin-top:12px}
+  .vento-student-redesign .vento-pc-ring{width:96px;height:96px}
+  .vento-student-redesign .vento-pc-ring:before{inset:9px}
+  .vento-student-redesign .vento-pc-ring strong{font-size:25px}
+  .vento-student-redesign .vento-pc-level-list{gap:6px}
+  .vento-student-redesign .vento-pc-level-list>span{font-size:13px}
+  .vento-student-redesign .vento-pc-section-head{margin:20px 0 10px}
+  .vento-student-redesign .vento-pc-section-head h2{font-size:23px}
+  .vento-student-redesign .vento-pc-explore-grid{gap:12px}
+  .vento-student-redesign .vento-pc-explore-tile{min-height:156px;border-radius:14px}
+  .vento-student-redesign .vento-pc-explore-tile>span{min-height:60px;padding:10px;grid-template-columns:24px minmax(0,1fr) 20px}
+  .vento-student-redesign .vento-pc-explore-tile strong{font-size:14px}
+  .vento-student-redesign .vento-pc-explore-tile>span svg:first-child{width:22px;height:22px}
+  .vento-student-redesign .vento-pc-explore-tile>span svg:last-child{width:18px;height:18px}
+  .vento-student-redesign .vento-pc-lesson-highlights{margin:-10px 8px 16px;padding:9px 5px;border-radius:15px}
+  .vento-student-redesign .vento-pc-lesson-highlights>div{padding:6px 10px;gap:8px}
+  .vento-student-redesign .vento-pc-lessons-grid{gap:14px}
+  .vento-student-redesign .vento-pc-lessons-list{padding:14px 16px 8px;border-radius:16px}
+  .vento-student-redesign .vento-pc-list-header{padding-bottom:10px;gap:10px}
+  .vento-student-redesign .vento-pc-list-header h2{font-size:20px}
+  .vento-student-redesign .vento-pc-lesson-row{min-height:82px;padding:8px 0;gap:10px}
+  .vento-student-redesign .vento-pc-lesson-date{width:49px;height:56px;font-size:11px}
+  .vento-student-redesign .vento-pc-lesson-thumbnail{width:70px;height:56px}
+  .vento-student-redesign :is(.vento-pc-aside-progress,.vento-pc-tips){padding:16px;border-radius:16px}
+  .vento-student-redesign .kite-modelo3--evolution .kite-m3-progress-header{margin-top:14px;padding:18px 20px!important;border-radius:16px}
+  .vento-student-redesign .kite-modelo3--evolution .kite-m3-progress-header h2{font-size:21px!important}
+  .vento-student-redesign .kite-modelo3--evolution .kite-m3-progress-header .tabular.text-\[30px\]{font-size:36px!important}
+  .vento-student-redesign .kite-modelo3--evolution .kite-m3-progress-header .relative.h-\[84px\]{width:108px;height:108px}
+  .vento-student-redesign .kite-modelo3--evolution .vento-pc-evolution-metrics{gap:12px;margin-top:14px}
+  .vento-student-redesign .kite-modelo3--evolution .vento-pc-evolution-metrics>a{min-height:108px;padding:14px;border-radius:15px}
+  .vento-student-redesign .kite-modelo3--evolution .vento-pc-evolution-metrics>a .tabular{font-size:24px}
+  .vento-student-redesign .kite-modelo3--evolution .vento-pc-evolution-columns{gap:14px;margin-top:16px}
+  .vento-student-redesign .kite-modelo3--evolution .vento-pc-evolution-columns>section{padding:16px!important;border-radius:16px}
+  .vento-student-redesign .kite-modelo3--evolution .kite-m3-journey-section>ol>li{min-height:0;padding:11px;gap:9px}
+  .vento-student-redesign .kite-modelo3--profile>.grid{gap:14px;margin-top:14px}
+  .vento-student-redesign .kite-modelo3.kite-modelo3--profile .kite-m3-profile-card{padding:18px!important;border-radius:16px!important}
+  .vento-student-redesign .kite-modelo3--profile>.grid>section:nth-child(2){min-height:0}
+  .vento-student-redesign .kite-modelo3--profile>.grid>section:last-child{min-height:0;padding:18px}
+  .vento-student-redesign .vento-pc-profile-stats{gap:12px;margin-top:12px}
+  .vento-student-redesign .vento-pc-profile-stats>div{min-height:72px;padding:12px}
+  .vento-student-redesign .vento-pc-profile-stats strong{font-size:20px}
+  .vento-student-redesign .vento-pc-secondary-desktop-header{gap:12px;padding:4px 0 14px}
+  .vento-student-redesign .vento-pc-detail-hero h1{font-size:clamp(24px,2vw,28px)}
+  .vento-student-redesign .vento-pc-detail-hero p{font-size:13px}
+  .vento-student-redesign .vento-pc-secondary-back{width:40px;height:40px}
+  .vento-student-redesign .vento-pc-secondary-main{margin-top:16px}
+  .vento-student-redesign .vento-pc-secondary-main .rounded-card{border-radius:16px}
+  .vento-student-redesign .vento-pc-builder>form>ol{padding:12px 16px;margin-bottom:16px}
+  .vento-student-redesign .vento-pc-builder>form>ol li .lesson-step-number{width:34px;height:34px;font-size:15px}
+  .vento-student-redesign .vento-pc-builder>form>ol li span:last-child{font-size:14px}
+  .vento-student-redesign .vento-pc-builder>form>div.grid,.vento-student-redesign .vento-pc-voucher-layout{gap:14px}
+  .vento-student-redesign .vento-pc-builder>form>div.grid>div.grid{gap:12px}
+  .vento-student-redesign .vento-pc-voucher-layout .vento-voucher-banner{min-height:138px}
+  .vento-student-redesign .vento-pc-voucher-layout .vento-voucher-paper{padding:16px 18px}
+  .vento-student-redesign .vento-pc-voucher-layout .vento-voucher-paper>dl>div{padding:10px}
+  .vento-student-redesign .vento-pc-voucher-layout .vento-voucher-bottom{padding:16px;gap:8px}
+  .vento-student-redesign :is(.vento-pc-conversations-screen,.vento-pc-notices-screen,.vento-pc-request-screen) .vento-pc-secondary-main>.rounded-card{padding:18px}
+  .vento-student-redesign :is(.vento-pc-conversations-screen,.vento-pc-notices-screen) .vento-pc-secondary-main ul{gap:8px}
+  .vento-student-redesign :is(.vento-pc-conversations-screen,.vento-pc-notices-screen) .vento-pc-secondary-main ul>li{padding:12px 14px}
+  .vento-student-redesign .vento-pc-central-screen .vento-pc-secondary-main>ul>li>a{min-height:144px;padding:16px;gap:10px}
+  .vento-student-redesign .vento-pc-central-screen .vento-pc-secondary-main>ul h2{font-size:18px}
+  .vento-student-redesign .vento-pc-central-screen .vento-pc-secondary-main>ul p{font-size:13px!important}
+  .vento-student-redesign :is(.vento-pc-incidents-screen,.vento-pc-policies-screen) .vento-pc-secondary-main .rounded-card{min-height:0;padding:18px}
+}
+@media (min-width:1200px){
+  .vento-student-redesign .vento-pc-home-grid{grid-template-columns:minmax(0,1.65fr) minmax(290px,.95fr)}
+  .vento-student-redesign .vento-pc-lessons-grid{grid-template-columns:minmax(0,1.65fr) minmax(250px,.95fr)}
+}
+@media (min-width:1024px) and (max-width:1199px){
+  .vento-student-redesign{--pc-sidebar-width:200px;--pc-gutter:16px}
+}

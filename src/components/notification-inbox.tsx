@@ -1,7 +1,9 @@
+import { InboxRefresh } from '@/components/inbox-refresh';
 import Link from 'next/link';
 
 import { markNotificationRead } from '@/app/actions/notifications';
 import { ActionForm } from '@/components/action-form';
+import { PushSubscriptionControls } from '@/components/push-subscription-controls';
 import { Icon, type IconName } from '@/components/icon';
 import { StudentPageTitle } from '@/components/student/page-title';
 import { Note, PageHeader } from '@/components/ui';
@@ -27,11 +29,17 @@ const CATEGORY_ICONS: Readonly<Record<string, IconName>> = {
 export async function NotificationInbox({area}:{area:Area}) {
   const viewer=await requireRole([area==='aluno'?'student':area==='admin'?'admin':'instructor']);
   const db=await createSupabaseServerClient();
-  const {data,error}=await db.from('app_notifications')
-    .select('id,title,body,href,category,read_at,created_at')
-    .eq('recipient_id',viewer.id).order('created_at',{ascending:false}).limit(100).returns<Notice[]>();
-  const notices=data??[];
-  const unread=notices.filter(n=>!n.read_at).length;
+  const query = () => db.from('app_notifications')
+    .select('id,title,body,href,category,read_at,created_at',{count:'exact'})
+    .eq('recipient_id',viewer.id)
+    .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100);
+  const [pending,seen] = await Promise.all([
+    query().is('read_at',null).returns<Notice[]>(),
+    query().not('read_at','is',null).returns<Notice[]>(),
+  ]);
+  const error=pending.error ?? seen.error;
+  const notices=[...new Map([...(pending.data??[]),...(seen.data??[])].map(n=>[n.id,n] as const)).values()].slice(0,100);
+  const unread=pending.count ?? pending.data?.length ?? 0;
   const summary=error?undefined:unread?`${unread} ${unread===1?'não lida':'não lidas'}`:'Tudo em dia';
   const now=Date.now();
   return (
@@ -39,7 +47,9 @@ export async function NotificationInbox({area}:{area:Area}) {
       {area==='aluno'
         ? <StudentPageTitle title="Notificações" subtitle={summary}/>
         : <PageHeader title="Notificações" lead={summary}/>}
-      {error?<Note tone="warning">As notificações dependem da migração 16 do Supabase.</Note>:notices.length===0?(
+      <InboxRefresh />
+      <PushSubscriptionControls />
+      {error?<Note tone="warning">Não foi possível carregar os avisos. Vamos tentar novamente.</Note>:notices.length===0?(
         <div className="vento-inbox-empty grid place-items-center gap-2 rounded-card border border-dashed border-line-ghost bg-surface px-6 py-10 text-center">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand" aria-hidden="true">
             <Icon name="bell" className="!h-6 !w-6"/>

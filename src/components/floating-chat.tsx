@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { visibleRefresh } from '@/lib/visible-refresh';
 import { createPortal } from 'react-dom';
 import { chatBookingId, chatSessionBubbles, chatStableTabs, mergeChatMessages, chatWasRead, presenceLabel, chatThreadTag, type ChatRead, type ChatArea, type ChatMessage, type ChatThread } from '@/lib/chat-dock';
 import {CHAT_FILE_TYPES,MAX_CHAT_FILE} from '@/lib/chat-files';
@@ -47,6 +48,23 @@ function Photo({thread}: {thread:ChatThread}) {
   </span>;
 }
 
+// A request owns only its booking. The ref also guards two taps before React renders.
+function useThreadTask(id:string|null) {
+  type Kind = 'send'|'upload'|'locate'|'history';
+  const active = useRef(new Map<string,Kind>());
+  const [tasks,setTasks] = useState(new Map<string,Kind>());
+  function begin(kind:Kind) {
+    if(!id || active.current.has(id))return false;
+    active.current.set(id,kind);
+    setTasks(new Map(active.current));
+    return true;
+  }
+  function finish() {
+    if(id && active.current.delete(id))setTasks(new Map(active.current));
+  }
+  return {kind:id ? tasks.get(id) : undefined,begin,finish};
+}
+
 export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
   const [mounted,setMounted] = useState(false);
   const [threads,setThreads] = useState<ChatThread[]>([]);
@@ -89,21 +107,30 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
   const [detail,setDetail] = useState<ChatThread|null>(null);
   const [messages,setMessages] = useState<ChatMessage[]>([]);
   const [hasOlder,setHasOlder] = useState(false);
-  const [loadingOlder,setLoadingOlder] = useState(false);
+  const historyTask=useThreadTask(selectedId);
+  const loadingOlder=historyTask.kind==='history';
   const [drafts,setDrafts] = useState<Record<string,string>>({});
-  const [sending,setSending] = useState(false);
-  const [error,setError] = useState('');
+  const delivery=useThreadTask(selectedId);
+  const sending=delivery.kind==='send';
+  const uploading=delivery.kind==='upload';
+  const [errors,setErrors]=useState<Record<string,string>>({});
+  const error=selectedId ? errors[selectedId] : '';
+  function setError(message:string){
+    if(selectedId)setErrors(previous=>({...previous,[selectedId]:message}));
+  }
   const [inboxError,setInboxError] = useState('');
   const [connectionError,setConnectionError] = useState('');
   const [featuresReady,setFeaturesReady] = useState(false);
   const [showOnline,setShowOnline] = useState(true);
   const [peerLastSeen,setPeerLastSeen] = useState<string|null>(null);
   const [peerRead,setPeerRead] = useState<ChatRead|null>(null);
-  const [locating,setLocating] = useState(false);
+  const locationTask=useThreadTask(selectedId);
+  const locating=locationTask.kind==='locate';
   const [locationDraft,setLocationDraft] = useState<{latitude:number;longitude:number;accuracy:number}|null>(null);
-  const [uploading,setUploading] = useState(false);
+  const pickerOwner=useRef<string|null>(null);
   const photoInput=useRef<HTMLInputElement>(null);
   const fileInput=useRef<HTMLInputElement>(null);
+  const [deliveries] = useState(() => new EventTarget());
   const lastRead=useRef('');
   const visibilityBusy=useRef(false);
   const box = useRef<HTMLDivElement>(null);
@@ -133,12 +160,14 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
 
   const refreshInbox = useCallback(async (signal?:AbortSignal) => {
     const response = await fetch(endpoint,{cache:'no-store',signal});
-    const clear = () => {setThreads([]);setMessages([]);setDrafts({});setDetail(null);setOpen(false);setSelectedId(null);setOpenedIds([]);setTabSequence([]);setHiddenUnread({});setLocationDraft(null);selectedRef.current=null;};
+    if (signal?.aborted) return;
+    const clear = () => {setThreads([]);setMessages([]);setDrafts({});setErrors({});setDetail(null);setOpen(false);setSelectedId(null);setOpenedIds([]);setTabSequence([]);setHiddenUnread({});setLocationDraft(null);selectedRef.current=null;};
     if (response.status===401 || response.status===403 || response.redirected) {
       clear();throw new Error('Entre novamente para abrir as conversas.');
     }
     if (!response.ok) throw new Error('As conversas estão temporariamente indisponíveis.');
     const data = await response.json();
+    if (signal?.aborted) return;
     if(data.viewerId!==viewerId){clear();throw new Error('Sua conta mudou. Atualize a página.');}
     setFeaturesReady(data.featuresReady);if(!visibilityBusy.current)setShowOnline(data.showOnline);
     setThreads(data.threads);setInboxError('');
@@ -161,20 +190,11 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
 
   useEffect(()=>{
     setMounted(true);
-    const controller = new AbortController();let timer:ReturnType<typeof setTimeout>;
-    let busy=false;
-    const update = async () => {
-      if (busy || controller.signal.aborted) return;
-      busy=true;
-      try { if (document.visibilityState==='visible') await refreshInbox(controller.signal); }
-      catch { if (!controller.signal.aborted) setInboxError('Não foi possível atualizar as conversas. Vamos tentar novamente.'); }
-      finally { busy=false; }
-    };
-    const poll = async () => { await update();if (!controller.signal.aborted) timer=setTimeout(poll,3000); };
-    void poll();
-    window.addEventListener('focus',update);document.addEventListener('visibilitychange',update);
-    return ()=>{controller.abort();clearTimeout(timer);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update);};
-  },[refreshInbox]);
+    return visibleRefresh(async signal => {
+      try { await refreshInbox(signal); }
+      catch { if (!signal.aborted) setInboxError('Não foi possível atualizar as conversas. Vamos tentar novamente.'); }
+    }, 3000, true, deliveries);
+  },[refreshInbox,deliveries]);
 
   const show = useCallback((id:string) => {
     // Selection changes only the conversation and its highlight, NEVER
@@ -189,7 +209,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       setMessages([]);setDetail(null);setHasOlder(false);historyLoaded.current=false;follow.current=true;
       setPeerLastSeen(null);setPeerRead(null);setLocationDraft(null);lastRead.current='';
     }
-    setError('');setConnectionError('');setAttachmentsOpen(false);setEmojiOpen(false);setSelectedId(id);setOpen(true);
+    setConnectionError('');setAttachmentsOpen(false);setEmojiOpen(false);setSelectedId(id);setOpen(true);
   },[selectedId]);
 
   // Existing "Conversar" links open the dock; modified clicks keep full-page navigation.
@@ -218,29 +238,28 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
 
   useEffect(()=>{
     if (!open || !selectedId) return;
-    const controller = new AbortController();let timer:ReturnType<typeof setTimeout>;
-    const update = async () => {
+    const stop = visibleRefresh(async signal => {
       try {
-        if (document.visibilityState==='visible') {
-          const response=await fetch(`${endpoint}?bookingId=${selectedId}`,{cache:'no-store',signal:controller.signal});
-          const data=await response.json();
-          if (!response.ok) throw new Error(data.error);
-          if (!controller.signal.aborted && data.viewerId===viewerId) {
-            setConnectionError('');setDetail(data.thread);setMessages(previous=>mergeChatMessages(previous,data.messages));
-            setFeaturesReady(data.featuresReady);setPeerLastSeen(data.peerLastSeen);setPeerRead(data.peerRead);
-            if (!historyLoaded.current) setHasOlder(data.hasOlder);
+        const response=await fetch(`${endpoint}?bookingId=${selectedId}`,{cache:'no-store',signal});
+        const data=await response.json();
+        if (signal.aborted || selectedRef.current!==selectedId) return;
+        if (!response.ok || data.viewerId!==viewerId) {
+          if ([401,403,404].includes(response.status) || (response.ok && data.viewerId!==viewerId)) {
+            setMessages([]);setDetail(null);setOpen(false);setSelectedId(null);selectedRef.current=null;
           }
+          throw new Error(data.error || 'Conversa indisponível.');
         }
-      } catch (cause) {if (!controller.signal.aborted) setConnectionError(cause instanceof Error?cause.message:'Não foi possível abrir a conversa.');}
-      finally {if (!controller.signal.aborted) timer=setTimeout(update,3000);}
-    };
-    void update();
+        setConnectionError('');setDetail(data.thread);setMessages(previous=>mergeChatMessages(previous,data.messages));
+        setFeaturesReady(data.featuresReady);setPeerLastSeen(data.peerLastSeen);setPeerRead(data.peerRead);
+        if (!historyLoaded.current) setHasOlder(data.hasOlder);
+      } catch (cause) {if (!signal.aborted) setConnectionError(cause instanceof Error?cause.message:'Não foi possível abrir a conversa.');}
+    }, 3000, true, deliveries);
     // On iPhone, focusing on open summons the keyboard and scrolls the
     // fixed window under the status bar before it can measure VisualViewport.
     // The user decides when to focus the composer.
     if (window.innerWidth >= 768) input.current?.focus();
-    return ()=>{controller.abort();clearTimeout(timer);};
-  },[endpoint,open,selectedId,viewerId]);
+    return stop;
+  },[endpoint,open,selectedId,viewerId,deliveries]);
 
   // iOS WebKit keeps fixed portals relative to the layout viewport while
   // the keyboard shrinks/pans its *visual* viewport. Follow both resize and
@@ -324,29 +343,24 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
   }
 
   async function send(event:React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();if (!selectedId || sending) return;
+    event.preventDefault();if (!selectedId || selectedRef.current!==selectedId) return;
     const id=selectedId;const original=drafts[id] ?? '';const body=original.trim();
-    if (!body) return;
-    setSending(true);setError('');
+    if (!body || !delivery.begin('send')) return;
+    setError('');
     try {
       const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','x-vento-chat':'1'},
         body:JSON.stringify({type:'send',bookingId:id,body})});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
       setDrafts(previous=>({...previous,[id]:previous[id]===original?'':(previous[id] ?? '')}));
-      follow.current=true;
-      // Delivery was confirmed above. A refresh failure must not report a
-      // failed send or encourage the user to send the same message twice.
-      try {
-        const updated=await fetch(`${endpoint}?bookingId=${id}`,{cache:'no-store'});
-        if(updated.ok){const next=await updated.json();if(selectedRef.current===id && next.viewerId===viewerId)setMessages(previous=>mergeChatMessages(previous,next.messages));}
-        await refreshInbox();
-      } catch { /* The active conversation retries automatically. */ }
-    } catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível enviar. Sua mensagem foi preservada.');}
-    finally{setSending(false);input.current?.focus();}
+      if(selectedRef.current===id)follow.current=true;
+      // The send is complete. Reuse cancellable reads without blocking the composer.
+      deliveries.dispatchEvent(new Event('change'));
+    } catch(cause){setError(cause instanceof Error?cause.message:'Não foi possível enviar. Sua mensagem foi preservada.');}
+    finally{delivery.finish();if(selectedRef.current===id && window.innerWidth>=768)input.current?.focus();}
   }
   async function older() {
-    if (!first || !selectedId || loadingOlder) return;
-    const id=selectedId;setLoadingOlder(true);
+    if (!first || !selectedId || !historyTask.begin('history')) return;
+    const id=selectedId;
     try {
       const response=await fetch(`${endpoint}?bookingId=${id}&before=${encodeURIComponent(first.created_at)}&messageId=${first.id}`,{cache:'no-store'});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
@@ -354,8 +368,8 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       if(box.current)restoreScroll.current={height:box.current.scrollHeight,top:box.current.scrollTop};
       historyLoaded.current=true;follow.current=false;
       setMessages(previous=>mergeChatMessages(data.messages,previous));setHasOlder(data.hasOlder);
-    }catch{setError('Não foi possível carregar as mensagens anteriores.');}
-    finally{setLoadingOlder(false);}
+    }catch{if(selectedRef.current===id)setError('Não foi possível carregar as mensagens anteriores.');}
+    finally{historyTask.finish();}
   }
   function requestClose(dismissId:string|null=null){
     if(chatCloseTimer.current!==null)return;
@@ -467,35 +481,44 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
     finally{visibilityBusy.current=false;}
   }
   async function upload(file:File|undefined){
-    if(!file || !selectedId || sending || uploading)return;
+    if(!file || !selectedId || pickerOwner.current!==selectedId || selectedRef.current!==selectedId)return;
     if(!file.size || file.size>MAX_CHAT_FILE){setError('Escolha um arquivo de até 10 MB.');return;}
-    const id=selectedId;setUploading(true);setError('');
-    const form=new FormData();form.set('bookingId',id);form.set('file',file);
-    try{const response=await fetch(endpoint,{method:'POST',headers:{'x-vento-chat':'1'},body:form});
+    if(!delivery.begin('upload'))return;
+    const id=selectedId;setError('');
+    try{
+      const form=new FormData();form.set('bookingId',id);form.set('file',file);
+      const response=await fetch(endpoint,{method:'POST',headers:{'x-vento-chat':'1'},body:form});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
-      follow.current=true;try{await refreshInbox();}catch{setInboxError('Mensagem enviada. A lista será atualizada automaticamente.');}
-    }catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível enviar o arquivo.');}
-    finally{setUploading(false);}
+      if(selectedRef.current===id)follow.current=true;
+      deliveries.dispatchEvent(new Event('change'));
+    }catch(cause){setError(cause instanceof Error?cause.message:'Não foi possível enviar o arquivo.');}
+    finally{delivery.finish();}
   }
   function locate(){
-    if(!selectedId || locating)return;
+    if(!selectedId || selectedRef.current!==selectedId || locating)return;
     if(!navigator.geolocation){setError('Localização indisponível neste navegador.');return;}
-    const id=selectedId;setLocating(true);setError('');
-    navigator.geolocation.getCurrentPosition(position=>{
+    if(!locationTask.begin('locate'))return;
+    const id=selectedId;setError('');
+    const failed=()=>{
+      locationTask.finish();
+      if(selectedRef.current===id)setError('Não foi possível obter a localização. Verifique a permissão do aparelho.');
+    };
+    try{navigator.geolocation.getCurrentPosition(position=>{
       if(selectedRef.current===id)setLocationDraft({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy});
-      setLocating(false);
-    },()=>{setLocating(false);setError('Não foi possível obter a localização. Verifique a permissão do aparelho.');},
-    {enableHighAccuracy:true,timeout:10000,maximumAge:0});
+      locationTask.finish();
+    },failed,{enableHighAccuracy:true,timeout:10000,maximumAge:0});}
+    catch{failed();}
   }
   async function shareLocation(){
-    if(!selectedId || !locationDraft || sending)return;
-    const id=selectedId;setSending(true);setError('');
+    if(!selectedId || selectedRef.current!==selectedId || !locationDraft || !delivery.begin('send'))return;
+    const id=selectedId;setError('');
     try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','x-vento-chat':'1'},
       body:JSON.stringify({type:'location',bookingId:id,latitude:locationDraft.latitude,longitude:locationDraft.longitude})});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
-      setLocationDraft(null);follow.current=true;try{await refreshInbox();}catch{setInboxError('Mensagem enviada. A lista será atualizada automaticamente.');}
-    }catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível compartilhar a localização.');}
-    finally{setSending(false);}
+      if(selectedRef.current===id){setLocationDraft(null);follow.current=true;}
+      deliveries.dispatchEvent(new Event('change'));
+    }catch(cause){setError(cause instanceof Error?cause.message:'Não foi possível compartilhar a localização.');}
+    finally{delivery.finish();}
   }
   const dismissAllBubbles=useCallback(()=>{
     setHiddenUnread(previous=>{
@@ -823,7 +846,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       aria-label={thread?`Conversa com ${thread.name}`:'Minhas conversas'}
       onKeyDown={event=>{if(event.key==='Escape')closeOutside();}}>
       <header className={styles.head}>
-        {selectedId ? <button type="button" onClick={()=>{selectedRef.current=null;setSelectedId(null);setError('');}} aria-label="Todas as conversas"><Icon name="back" /></button> : <Icon name="chat" />}
+        {selectedId ? <button type="button" onClick={()=>{selectedRef.current=null;setSelectedId(null);}} aria-label="Todas as conversas"><Icon name="back" /></button> : <Icon name="chat" />}
         {thread ? <Photo thread={thread}/> : null}
         <div><strong>{selectedId?(thread?.name ?? 'Carregando conversa…'):'Minhas conversas'}</strong>
           <small>{selectedId?thread?chatThreadTag(thread):'Reserva':'Mensagens das suas aulas'}</small></div>
@@ -856,7 +879,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
         <input ref={fileInput} type="file" accept={CHAT_FILE_TYPES.join(',')} hidden onChange={event=>{void upload(event.target.files?.[0]);event.target.value='';setAttachmentsOpen(false);}}/>
         {locationDraft?<div className={styles.locationConfirm}>
           <p>Compartilhar sua localização atual com {thread?.name}? Precisão aproximada: {Math.round(locationDraft.accuracy)} m.</p>
-          <button type="button" disabled={sending} onClick={shareLocation}>Enviar localização</button>
+          <button type="button" disabled={sending || uploading} onClick={shareLocation}>Enviar localização</button>
           <button type="button" onClick={()=>setLocationDraft(null)}>Cancelar</button>
         </div>:null}
         <form className={styles.compose} onSubmit={send}>
@@ -885,8 +908,8 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
               <Icon name={attachmentsOpen?'minus':'plus'}/>
             </button>
             {attachmentsOpen ? <div id="vento-chat-anexos" className={styles.attachPopover} role="group" aria-label="Opções de anexo">
-              <button type="button" disabled={!featuresReady || uploading || sending} onClick={()=>photoInput.current?.click()}><Icon name="image" />Foto</button>
-              <button type="button" disabled={!featuresReady || uploading || sending} onClick={()=>fileInput.current?.click()}><Icon name="file" />Arquivo</button>
+              <button type="button" disabled={!featuresReady || uploading || sending} onClick={()=>{pickerOwner.current=selectedId;photoInput.current?.click();}}><Icon name="image" />Foto</button>
+              <button type="button" disabled={!featuresReady || uploading || sending} onClick={()=>{pickerOwner.current=selectedId;fileInput.current?.click();}}><Icon name="file" />Arquivo</button>
               <button type="button" disabled={!featuresReady || uploading || sending || locating} onClick={()=>{setAttachmentsOpen(false);locate();}}><Icon name="pin" />{locating?'Localizando…':'Localização'}</button>
             </div>:null}
           </div>

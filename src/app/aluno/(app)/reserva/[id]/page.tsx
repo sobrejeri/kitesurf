@@ -2,14 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { confirmTestPayment, confirmValidationLesson } from '@/app/actions/booking';
+import { confirmValidationLesson } from '@/app/actions/booking';
+import { openMercadoPagoCheckout } from '@/app/actions/mercadopago';
+import { mercadoPagoSettings } from '@/lib/mercadopago-server';
 import { VALIDATION_WITHOUT_CHECKOUT } from '@/lib/booking-mode';
 import { rateInstructor } from '@/app/actions/ratings';
 import { ActionForm } from '@/components/action-form';
 import { Icon } from '@/components/icon';
 import { StudentHero } from '@/components/student/sunset';
 import { DesktopPageHeader } from '@/components/student/desktop-page-header';
-import { SandboxCheckout } from '@/components/student/sandbox-checkout';
 import { StudentInstructorPhoto } from '@/components/student/instructor-photo';
 import { MeetingQR } from '@/components/student/meeting-qr';
 import { Badge, ButtonLink, Card, Note, ProgressBar } from '@/components/ui';
@@ -23,6 +24,8 @@ import { MeetingChangePanel } from '@/components/meeting-change-panel';
 import { bookingBalanceMinutes } from '@/lib/booking-cycle';
 import { listBalanceRequests } from '@/lib/balance-requests';
 import { BalanceMeetingPanel } from '@/components/balance-meeting-panel';
+import { InterruptionNotice } from '@/components/student/interruption-notice';
+import { interruptionFlowEnabled, isAwaitingResume } from '@/lib/meeting-interruption';
 import { lessonNeedsInstructorRecord } from '@/lib/student-lesson-links';
 
 export const metadata: Metadata = { title: 'Sua reserva' };
@@ -59,9 +62,15 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
     .select('stars,comment').eq('booking_id',booking.id).eq('student_id',viewer.id)
     .maybeSingle<{stars:number;comment:string}>() : null;
   const awaiting = booking.status === 'awaiting_payment';
+  const mercadoPago = await mercadoPagoSettings();
+  const testCheckout = Boolean(mercadoPago && booking.is_test);
+  const validationOnly = VALIDATION_WITHOUT_CHECKOUT && !testCheckout;
   const balance = learningBalance([{ ...booking, status: awaiting ? 'confirmed' : booking.status }]);
   // Paid-but-unrecorded minutes the student may reschedule as a make-up lesson.
-  const balanceMinutes = booking.status === 'confirmed' && booking.instructor_id !== null
+  // #93: com a interrupção ligada não há pedido de reposição nem "saldo de horas": a continuidade é combinada pelo chat.
+  const interruptionFlow = interruptionFlowEnabled();
+  const hasContinuation = booking.booking_meetings.some(m => m.interruption_state === 'awaiting_resume' || m.interruption_state === 'resume_scheduled');
+  const balanceMinutes = !hasContinuation && booking.status === 'confirmed' && booking.instructor_id !== null
     ? bookingBalanceMinutes(booking) : 0;
   const balanceRequests = balanceMinutes > 0
     ? await listBalanceRequests(booking.id)
@@ -78,8 +87,8 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const instructorName = booking.instructor?.full_name ?? 'Instrutor a confirmar';
   const now = Date.now();
   const hasOverdueUnrecordedMeeting = booking.status === 'confirmed'
-    && booking.booking_meetings.some(m => lessonNeedsInstructorRecord(m.status, m.starts_at, m.minutes, now));
-  const pendingMeetings=booking.booking_meetings.filter(m=>m.status==='scheduled');
+    && booking.booking_meetings.some(m => !isAwaitingResume(m) && lessonNeedsInstructorRecord(m.status, m.starts_at, m.minutes, now));
+  const pendingMeetings=booking.booking_meetings.filter(m=>m.status==='scheduled' && !isAwaitingResume(m));
   const nextMeeting=pendingMeetings[0];
   const avatarUrl = booking.instructor_id
     ? await getStudentBookingInstructorAvatar(booking.id)
@@ -91,9 +100,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
         lead:'Seus encontros, valores e código de reserva foram preservados. Você receberá uma notificação quando outro profissional aceitar.'}
     : booking.status === 'awaiting_payment'
     ? {
-      eyebrow: VALIDATION_WITHOUT_CHECKOUT ? 'Validação da aula' : 'Aguardando pagamento',
-      title: VALIDATION_WITHOUT_CHECKOUT ? 'Confirme sua aula, sem cobrança.' : 'Falta só confirmar o pagamento.',
-      lead: VALIDATION_WITHOUT_CHECKOUT ? 'O instrutor aceitou. Confirme para testar a aula, o chat e sua evolução.' : 'Confira os dados da reserva e conclua a etapa de pagamento para garantir a aula.',
+      eyebrow: validationOnly ? 'Validação da aula' : 'Aguardando pagamento',
+      title: validationOnly ? 'Confirme sua aula, sem cobrança.' : 'Falta só confirmar o pagamento.',
+      lead: validationOnly ? 'O instrutor aceitou. Confirme para testar a aula, o chat e sua evolução.' : 'Confira os dados da reserva e conclua a etapa de pagamento para garantir a aula.',
     }
     : booking.status === 'cancelled'
       ? {
@@ -159,7 +168,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 >
                   <Icon name={booking.status === 'confirmed' || booking.status === 'completed' ? 'check' : booking.status === 'cancelled' ? 'back' : 'clock'}
                     className="!h-3.5 !w-3.5" />
-                  {VALIDATION_WITHOUT_CHECKOUT && awaiting ? 'Aguardando sua confirmação' : BOOKING_STATUS_LABELS[booking.status]}
+                  {validationOnly && awaiting ? 'Aguardando sua confirmação' : BOOKING_STATUS_LABELS[booking.status]}
                 </span>
                 {booking.is_test ? (
                   <span className="inline-flex min-h-8 items-center rounded-full border border-[#b97743] bg-[#382e29] px-3 py-1 text-[12px] font-semibold text-[#ffd1a9]">
@@ -231,16 +240,25 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                   <div className="flex items-center justify-between gap-3">
                     <span>
                       <strong className="vento-voucher-meeting-date block font-semibold">{formatDateLong(meeting.starts_at)} · {formatTime(meeting.starts_at)}</strong>
-                      <span className="text-muted">{formatMinutes(meeting.minutes)}{meeting.status === 'done' ? ` · ${formatMinutes(meeting.done_minutes)} realizados` : ''}</span>
+                      <span className="text-muted">{formatMinutes(meeting.minutes)}{meeting.status === 'done' ? ` · ${formatMinutes(meeting.done_minutes + (meeting.previous_done_minutes ?? 0))} realizados` : ''}</span>
                     </span>
                     <Badge tone={meeting.status === 'done' ? 'quiet'
+                      : isAwaitingResume(meeting) ? 'warning'
                       : booking.status === 'confirmed' && lessonNeedsInstructorRecord(meeting.status, meeting.starts_at, meeting.minutes, now)
                         ? 'warning' : 'brand'}>
-                      {booking.status === 'confirmed' && lessonNeedsInstructorRecord(meeting.status, meeting.starts_at, meeting.minutes, now)
+                      {isAwaitingResume(meeting) ? 'Interrompida'
+                        : booking.status === 'confirmed' && lessonNeedsInstructorRecord(meeting.status, meeting.starts_at, meeting.minutes, now)
                         ? 'Aguardando registro' : MEETING_STATUS_LABELS[meeting.status]}
                     </Badge>
                   </div>
-                  {booking.status==='confirmed' && booking.instructor_id!==null && meeting.status==='scheduled' ? (
+                  {interruptionFlow && meeting.interruption_state ? (
+                    <InterruptionNotice
+                      state={meeting.interruption_state} plannedMinutes={meeting.planned_minutes}
+                      previousDone={meeting.previous_done_minutes} remaining={meeting.remaining_minutes}
+                      startsAt={meeting.starts_at} chatHref={`/aluno/atendimento/${booking.id}`}
+                    />
+                  ) : null}
+                  {booking.status==='confirmed' && booking.instructor_id!==null && meeting.status==='scheduled' && !meeting.interruption_state ? (
                     <MeetingChangePanel
                       bookingId={booking.id} meeting={meeting}
                       viewerId={viewer.id}
@@ -280,13 +298,13 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                   <div className="vento-voucher-payment-total"><dt>Total da reserva</dt><dd>{formatMoney(booking.total_cents)}</dd></div>
                 </dl>
                 <p className="vento-voucher-payment-status">
-                  <Icon name={VALIDATION_WITHOUT_CHECKOUT || booking.is_test?'info':awaiting?'clock':booking.status==='cancelled'?'back':'check'}/>
-                  {VALIDATION_WITHOUT_CHECKOUT || booking.is_test
+                  <Icon name={validationOnly || booking.is_test?'info':awaiting?'clock':booking.status==='cancelled'?'back':'check'}/>
+                  {validationOnly || booking.is_test
                     ? 'Aula de teste • sem cobrança'
                     : awaiting ? 'Pagamento pendente'
                     : booking.status==='cancelled' ? 'Reserva cancelada' : 'Reserva confirmada'}
                 </p>
-                {VALIDATION_WITHOUT_CHECKOUT ? <p className="vento-voucher-muted">
+                {validationOnly ? <p className="vento-voucher-muted">
                   Valores de referência. Sem transação financeira nesta fase.
                 </p> : null}
               </div>
@@ -319,7 +337,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 href="/aluno/ocorrencias"
                 className="mx-auto inline-flex min-h-11 items-center justify-center px-2 py-2 text-center text-[13px] font-medium leading-snug text-[#73e1eb] underline underline-offset-4 transition-colors hover:text-white focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#73e1eb]"
               >
-                Imprevistos, cancelamento ou ausência
+                Registrar imprevisto ou ausência
               </Link>
             </nav>
             </div>
@@ -362,14 +380,14 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           {awaiting ? (
           <Card>
             <div className="flex items-center justify-between">
-              <span className="text-[13px] text-label">{VALIDATION_WITHOUT_CHECKOUT ? 'Validação da plataforma' : booking.is_test ? 'Simulação' : 'Pagamento'}</span>
-              <Badge tone={booking.is_test || awaiting || booking.status === 'cancelled' ? 'warning' : 'success'}>{VALIDATION_WITHOUT_CHECKOUT || booking.is_test ? 'Sem cobrança' : awaiting ? 'Pendente' : booking.status === 'cancelled' ? 'Reserva cancelada' : 'Confirmado'}</Badge>
+              <span className="text-[13px] text-label">{validationOnly ? 'Validação da plataforma' : booking.is_test ? 'Simulação' : 'Pagamento'}</span>
+              <Badge tone={booking.is_test || awaiting || booking.status === 'cancelled' ? 'warning' : 'success'}>{validationOnly || booking.is_test ? 'Sem cobrança' : awaiting ? 'Pendente' : booking.status === 'cancelled' ? 'Reserva cancelada' : 'Confirmado'}</Badge>
             </div>
             <div className="mt-4 flex items-center justify-between">
               <span className="text-[13px] text-label">Total da reserva</span>
               <strong className="tabular text-[24px] font-semibold tracking-[-0.7px] text-brand">{formatMoney(booking.total_cents)}</strong>
             </div>
-            {VALIDATION_WITHOUT_CHECKOUT ? <p className="mt-2 text-[12px] font-semibold text-brand">Valores de referência. Nesta fase não há checkout nem cobrança.</p> : booking.is_test ? <p className="mt-2 text-[12px] font-semibold text-brand">Demonstração sem cobrança, sem comissão e sem repasse.</p> : null}
+            {validationOnly ? <p className="mt-2 text-[12px] font-semibold text-brand">Valores de referência. Nesta fase não há checkout nem cobrança.</p> : booking.is_test ? <p className="mt-2 text-[12px] font-semibold text-brand">Demonstração sem cobrança, sem comissão e sem repasse.</p> : null}
             <p className="tabular mt-1 text-right text-[11px] text-muted">
               Aula: {booking.total_hours}h × {formatMoney(booking.hourly_rate_cents)}/hora
               {booking.with_transport ? (
@@ -380,42 +398,20 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 </>
               ) : null}
             </p>
-            {awaiting && VALIDATION_WITHOUT_CHECKOUT ? (
-              <>
-                <ActionForm action={confirmValidationLesson} submitLabel="Confirmar aula sem cobrança" className="mt-4 border-t border-line pt-4" wideSubmit>
+            {awaiting && testCheckout ? (
+              <section className="mt-4 border-t border-line pt-4">
+                <p className="mb-2 text-sm font-semibold">Mercado Pago · Pix ou cartão de crédito à vista ou parcelado. Confira as parcelas e os juros antes de confirmar.</p>
+                <p className="mb-3 text-xs text-muted">Ambiente de teste. Não use dados reais de pagamento.</p>
+                <ActionForm action={openMercadoPagoCheckout} submitLabel="Abrir checkout de teste" wideSubmit>
                   <input type="hidden" name="bookingId" value={booking.id} />
                 </ActionForm>
-                <details className="mt-4 rounded-xl border border-line">
-                  <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-ink">Testar checkout</summary>
-                  <SandboxCheckout key={booking.id} bookingId={booking.id} amountCents={booking.total_cents} />
-                </details>
-              </>
+              </section>
+            ) : awaiting && validationOnly ? (
+              <ActionForm action={confirmValidationLesson} submitLabel="Confirmar aula sem cobrança" className="mt-4 border-t border-line pt-4" wideSubmit>
+                <input type="hidden" name="bookingId" value={booking.id} />
+              </ActionForm>
             ) : awaiting ? (
-              <div className="mt-4 border-t border-line pt-4">
-                <ActionForm action={confirmTestPayment} submitLabel="Confirmar pagamento de teste" className="grid gap-3" wideSubmit>
-                  <input type="hidden" name="bookingId" value={booking.id} />
-                  <fieldset>
-                    <legend className="mb-2 text-[13px] font-semibold text-ink">Forma de pagamento (simulação)</legend>
-                    <div className="grid grid-cols-2 gap-2">
-                      <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-3 text-[13px]">
-                        <input type="radio" name="method" value="pix" defaultChecked className="accent-cyan-500"/> PIX
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-line px-3 py-3 text-[13px]">
-                        <input type="radio" name="method" value="card" className="accent-cyan-500"/> Cartão de crédito
-                      </label>
-                    </div>
-                  </fieldset>
-                  <label htmlFor="test-outcome" className="text-[13px] font-semibold text-ink">Resultado do teste</label>
-                  <select id="test-outcome" name="outcome" defaultValue="approved" className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[13px] text-ink">
-                    <option value="approved">Pagamento aprovado</option>
-                    <option value="pending">Pagamento pendente</option>
-                    <option value="declined">Pagamento recusado</option>
-                  </select>
-                </ActionForm>
-                <Note tone="warning" className="mt-3">
-                  Pagamento simulado: nenhuma cobrança é feita. A integração com o provedor de pagamento vem na próxima etapa.
-                </Note>
-              </div>
+              <p className="mt-4 text-sm text-muted">O checkout ainda não está disponível.</p>
             ) : null}
           </Card>
           ) : null}
@@ -437,13 +433,15 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             </Link>
           </Card>
 
-          <BalanceMeetingPanel
-            bookingId={booking.id}
-            balanceMinutes={balanceMinutes}
-            requests={balanceRequests}
-            minStart={balanceMinStart}
-            maxStart={balanceMaxStart}
-          />
+          {hasContinuation ? null : (
+            <BalanceMeetingPanel
+              bookingId={booking.id}
+              balanceMinutes={balanceMinutes}
+              requests={balanceRequests}
+              minStart={balanceMinStart}
+              maxStart={balanceMaxStart}
+            />
+          )}
         </div>
       </div>
     </div>

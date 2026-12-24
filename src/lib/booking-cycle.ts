@@ -11,8 +11,9 @@ export function bookingBalanceMinutes(
   let done = 0;
   let scheduled = 0;
   for (const meeting of booking.booking_meetings) {
+    if (meeting.status !== 'cancelled') done += meeting.previous_done_minutes ?? 0;
     if (meeting.status === 'done') done += meeting.done_minutes;
-    else if (meeting.status === 'scheduled' || meeting.status === 'in_progress') scheduled += meeting.minutes;
+    else if (meeting.status === 'scheduled' || meeting.status === 'in_progress') scheduled += meeting.remaining_minutes ?? meeting.minutes;
   }
   return Math.max(0, booking.total_hours * 60 - done - scheduled);
 }
@@ -81,4 +82,10 @@ export function evolutionBookingStatus(
   if (booking.booking_meetings.some((meeting) => meeting.status === 'in_progress')) return 'Em aula';
   if (booking.booking_meetings.some((meeting) => meeting.status === 'done')) return 'Em andamento';
   return 'Confirmada';
+}
+
+/** Arredondar 239/240 para 100% ocultaria um minuto ainda devido. */
+export function deliveredPercent(done: number, contracted: number): number {
+  if (contracted <= 0 || done <= 0) return 0;
+  return done >= contracted ? 100 : Math.min(99, Math.round(done * 100 / contracted));
 }

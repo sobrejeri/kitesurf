@@ -49,15 +49,34 @@ begin
   perform set_config('request.jwt.claim.sub', stu::text, true); execute 'set local role authenticated';
   v_req := public.create_instructor_request(v_prea, 'first_time', 'Português', jsonb_build_array(jsonb_build_object('starts_at', v_s, 'hours', 2)));
   execute 'reset role';                                    -- a partir daqui NENHUMA sessao de aluno/instrutor
+  assert not has_function_privilege('anon','public.run_queue_expiry_since(timestamptz,integer)','EXECUTE')
+    and not has_function_privilege('authenticated','public.run_queue_expiry_since(timestamptz,integer)','EXECUTE');
+  begin
+    perform public.run_queue_expiry_since(null);
+    raise exception 'null cutoff accepted';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.run_queue_expiry_since(now(),501);
+    raise exception 'oversized batch accepted';
+  exception when invalid_parameter_value then null; end;
   for i in 1 .. 3 loop
     select id, instructor_id into strict v_offer, v_inst from public.instructor_offers where request_id = v_req and status = 'offered';
     assert not (v_inst = any (v_seen)), format('1: instrutor %s oferecido duas vezes', v_inst);
     v_seen := v_seen || v_inst;
     update public.instructor_offers set expires_at = now() - interval '1 second' where id = v_offer;   -- o prazo da oferta passou
-    v_n := public.run_queue_expiry_job();                                                                -- o job roda sozinho
+    if i=1 then
+      update public.instructor_requests set created_at=now()-interval '1 minute' where id=v_req;
+      perform public.run_queue_expiry_since(now());
+      assert (select status from public.instructor_offers where id=v_offer)='offered','legacy offer changed';
+      update public.instructor_requests set created_at=now() where id=v_req;
+    end if;
+    v_n := public.run_queue_expiry_since(now());
     assert v_n >= 1, '1: o job deveria ter avancado ao menos este pedido';
     assert (select status from public.instructor_offers where id = v_offer) = 'expired', format('1: a oferta %s deveria expirar', i);
   end loop;
+  perform public.run_queue_expiry_since(now());
+  assert (select count(*) from public.instructor_offers where request_id=v_req)=3;
+  raise notice 'PASS: activation boundary preserves old offers, advances A/B/C and replay creates no duplicate';
   assert array_length(v_seen, 1) = 3 and v_seen @> array[a1, a2, c3], '1: os tres instrutores elegiveis deveriam ter recebido a oferta, um por vez';
   assert not exists (select 1 from public.instructor_offers where request_id = v_req and status = 'offered'), '1: nao ha mais ninguem para oferecer';
   assert (select status from public.instructor_requests where id = v_req) = 'searching', '1: ate o fim da janela de busca o pedido segue buscando';

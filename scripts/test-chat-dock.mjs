@@ -482,3 +482,72 @@ assert.ok(
   'Closing must visibly suck the window into the selected avatar and send the rest back in a staggered chain',
 );
 console.log('PASS: stable photo selection, traced green border and chat suction with staggered avatar returns');
+
+// Real handlers with deferred responses. Simulate switching bookings before a POST settles.
+{
+  const {default:ts}=await import('typescript');
+  const {runInNewContext}=await import('node:vm');
+  const file=ts.createSourceFile('chat.tsx',floatingChat,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const fn=(nodes,name)=>nodes.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text===name).getText(file);
+  const body=file.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='FloatingChat').body.statements;
+  const handlers=['send','shareLocation','upload','locate','setError'].map(name=>fn(body,name));
+  const source=fn(file.statements,'useThreadTask')+`
+    function render(selectedId){
+      const delivery=useThreadTask(selectedId),locationTask=useThreadTask(selectedId);
+      const locating=!!locationTask.kind;
+      ${handlers.join('\n')}
+      return {send,shareLocation,upload,locate,delivery,locating};
+    }`;
+  const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  for(const action of ['send','shareLocation','upload']){
+    const hooks=[],requests=[],locations=[];
+    let cursor=0,focus=0,errors={},drafts={a:'one',b:'two'},pin={latitude:1,longitude:2};
+    const selectedRef={current:'a'},pickerOwner={current:'a'},follow={current:false};
+    const render=runInNewContext(code+'\nrender',{
+      useRef(value){return hooks[cursor++]??={current:value};},
+      useState(value){const i=cursor++;hooks[i]??=value;return [hooks[i],v=>{hooks[i]=v;}];},
+      endpoint:'/test',MAX_CHAT_FILE:1024,selectedRef,pickerOwner,follow,FormData,Event,
+      deliveries:new EventTarget(),window:{innerWidth:1024},input:{current:{focus(){focus++;}}},
+      get drafts(){return drafts;},setDrafts(fn){drafts=fn(drafts);},setErrors(fn){errors=fn(errors);},
+      get locationDraft(){return pin;},setLocationDraft(v){pin=v;},
+      navigator:{geolocation:{getCurrentPosition(ok){locations.push(ok);}}},
+      fetch(_,init){return new Promise(resolve=>requests.push({
+        id:typeof init.body==='string'?JSON.parse(init.body).bookingId:init.body.get('bookingId'),
+        finish:ok=>resolve({ok,json:async()=>({error:'offline'})}),
+      }));},
+    });
+    const open=id=>{cursor=0;selectedRef.current=id;return render(id);};
+    const event={preventDefault(){}};
+    const first=open('a');
+    first.locate();
+    const pending=first[action](action==='upload'?new File(['test'],'a.txt'):event);
+    await first.send(event);
+    assert.equal(requests.length,1,'double tap must not submit twice');
+    const second=open('b');
+    assert.equal(second.delivery.kind,undefined);
+    assert.equal(second.locating,false);
+    await second.upload(new File(['test'],'wrong.txt'));
+    assert.equal(requests.length,1,'file picker from A cannot upload to B');
+    const other=second.send(event);
+    assert.deepEqual(requests.map(x=>x.id),['a','b']);
+    pin={latitude:3,longitude:4};
+    errors.b='keep';
+    locations[0]({coords:{latitude:5,longitude:6,accuracy:1}});
+    requests[0].finish(true);
+    await pending;
+    assert.equal(open('b').delivery.kind,'send');
+    assert.equal(errors.b,'keep');
+    assert.equal(pin.latitude,3);
+    assert.equal(follow.current,false);
+    assert.equal(focus,0);
+    assert.equal(drafts.a,action==='send'?'':'one');
+    assert.equal(open('a').delivery.kind,undefined);
+    requests[1].finish(false);
+    await other;
+    assert.equal(errors.a,'');
+    assert.equal(errors.b,'offline');
+    assert.equal(drafts.b,'two');
+    assert.equal(open('b').delivery.kind,undefined);
+  }
+  console.log('PASS: delayed text, file, geolocation and location posts stay with their original booking');
+}

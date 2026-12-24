@@ -1,8 +1,10 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { AREA_HEADER, areaFromPath, loginPath, sessionCookieName } from '@/lib/app-areas';
+import { AREA_HEADER, areaFromParam, areaFromPath, loginPath, sessionCookieName } from '@/lib/app-areas';
 import { supabaseConfig } from '@/lib/env';
+import { businessCoreEnabled, businessRouteKind } from '@/lib/business/core-feature';
+import { businessPublicStoreEnabled } from '@/lib/business/public-store-feature';
 
 /**
  * Runs before every page. It works out which of the four apps the URL belongs
@@ -13,7 +15,7 @@ import { supabaseConfig } from '@/lib/env';
  * the server (requireRole) and the database enforces RLS on every row.
  */
 
-const PUBLIC_PATHS = ['/', '/entrar', '/cadastro', '/auth', '/api/version', '/aluno/inicio', '/laboratorio-kite.html', '/aluno/politicas', '/configuracao'];
+const PUBLIC_PATHS = ['/', '/entrar', '/cadastro', '/auth', '/api/version', '/aluno/inicio', '/laboratorio-kite.html', '/aluno/politicas', '/configuracao', '/escola'];
 const REFERRAL_COOKIE = 'vento_ref';
 const REFERRAL_PATTERN = /^[A-Z0-9-]{3,32}$/;
 
@@ -24,7 +26,17 @@ function isPublic(pathname: string): boolean {
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const area = areaFromPath(pathname);
+  // Mercado Pago has no browser session; the webhook handler authenticates the delivery.
+  if (pathname === '/api/mercadopago/webhook') return NextResponse.next();
+  const businessKind = businessRouteKind(pathname);
+  if ((businessKind === 'company' && !businessCoreEnabled()) || (businessKind === 'store' && !businessPublicStoreEnabled())) {
+    return new NextResponse('Página indisponível.', { status: 404, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+  }
+  // This private API serves school owners and instructors in different app
+  // sessions. The chosen area selects a cookie only; Storage RLS authorizes it.
+  const area = pathname === '/api/business/payment-receipt'
+    ? areaFromParam(request.nextUrl.searchParams.get('area')) ?? areaFromPath(pathname)
+    : areaFromPath(pathname);
 
   // Overwritten on every request, so a client cannot choose it. It only picks
   // which session cookie to read; it grants nothing.

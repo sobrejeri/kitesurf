@@ -8,9 +8,12 @@ import { requireRole } from '@/lib/auth';
 import { listBookingsForStudent } from '@/lib/data';
 import {
   bookingIsFinished,
+  bookingBalanceMinutes,
+  deliveredPercent,
   evolutionBookingStatus,
   selectedStudentBooking,
 } from '@/lib/booking-cycle';
+import { mayStartLesson } from '@/lib/instructor-lesson-tabs';
 import { getStudentKiteLevel } from '@/lib/student-kite-level';
 import { getBookingLevelAssessments } from '@/lib/booking-level-assessments';
 import { getMeetingKiteSkills } from '@/lib/meeting-skills';
@@ -89,12 +92,15 @@ export default async function ProgressPage({
     .sort((a, b) => b.meeting.starts_at.localeCompare(a.meeting.starts_at));
   const totalContracted = liveBookings.reduce((sum, b) => sum + b.total_hours * 60, 0);
   const totalDone = liveBookings.reduce((sum, b) =>
-    sum + b.booking_meetings.reduce((t, m) => t + (m.status === 'done' ? m.done_minutes : 0), 0), 0);
-  const journeyPercent = totalContracted ? Math.min(100, Math.round((totalDone / totalContracted) * 100)) : 0;
+    sum + b.booking_meetings.reduce((t, m) => t + (m.previous_done_minutes ?? 0) + (m.status === 'done' ? m.done_minutes : 0), 0), 0);
+  const journeyPercent = deliveredPercent(totalDone, totalContracted);
   const totalScheduled = liveBookings.reduce((sum, b) =>
     sum + b.booking_meetings.reduce((t, m) =>
-      t + ((m.status === 'scheduled' || m.status === 'in_progress') ? m.minutes : 0), 0), 0);
-  const totalBalance = Math.max(0, totalContracted - totalDone - totalScheduled);
+      t + ((m.status === 'scheduled' || m.status === 'in_progress') ? (m.interruption_state === 'awaiting_resume' ? 0 : m.minutes) : 0), 0), 0);
+  const withBalance = liveBookings.filter((b) => b.status === 'confirmed' && bookingBalanceMinutes(b) > 0);
+  const totalBalance = withBalance.reduce((sum, b) => sum + bookingBalanceMinutes(b), 0);
+  const balanceTarget = withBalance.length === 1 && withBalance[0]
+    ? `/aluno/reserva/${withBalance[0].id}` : '/aluno/aulas';
   const curriculumLevel = kiteLevel.effective;
   const curriculum = KITE_CURRICULA[curriculumLevel];
   // Aggregate skills only from meetings taught at the student's current level,
@@ -133,19 +139,16 @@ export default async function ProgressPage({
   const contracted = selected ? selected.total_hours * 60 : 0;
   const doneMinutes = selected
     ? selected.booking_meetings.reduce((sum, meeting) =>
-        sum + (meeting.status === 'done' ? meeting.done_minutes : 0), 0)
+        sum + (meeting.previous_done_minutes ?? 0) + (meeting.status === 'done' ? meeting.done_minutes : 0), 0)
     : 0;
   const scheduledMinutes = selected
     ? selected.booking_meetings.reduce((sum, meeting) =>
         sum + (meeting.status === 'scheduled' || meeting.status === 'in_progress'
-          ? meeting.minutes : 0), 0)
+          ? (meeting.interruption_state === 'awaiting_resume' ? 0 : meeting.minutes) : 0), 0)
     : 0;
-  const balance = Math.max(0, contracted - doneMinutes - scheduledMinutes);
-  const percentHours = contracted
-    ? Math.min(100, Math.round((doneMinutes / contracted) * 100)) : 0;
-  const todayCeara = new Date().toLocaleDateString('en-CA', {
-    timeZone: 'America/Fortaleza',
-  });
+  const balance = selected?.status === 'confirmed' ? bookingBalanceMinutes(selected) : 0;
+  const percentHours = deliveredPercent(doneMinutes, contracted);
+  const now = Date.now();
 
   const levelLabel = kiteLevel.assessed
     ? KITE_LEVEL_BADGES[kiteLevel.assessed].label
@@ -212,7 +215,7 @@ export default async function ProgressPage({
             <JourneyMetric icon="calendar" label="Horas contratadas" value={formatMinutes(totalContracted)} sub="Reservas confirmadas" href="/aluno/aulas" />
             <JourneyMetric icon="chart" label="Horas realizadas" value={formatMinutes(totalDone)} sub="Aulas registradas" href="/aluno/aulas?aba=anteriores" />
             <JourneyMetric icon="calendar" label="Horas agendadas" value={formatMinutes(totalScheduled)} sub="Próximos encontros" href="/aluno/aulas" />
-            <JourneyMetric icon="wallet" label="Saldo disponível" value={formatMinutes(totalBalance)} sub="Para os próximos encontros" href="/aluno/reservar" />
+            <JourneyMetric icon="wallet" label="Saldo disponível" value={formatMinutes(totalBalance)} sub={totalBalance ? "Consultar reposição" : "Ver minhas aulas"} href={balanceTarget} />
           </section>
 
           <div className="vento-pc-evolution-columns">
@@ -300,7 +303,7 @@ export default async function ProgressPage({
                         </span>
                         <span className="min-w-0 flex-1">
                           <strong className="block truncate text-[13px] font-bold text-ink">
-                            {b.beach?.name ?? 'Sua praia'} · {formatMinutes(m.done_minutes)}
+                            {b.beach?.name ?? 'Sua praia'} · {formatMinutes(m.done_minutes + (m.previous_done_minutes ?? 0))}
                           </strong>
                           <span className="mt-0.5 block text-[11px] text-muted">
                             {formatDateLong(m.starts_at)} · {b.code}{steps ? ` · ${steps} etapa(s)` : ''}
@@ -377,7 +380,7 @@ export default async function ProgressPage({
                 <div className="mt-4 rounded-[16px] border border-line bg-brand-tint p-3">
                   <p className="text-[13px] font-bold text-ink">
                     Avaliação final do instrutor: {KITE_LEVEL_BADGES[assessment.assessed_level].label}
-                    {' · '}{KITE_LEVEL_BADGES[assessment.assessed_level].metal}
+                    {KITE_LEVEL_BADGES[assessment.assessed_level].metal ? ` · ${KITE_LEVEL_BADGES[assessment.assessed_level].metal}` : ''}
                   </p>
                   <p className="mt-1 text-[12px] text-muted">
                     Registrada após a conclusão da reserva. Não é uma certificação externa.
@@ -400,15 +403,9 @@ export default async function ProgressPage({
                       const done = meeting.status === 'done';
                       const practiced = registeredSkills.filter(
                         (entry) => entry.meeting_id === meeting.id);
-                      const priorComplete = selected.booking_meetings.every(
-                        (prior) => prior.position >= meeting.position || prior.status === 'done');
-                      const meetingDay = new Date(meeting.starts_at).toLocaleDateString('en-CA', {
-                        timeZone: 'America/Fortaleza',
-                      });
-                      const canStart = selected.status === 'confirmed'
-                        && meeting.status === 'scheduled'
-                        && priorComplete && meetingDay <= todayCeara;
-                      const status = done ? 'Concluído'
+                      const canStart = mayStartLesson({ booking: selected, meeting }, now);
+                      const status = meeting.interruption_state === 'awaiting_resume' ? 'Interrompida · combinar continuidade'
+                        : done ? 'Concluído'
                         : meeting.status === 'in_progress' ? 'Em aula'
                         : meeting.status === 'cancelled' ? 'Cancelado'
                         : finished ? 'Encerrado'
@@ -426,7 +423,7 @@ export default async function ProgressPage({
                           </div>
                           <p className="mt-1 text-[12px] text-muted">
                             {formatDateLong(meeting.starts_at)} às {formatTime(meeting.starts_at)}
-                            {' · '}{formatMinutes(meeting.minutes)} previstas
+                            {' · '}{formatMinutes(meeting.planned_minutes ?? meeting.minutes)} previstas
                           </p>
                           {meeting.note ? (
                             <p className="mt-2 whitespace-pre-line text-[13px] text-label">
@@ -436,7 +433,7 @@ export default async function ProgressPage({
                           {done ? (
                             <>
                               <p className="mt-1 text-[12px] font-semibold text-ink">
-                                {formatMinutes(meeting.done_minutes)} realizadas
+                                {formatMinutes(meeting.done_minutes + (meeting.previous_done_minutes ?? 0))} realizadas
                               </p>
                               {practiced.length ? (
                                 <ul className="mt-2 grid gap-1">
@@ -518,7 +515,7 @@ export default async function ProgressPage({
               <div className="mt-5 border-t border-line pt-3">
                 <Link href={`/aluno/reserva/${selected.id}`}
                   className="text-[13px] font-semibold text-brand underline">
-                  Consultar reserva e instrutor
+                  {balance > 0 ? 'Consultar reposição do saldo' : 'Consultar reserva e instrutor'}
                 </Link>
               </div>
             </section>

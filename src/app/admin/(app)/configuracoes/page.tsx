@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { AdminTitle } from '@/components/admin/kit';
 import { Icon, type IconName } from '@/components/icon';
 import { requireRole } from '@/lib/auth';
+import { MP_OAUTH_PATH } from '@/lib/mercadopago-oauth';
+import { mercadoPagoOAuthConfig } from '@/lib/mercadopago-server';
 
 export const metadata: Metadata = { title: 'Configurações' };
 
@@ -38,6 +40,7 @@ const GROUPS: readonly { title: string; items: readonly Item[] }[] = [
 
 export default async function SettingsPage() {
   await requireRole(['admin'], '/admin/configuracoes');
+  const canConnectTestAccount = Boolean(mercadoPagoOAuthConfig());
   return (
     <>
       <AdminTitle title="Configurações" />
@@ -46,7 +49,10 @@ export default async function SettingsPage() {
           <section key={group.title}>
             <h2 className="mb-2 px-1 text-[14px] font-semibold text-ink">{group.title}</h2>
             <ul className="overflow-hidden rounded-[18px] border border-line bg-surface">
-              {group.items.map((item) => {
+              {group.items.map((entry) => {
+                const item = canConnectTestAccount && entry.label === 'Checkout e formas de pagamento'
+                  ? { ...entry, label: 'Conectar Mercado Pago (teste)', href: MP_OAUTH_PATH }
+                  : entry;
                 const body = (
                   <>
                     <Icon name={item.icon} className="!h-5 !w-5 text-label" />

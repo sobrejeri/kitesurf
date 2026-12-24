@@ -32,6 +32,11 @@ for testfile in "$ROOT"/supabase/tests/[2-9]*.test.sql; do
   "${PSQL[@]}" -f "$testfile"
 done
 
+# Run the 4h/two-day input matrix before the stateful concurrency suites below
+# consume the shared instructor's finite scheduling horizon. Its SQL transaction
+# rolls all fixture changes back, so later tests see the same seed state.
+"${PSQL[@]}" -f "$ROOT/supabase/reconciliation/90_request_input_guard.regression.sql"
+
 # Run actual two-connection race only in this disposable database, after rule fixtures.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-concurrent-instructor-booking.sh"
 
@@ -46,6 +51,39 @@ PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" PG_TEST_REQUEST_MODE=preferred bash 
 # Roda ANTES do A->B->C, que cria um terceiro instrutor e mudaria a contagem de elegíveis.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-offer-queue-edges.sh"
 
+# Exercise the actual activation script with a stub in the disposable cluster only.
+"${PSQL[@]}" <<'SQL'
+create schema cron;
+create table cron.job(jobname text primary key, schedule text, command text, active boolean default true);
+create function cron.schedule(text,text,text) returns bigint language sql as $$
+  insert into cron.job(jobname,schedule,command) values($1,$2,$3) returning 1::bigint;
+$$;
+SQL
+activate_queue() {
+  "${PSQL[@]}" -c "set vento.enable_scoped_queue='confirmed'" -f "$ROOT/scripts/ops/enable-scoped-queue.sql"
+}
+if "${PSQL[@]}" -f "$ROOT/scripts/ops/enable-scoped-queue.sql" >"$DATA/unconfirmed.log" 2>&1; then
+  echo "Unexpected activation without opt-in" >&2
+  exit 1
+fi
+grep -q 'Activation not requested' "$DATA/unconfirmed.log"
+activate_queue
+if activate_queue >"$DATA/duplicate.log" 2>&1; then
+  echo "Unexpected duplicate scheduler" >&2
+  exit 1
+fi
+grep -q 'Review existing queue jobs' "$DATA/duplicate.log"
+"${PSQL[@]}" <<'SQL'
+do $$
+declare cmd text; result integer;
+begin
+  select command into strict cmd from cron.job where jobname='vento-queue-since' and schedule='* * * * *';
+  execute cmd into result;
+  assert result=0,'activation must not pick up old requests';
+  raise notice 'PASS: activation requires opt-in, rejects duplicates and skips existing data';
+end $$;
+drop schema cron cascade;
+SQL
 # A declines, B expires, C accepts in the same disposable database.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-offer-queue-abc.sh"
 
@@ -69,8 +107,20 @@ echo "PASS: ${RACE_ROUNDS:-12} repeated concurrent booking rounds, never two acc
 # sobrepostas ao mesmo tempo. Roda por último: consome dias livres do instrutor de fixture.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-p0-booking-concurrency.sh"
 
+# #92: um instrutor só com a linha travada na hora da solicitação (oferta nasce depois, sem esperar, sem duplicar).
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-single-instructor-request-lock.sh"
+# #91: agenda do instrutor x reserva do aluno, duas conexões reais (bloqueio, reserva e redução de turno).
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-schedule-concurrency.sh"
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-schedule-concurrency-mutation.sh"
+
+# #91: rollback exato da migration da agenda v2 (funções substituídas, ACL, gatilhos novos).
+bash "$ROOT/scripts/test-91-rollback.sh"
+# Apply agenda after the complete current baseline, preserving guard90 and revoked starter.
+bash "$ROOT/scripts/test-schedule-upgrade.sh"
+
 # P2-1: pagar uma reserva e criar outra com o mesmo instrutor (mesmo aluno) ao mesmo tempo não pode dar deadlock.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-payment-lock-order.sh"
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-meeting-resume-concurrency.sh"
 
 # #88: caminho de atualização por cima de um ambiente com a migration original já aplicada + backup/restauração (clusters próprios).
 bash "$ROOT/scripts/test-migration-upgrade-path.sh"
@@ -83,3 +133,28 @@ bash "$ROOT/scripts/test-rehearse-chain.sh"
 
 # #90: test the migration already loaded by the standard disposable migration loop.
 "${PSQL[@]}" -f "$ROOT/supabase/reconciliation/90_request_distinct_civil_days.test.sql"
+
+# #90: independently exercise installation and upgrade in disposable clusters.
+bash "$ROOT/scripts/test-request-input-migration.sh"
+bash "$ROOT/scripts/test-meeting-interruption-upgrade.sh"
+
+# #96: real two-connection push lease/attempt race in this disposable cluster.
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-push-outbox-concurrency.sh"
+
+# #96: gone settlement cannot block Auth logout; retire skipped targets later.
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-push-outbox-retirement.sh"
+
+# #96: claim skips parent deletion rather than waiting on a recipient FK.
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-push-outbox-profile-deletion.sh"
+
+# #89: preserve both known payment-function baselines while rejecting NULL instructor.
+bash "$ROOT/scripts/test-test-payment-instructor-migration.sh"
+
+# Loja pública do Business (aluno/visitante): 20 pedidos anônimos simultâneos do mesmo telefone criam exatamente 3 (cluster próprio).
+bash "$ROOT/scripts/test-business-public-order-race.sh"
+
+# Business consolidated catalogue/ACL preflight: read-only, no application RPC.
+"${PSQL[@]}" -f "$ROOT/docs/proposals/business-multiempresa/VERIFICACAO_consolidada_somente_leitura.sql"
+
+# Mutation probes only against this script's temporary local cluster.
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-business-readonly-preflight.sh"

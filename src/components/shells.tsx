@@ -150,6 +150,7 @@ export function StudentShell({
   photoUrl,
   signedIn,
   signOut,
+  marketplaceEnabled = false,
 }: {
   children: React.ReactNode;
   name: string;
@@ -157,6 +158,7 @@ export function StudentShell({
   photoUrl?: string | null;
   signedIn: boolean;
   signOut: () => Promise<void>;
+  marketplaceEnabled?: boolean;
 }) {
   const pathname = usePathname();
   // The four approved screens and the remaining student workflows share one
@@ -173,6 +175,7 @@ export function StudentShell({
     {href:'/aluno/conta',label:'Perfil',icon:'user'},
     {href:'/aluno/atendimento',label:'Atendimento',icon:'chat'},
     {href:'/aluno/avisos',label:'Avisos',icon:'bell'},
+    ...(marketplaceEnabled ? [{href:'/escola',label:'Marketplace',icon:'grid' as const}] : []),
     {href:'/aluno/central',label:'Central de aulas',icon:'book'},
     {href:'/aluno/ocorrencias',label:'Ocorrências',icon:'shield'},
     {href:'/aluno/politicas',label:'Políticas e regras',icon:'file'},
@@ -287,7 +290,7 @@ export function StudentShell({
             onPhoto
             studentStyle
             title="Menu"
-            links={STUDENT_MENU}
+            links={marketplaceEnabled ? [{ label: 'Marketplace', href: '/escola', icon: 'grid' }, ...STUDENT_MENU] : STUDENT_MENU}
             footer={
               signedIn ? (
                 <SheetAccount name={name} subtitle="Aluno" initials={initials} photoUrl={photoUrl} signOut={signOut} />
@@ -351,7 +354,7 @@ function WorkspaceProfileAvatar({ person, size }: { person: { name: string; init
       href={person.profileHref}
       aria-label="Abrir meu perfil"
       title="Meu perfil"
-      className="press inline-flex shrink-0 items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       {avatar}
     </Link>
@@ -410,7 +413,7 @@ export function WorkspaceShell({
   const alertsLabel = unread > 0 ? `Abrir notificações (${unread} não lidas)` : 'Abrir notificações';
 
   return (
-    <div className="theme-pro flex min-h-dvh flex-col bg-canvas text-ink lg:flex-row">
+    <div className="theme-pro vk-desktop-workspace flex min-h-dvh flex-col bg-canvas text-ink lg:flex-row">
       <aside className="vk-chrome vk-sidebar hidden shrink-0 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[264px] lg:flex-col">
         <div className="px-5 pb-3.5 pt-5">
           <Link href={homeHref} aria-label="VentoKite — início do painel" className="inline-flex rounded-[8px]">
@@ -476,7 +479,7 @@ export function WorkspaceShell({
       />
 
       <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-line bg-surface/95 px-8 backdrop-blur lg:flex">
+        <div className="vk-workspace-header sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-line bg-surface/95 px-8 backdrop-blur lg:flex">
           <p className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
             <span className="shrink-0">{workspaceTitle}</span>
             {current ? (
@@ -512,7 +515,7 @@ export function WorkspaceShell({
             <WorkspaceProfileAvatar person={person} size={38} />
           </div>
         </div>
-        <main className="mx-auto w-full max-w-[1180px] px-4 pb-tabbar pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">{children}</main>
+        <main className="vk-workspace-main mx-auto w-full max-w-[1180px] px-4 pb-tabbar pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">{children}</main>
       </div>
 
       <TabBar

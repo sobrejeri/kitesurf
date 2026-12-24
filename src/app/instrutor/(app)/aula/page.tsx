@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Fragment } from 'react';
 
-import { assessStudentKiteLevel, recordMeeting, recordMeetingWithSkills, startMeeting } from '@/app/actions/instructor';
+import { assessStudentKiteLevel, recordMeetingWithSkills, startMeeting } from '@/app/actions/instructor';
 import { ActionForm } from '@/components/action-form';
 import { Icon } from '@/components/icon';
 import { Badge, Card, EmptyState, Field, Note, inputClass, textareaClass } from '@/components/ui';
@@ -10,7 +10,7 @@ import { InstructorStudentPhoto } from '@/components/instructor/student-photo';
 import { requireRole } from '@/lib/auth';
 import { LEVEL_LABELS, MEETING_STATUS_LABELS, listBookingsForInstructor } from '@/lib/data';
 import { getBookingProgress } from '@/lib/booking-progress';
-import { formatDateLong, formatMinutes, formatTime } from '@/lib/format';
+import { formatDateLong, formatMinutes, formatTime, fortalezaDateKey } from '@/lib/format';
 import { getInstructorStudentAvatarUrls } from '@/lib/instructor-student-photos';
 import { KITE_CURRICULA, KITE_LEVEL_BADGES } from '@/lib/kite-steps';
 import { findCompletedInstructorMeeting, listCompletedInstructorMeetings } from '@/lib/instructor-completed-meetings';
@@ -20,15 +20,18 @@ import { releaseMyBooking } from '@/app/actions/meeting-change';
 import { MeetingChangePanel } from '@/components/meeting-change-panel';
 import { listPendingBalanceRequestsForInstructor } from '@/lib/balance-requests';
 import { InstructorBalanceRequests, type PendingBalanceItem } from '@/components/instructor/balance-requests';
-import { groupInstructorLessons, nextScheduledInstructorLesson, resolveInstructorLessonTab, selectInstructorLesson, mayStartInstructorLesson } from '@/lib/instructor-lesson-tabs';
+import { groupInstructorLessons, nextScheduledInstructorLesson, resolveInstructorLessonTab, selectInstructorLesson, mayStartLesson } from '@/lib/instructor-lesson-tabs';
 import { getBookingLevelAssessments } from '@/lib/booking-level-assessments';
+import { CompletionChoice } from '@/components/instructor/completion-choice';
+import { ResumeScheduler } from '@/components/instructor/resume-scheduler';
+import { fortalezaLocalInput, interruptionBadge, interruptionFlowEnabled, MAX_RESUME_DAYS } from '@/lib/meeting-interruption';
 
 
 export const metadata: Metadata = { title: 'Aulas do instrutor' };
 
 const WEEKDAY = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'America/Fortaleza' });
 const DAY_MONTH = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'America/Fortaleza' });
-const cearaKey = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' });
+const cearaKey = fortalezaDateKey;
 
 /** "Hoje · 4 de nov.", "Amanhã · 5 de nov.", "Quarta-feira · 12 de nov.", in Ceará time. */
 function lessonDayLabel(iso: string): string {
@@ -47,6 +50,8 @@ export default async function RunLessonPage({
   searchParams: Promise<{ aba?: string; aula?: string }>;
 }) {
   const viewer = await requireRole(['instructor'], '/instrutor/aula');
+  // #93: fluxo de interrupção/retomada. DESLIGADO por padrão; com a flag desligada esta tela é exatamente a de antes.
+  const flowOn = interruptionFlowEnabled();
   const [bookings, studentPhotos, params] = await Promise.all([
     listBookingsForInstructor(viewer.id),
     getInstructorStudentAvatarUrls(),
@@ -66,9 +71,8 @@ export default async function RunLessonPage({
     getMeetingKiteSkills(selectedHistory ? [selectedHistory.meeting.id] : []),
     getBookingLevelAssessments(bookings.map((booking) => booking.id)),
   ]);
-  const todayInCeara = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' });
-  const cearaDay = (iso: string) =>
-    new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Fortaleza' });
+  const now = Date.now();
+  const cearaDay = (iso: string) => fortalezaDateKey(new Date(iso));
   const completed = bookings
     .filter((booking) => booking.status === 'completed' && !reviews.assessments.has(booking.id))
     .flatMap((booking) => {
@@ -170,9 +174,10 @@ export default async function RunLessonPage({
             const actionLabel = expanded ? 'Fechar detalhes'
               : meeting.status === 'done' ? 'Ver detalhes'
                 : meeting.status === 'in_progress' ? 'Continuar aula'
-                  : mayStartInstructorLesson({ booking, meeting }, todayInCeara, cearaDay)
+                  : flowOn && meeting.interruption_state === 'awaiting_resume' ? 'Agendar continuidade'
+                  : mayStartLesson({ booking, meeting }, now)
                     ? 'Abrir e iniciar'
-                    : Date.parse(meeting.starts_at) - Date.now() <= 24*3600000
+                    : Date.parse(meeting.starts_at) - now <= 24*3600000
                       ? 'Preparar aula' : 'Ver agendamento';
             const target = expanded
               ? '/instrutor/aula?aba=' + activeTab + '#aula-' + meeting.id
@@ -186,7 +191,7 @@ export default async function RunLessonPage({
               {dayHeading ? (
                 <h2 className="px-1 pt-2 text-[12px] font-semibold uppercase tracking-[.08em] text-subtle first:pt-0">{dayHeading}</h2>
               ) : null}
-              <div id={`aula-${meeting.id}`}
+              <div id={`aula-${meeting.id}`} data-booking-id={booking.id} data-meeting-position={meeting.position} data-meeting-starts-at={meeting.starts_at}
                 className={'grid gap-2 scroll-mt-28 rounded-[24px] transition-colors ' +
                   (expanded
                     ? 'bg-brand-tint p-1.5 ring-2 ring-brand/70 shadow-search'
@@ -212,6 +217,10 @@ export default async function RunLessonPage({
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <span className="text-[11.5px] text-subtle">{booking.code}</span>
                       {booking.is_test ? <Badge tone="warning">Aula teste</Badge> : null}
+                      {flowOn ? (() => {
+                        const flag = interruptionBadge(meeting.interruption_state);
+                        return flag ? <Badge tone={flag.tone}>{flag.label}</Badge> : null;
+                      })() : null}
                       {expanded ? (
                         <span className="rounded-full border border-brand-focus bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
                           Detalhes abertos
@@ -247,7 +256,7 @@ export default async function RunLessonPage({
                 <>
       {selected ? (() => {
         const { booking, meeting } = selected;
-        const canStart = mayStartInstructorLesson(selected, todayInCeara, cearaDay);
+        const canStart = mayStartLesson(selected, now);
         const studentName = booking.student?.full_name?.trim() || 'Aluno';
         return (
           <Card as="section" className="!rounded-[18px] !border-brand-reserved !bg-brand-wash">
@@ -255,8 +264,9 @@ export default async function RunLessonPage({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-[19px] font-bold text-ink">
                   {meeting.status === 'in_progress' ? 'Continuar aula'
+                    : flowOn && meeting.interruption_state === 'awaiting_resume' ? 'Agendar continuidade'
                     : canStart ? 'Iniciar aula'
-                      : Date.parse(meeting.starts_at)-Date.now() <= 24*3600000
+                      : Date.parse(meeting.starts_at) - now <= 24*3600000
                         ? 'Preparar aula' : 'Detalhes da aula'}
                 </h2>
                 <Badge tone={meeting.status === 'in_progress' ? 'warning' : 'brand'}>
@@ -281,7 +291,7 @@ export default async function RunLessonPage({
                 {LEVEL_LABELS[booking.level]} · {booking.language} · {booking.beach?.name ?? 'Praia'}
               </p>
               {booking.is_test ? <div className="mt-2"><Badge tone="warning">AULA TESTE</Badge></div> : null}
-              {meeting.status === 'scheduled' ? (
+              {meeting.status === 'scheduled' && !(flowOn && meeting.interruption_state) ? (
                 <MeetingChangePanel
                   bookingId={booking.id}
                   meeting={meeting}
@@ -325,11 +335,44 @@ export default async function RunLessonPage({
                   até registrar a conclusão, este encontro continuará na aba Em aula.
                 </Note>
               ) : null}
+            {flowOn && meeting.status === 'scheduled'
+              && (meeting.interruption_state === 'awaiting_resume' || meeting.interruption_state === 'resume_scheduled') ? (
+              <div className="mt-4 grid gap-3 rounded-[16px] border border-line bg-surface p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-[16px] font-bold text-ink">Aula interrompida</h3>
+                  {(() => {
+                    const flag = interruptionBadge(meeting.interruption_state);
+                    return flag ? <Badge tone={flag.tone}>{flag.label}</Badge> : null;
+                  })()}
+                </div>
+                <p className="text-[13px] text-label">
+                  Motivo: {meeting.interruption_reason ?? '—'}. Ministrados até agora: {formatMinutes(meeting.previous_done_minutes ?? 0)};
+                  restam {formatMinutes(meeting.remaining_minutes ?? 0)} para continuar, no mesmo encontro e sem nova cobrança.
+                </p>
+                {meeting.interruption_state === 'resume_scheduled' ? (
+                  <p className="text-[13px] font-semibold text-ink">
+                    Continuidade marcada para {formatDateLong(meeting.starts_at)} · {formatTime(meeting.starts_at)}. Use o mesmo código de presença para retomar.
+                  </p>
+                ) : (
+                  <p className="text-[13px] text-muted">Combine com o aluno pelo chat da reserva e agende a continuidade abaixo.</p>
+                )}
+                <ResumeScheduler meetingId={meeting.id}
+                  min={fortalezaLocalInput(Date.now() + 60_000)} max={fortalezaLocalInput(Date.now() + MAX_RESUME_DAYS * 86_400_000)}
+                  defaultValue={meeting.interruption_state === 'resume_scheduled' ? fortalezaLocalInput(Date.parse(meeting.starts_at)) : undefined}
+                  rescheduling={meeting.interruption_state === 'resume_scheduled'} />
+              </div>
+            ) : null}
             <div className="mt-5 border-t border-line pt-5">
-              {meeting.status === 'scheduled' && !canStart ? (
+              {meeting.status === 'scheduled' && flowOn && meeting.interruption_state === 'awaiting_resume' ? (
+                <Note title="Continuidade ainda não agendada">
+                  Para retomar esta aula, agende a data da continuidade acima. O código de presença só é pedido depois disso.
+                </Note>
+              ) : meeting.status === 'scheduled' && !canStart ? (
                 <Note tone="warning">
-                  Você pode consultar os detalhes e preparar a aula com antecedência.
-                  O início real exige o dia agendado, o código de presença e a conclusão
+                  {booking.booking_meetings.some(m => m.position < meeting.position && m.status !== 'done')
+                    ? 'Conclua o encontro anterior antes de iniciar esta aula. '
+                    : 'Você pode consultar os detalhes e preparar a aula com antecedência. '}
+                  O início fica disponível 24 horas antes do horário da aula e exige o código de presença e a conclusão
                   dos encontros anteriores. Data prevista: {formatDateLong(meeting.starts_at)}.
                 </Note>
               ) : meeting.status === 'scheduled' ? (
@@ -341,8 +384,16 @@ export default async function RunLessonPage({
                     </Field>
                   </div>
                 </ActionForm>
+              ) : flowOn && skills.ready ? (
+                <CompletionChoice meetingId={meeting.id} minutes={meeting.minutes}
+                  plannedMinutes={meeting.planned_minutes ?? meeting.minutes} previousDone={meeting.previous_done_minutes ?? 0}
+                  steps={KITE_CURRICULA[booking.level].map((step) => ({ id: step.id, title: step.title }))} />
+              ) : !skills.ready ? (
+                <Note tone="warning" title="Não foi possível carregar as etapas">
+                  A aula continua em andamento. Atualize a página para registrar os minutos e a evolução juntos.
+                </Note>
               ) : (
-                <ActionForm action={skills.ready ? recordMeetingWithSkills : recordMeeting}
+                <ActionForm action={recordMeetingWithSkills}
                   submitLabel="Concluir e registrar encontro" className="grid gap-4">
                   <input type="hidden" name="meetingId" value={meeting.id} />
                   <div className="max-w-xs">
@@ -351,8 +402,7 @@ export default async function RunLessonPage({
                         defaultValue={meeting.minutes} required className={inputClass} />
                     </Field>
                   </div>
-                  {skills.ready ? (
-                    <fieldset>
+                  <fieldset>
                       <legend className="text-[16px] font-bold text-ink">Etapas trabalhadas no kite</legend>
                       <p className="mt-1 text-[12px] text-muted">
                         Marque o que o aluno praticou ou já domina neste encontro.
@@ -381,13 +431,7 @@ export default async function RunLessonPage({
                           </div>
                         ))}
                       </div>
-                    </fieldset>
-                  ) : (
-                    <Field label="O que foi trabalhado"
-                      hint="A marcação por etapas estará disponível após a atualização do Supabase.">
-                      <textarea name="note" maxLength={1000} className={textareaClass} />
-                    </Field>
-                  )}
+                  </fieldset>
                 </ActionForm>
               )}
             </div>
@@ -446,7 +490,7 @@ export default async function RunLessonPage({
                     <div className="rounded-[14px] border border-line bg-surface p-3">
                       <p className="text-[11px] text-muted">Tempo realizado</p>
                       <strong className="tabular mt-1 block text-[19px] text-ink">
-                        {formatMinutes(meeting.done_minutes)}
+                        {formatMinutes(meeting.done_minutes + (meeting.previous_done_minutes ?? 0))}
                       </strong>
                     </div>
                   </div>
@@ -524,7 +568,7 @@ export default async function RunLessonPage({
 
       {activeTab === 'proximas' ? (
         <Note className="mt-4">
-          Inicie no dia da aula com o código de presença do aluno, seguindo a ordem dos encontros.
+          A partir de 24 horas antes do horário agendado, inicie com o código de presença do aluno, seguindo a ordem dos encontros.
           Depois de iniciada, ela vai para a aba Em aula.
         </Note>
       ) : null}
@@ -560,7 +604,7 @@ export default async function RunLessonPage({
                   <input name="meetingId" type="hidden" value={meeting.id}/>
                   <Field label="Nível demonstrado pelo aluno">
                     <select name="kiteLevel" className={inputClass} defaultValue={booking.level}>
-                      <option value="first_time">Iniciante · Bronze</option>
+                      <option value="first_time">Iniciante</option>
                       <option value="returning">Intermediário · Prata</option>
                       <option value="improving">Avançado · Ouro</option>
                     </select>
