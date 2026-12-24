@@ -48,6 +48,23 @@ function Photo({thread}: {thread:ChatThread}) {
   </span>;
 }
 
+// A request owns only its booking. The ref also guards two taps before React renders.
+function useThreadTask(id:string|null) {
+  type Kind = 'send'|'upload'|'locate'|'history';
+  const active = useRef(new Map<string,Kind>());
+  const [tasks,setTasks] = useState(new Map<string,Kind>());
+  function begin(kind:Kind) {
+    if(!id || active.current.has(id))return false;
+    active.current.set(id,kind);
+    setTasks(new Map(active.current));
+    return true;
+  }
+  function finish() {
+    if(id && active.current.delete(id))setTasks(new Map(active.current));
+  }
+  return {kind:id ? tasks.get(id) : undefined,begin,finish};
+}
+
 export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
   const [mounted,setMounted] = useState(false);
   const [threads,setThreads] = useState<ChatThread[]>([]);
@@ -90,19 +107,27 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
   const [detail,setDetail] = useState<ChatThread|null>(null);
   const [messages,setMessages] = useState<ChatMessage[]>([]);
   const [hasOlder,setHasOlder] = useState(false);
-  const [loadingOlder,setLoadingOlder] = useState(false);
+  const historyTask=useThreadTask(selectedId);
+  const loadingOlder=historyTask.kind==='history';
   const [drafts,setDrafts] = useState<Record<string,string>>({});
-  const [sending,setSending] = useState(false);
-  const [error,setError] = useState('');
+  const delivery=useThreadTask(selectedId);
+  const sending=delivery.kind==='send';
+  const uploading=delivery.kind==='upload';
+  const [errors,setErrors]=useState<Record<string,string>>({});
+  const error=selectedId ? errors[selectedId] : '';
+  function setError(message:string){
+    if(selectedId)setErrors(previous=>({...previous,[selectedId]:message}));
+  }
   const [inboxError,setInboxError] = useState('');
   const [connectionError,setConnectionError] = useState('');
   const [featuresReady,setFeaturesReady] = useState(false);
   const [showOnline,setShowOnline] = useState(true);
   const [peerLastSeen,setPeerLastSeen] = useState<string|null>(null);
   const [peerRead,setPeerRead] = useState<ChatRead|null>(null);
-  const [locating,setLocating] = useState(false);
+  const locationTask=useThreadTask(selectedId);
+  const locating=locationTask.kind==='locate';
   const [locationDraft,setLocationDraft] = useState<{latitude:number;longitude:number;accuracy:number}|null>(null);
-  const [uploading,setUploading] = useState(false);
+  const pickerOwner=useRef<string|null>(null);
   const photoInput=useRef<HTMLInputElement>(null);
   const fileInput=useRef<HTMLInputElement>(null);
   const [deliveries] = useState(() => new EventTarget());
@@ -136,7 +161,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
   const refreshInbox = useCallback(async (signal?:AbortSignal) => {
     const response = await fetch(endpoint,{cache:'no-store',signal});
     if (signal?.aborted) return;
-    const clear = () => {setThreads([]);setMessages([]);setDrafts({});setDetail(null);setOpen(false);setSelectedId(null);setOpenedIds([]);setTabSequence([]);setHiddenUnread({});setLocationDraft(null);selectedRef.current=null;};
+    const clear = () => {setThreads([]);setMessages([]);setDrafts({});setErrors({});setDetail(null);setOpen(false);setSelectedId(null);setOpenedIds([]);setTabSequence([]);setHiddenUnread({});setLocationDraft(null);selectedRef.current=null;};
     if (response.status===401 || response.status===403 || response.redirected) {
       clear();throw new Error('Entre novamente para abrir as conversas.');
     }
@@ -184,7 +209,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       setMessages([]);setDetail(null);setHasOlder(false);historyLoaded.current=false;follow.current=true;
       setPeerLastSeen(null);setPeerRead(null);setLocationDraft(null);lastRead.current='';
     }
-    setError('');setConnectionError('');setAttachmentsOpen(false);setEmojiOpen(false);setSelectedId(id);setOpen(true);
+    setConnectionError('');setAttachmentsOpen(false);setEmojiOpen(false);setSelectedId(id);setOpen(true);
   },[selectedId]);
 
   // Existing "Conversar" links open the dock; modified clicks keep full-page navigation.
@@ -318,10 +343,10 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
   }
 
   async function send(event:React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();if (!selectedId || sending) return;
+    event.preventDefault();if (!selectedId || selectedRef.current!==selectedId) return;
     const id=selectedId;const original=drafts[id] ?? '';const body=original.trim();
-    if (!body) return;
-    setSending(true);setError('');
+    if (!body || !delivery.begin('send')) return;
+    setError('');
     try {
       const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','x-vento-chat':'1'},
         body:JSON.stringify({type:'send',bookingId:id,body})});
@@ -330,12 +355,12 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       if(selectedRef.current===id)follow.current=true;
       // The send is complete. Reuse cancellable reads without blocking the composer.
       deliveries.dispatchEvent(new Event('change'));
-    } catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível enviar. Sua mensagem foi preservada.');}
-    finally{setSending(false);if(selectedRef.current===id && window.innerWidth>=768)input.current?.focus();}
+    } catch(cause){setError(cause instanceof Error?cause.message:'Não foi possível enviar. Sua mensagem foi preservada.');}
+    finally{delivery.finish();if(selectedRef.current===id && window.innerWidth>=768)input.current?.focus();}
   }
   async function older() {
-    if (!first || !selectedId || loadingOlder) return;
-    const id=selectedId;setLoadingOlder(true);
+    if (!first || !selectedId || !historyTask.begin('history')) return;
+    const id=selectedId;
     try {
       const response=await fetch(`${endpoint}?bookingId=${id}&before=${encodeURIComponent(first.created_at)}&messageId=${first.id}`,{cache:'no-store'});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
@@ -344,7 +369,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       historyLoaded.current=true;follow.current=false;
       setMessages(previous=>mergeChatMessages(data.messages,previous));setHasOlder(data.hasOlder);
     }catch{if(selectedRef.current===id)setError('Não foi possível carregar as mensagens anteriores.');}
-    finally{setLoadingOlder(false);}
+    finally{historyTask.finish();}
   }
   function requestClose(dismissId:string|null=null){
     if(chatCloseTimer.current!==null)return;
@@ -456,37 +481,44 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
     finally{visibilityBusy.current=false;}
   }
   async function upload(file:File|undefined){
-    if(!file || !selectedId || sending || uploading)return;
+    if(!file || !selectedId || pickerOwner.current!==selectedId || selectedRef.current!==selectedId)return;
     if(!file.size || file.size>MAX_CHAT_FILE){setError('Escolha um arquivo de até 10 MB.');return;}
-    const id=selectedId;setUploading(true);setError('');
-    const form=new FormData();form.set('bookingId',id);form.set('file',file);
-    try{const response=await fetch(endpoint,{method:'POST',headers:{'x-vento-chat':'1'},body:form});
+    if(!delivery.begin('upload'))return;
+    const id=selectedId;setError('');
+    try{
+      const form=new FormData();form.set('bookingId',id);form.set('file',file);
+      const response=await fetch(endpoint,{method:'POST',headers:{'x-vento-chat':'1'},body:form});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
       if(selectedRef.current===id)follow.current=true;
       deliveries.dispatchEvent(new Event('change'));
-    }catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível enviar o arquivo.');}
-    finally{setUploading(false);}
+    }catch(cause){setError(cause instanceof Error?cause.message:'Não foi possível enviar o arquivo.');}
+    finally{delivery.finish();}
   }
   function locate(){
-    if(!selectedId || locating)return;
+    if(!selectedId || selectedRef.current!==selectedId || locating)return;
     if(!navigator.geolocation){setError('Localização indisponível neste navegador.');return;}
-    const id=selectedId;setLocating(true);setError('');
-    navigator.geolocation.getCurrentPosition(position=>{
+    if(!locationTask.begin('locate'))return;
+    const id=selectedId;setError('');
+    const failed=()=>{
+      locationTask.finish();
+      if(selectedRef.current===id)setError('Não foi possível obter a localização. Verifique a permissão do aparelho.');
+    };
+    try{navigator.geolocation.getCurrentPosition(position=>{
       if(selectedRef.current===id)setLocationDraft({latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy});
-      setLocating(false);
-    },()=>{setLocating(false);if(selectedRef.current===id)setError('Não foi possível obter a localização. Verifique a permissão do aparelho.');},
-    {enableHighAccuracy:true,timeout:10000,maximumAge:0});
+      locationTask.finish();
+    },failed,{enableHighAccuracy:true,timeout:10000,maximumAge:0});}
+    catch{failed();}
   }
   async function shareLocation(){
-    if(!selectedId || !locationDraft || sending)return;
-    const id=selectedId;setSending(true);setError('');
+    if(!selectedId || selectedRef.current!==selectedId || !locationDraft || !delivery.begin('send'))return;
+    const id=selectedId;setError('');
     try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','x-vento-chat':'1'},
       body:JSON.stringify({type:'location',bookingId:id,latitude:locationDraft.latitude,longitude:locationDraft.longitude})});
       const data=await response.json();if(!response.ok)throw new Error(data.error);
       if(selectedRef.current===id){setLocationDraft(null);follow.current=true;}
       deliveries.dispatchEvent(new Event('change'));
-    }catch(cause){if(selectedRef.current===id)setError(cause instanceof Error?cause.message:'Não foi possível compartilhar a localização.');}
-    finally{setSending(false);}
+    }catch(cause){setError(cause instanceof Error?cause.message:'Não foi possível compartilhar a localização.');}
+    finally{delivery.finish();}
   }
   const dismissAllBubbles=useCallback(()=>{
     setHiddenUnread(previous=>{
@@ -814,7 +846,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
       aria-label={thread?`Conversa com ${thread.name}`:'Minhas conversas'}
       onKeyDown={event=>{if(event.key==='Escape')closeOutside();}}>
       <header className={styles.head}>
-        {selectedId ? <button type="button" onClick={()=>{selectedRef.current=null;setSelectedId(null);setError('');}} aria-label="Todas as conversas"><Icon name="back" /></button> : <Icon name="chat" />}
+        {selectedId ? <button type="button" onClick={()=>{selectedRef.current=null;setSelectedId(null);}} aria-label="Todas as conversas"><Icon name="back" /></button> : <Icon name="chat" />}
         {thread ? <Photo thread={thread}/> : null}
         <div><strong>{selectedId?(thread?.name ?? 'Carregando conversa…'):'Minhas conversas'}</strong>
           <small>{selectedId?thread?chatThreadTag(thread):'Reserva':'Mensagens das suas aulas'}</small></div>
@@ -847,7 +879,7 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
         <input ref={fileInput} type="file" accept={CHAT_FILE_TYPES.join(',')} hidden onChange={event=>{void upload(event.target.files?.[0]);event.target.value='';setAttachmentsOpen(false);}}/>
         {locationDraft?<div className={styles.locationConfirm}>
           <p>Compartilhar sua localização atual com {thread?.name}? Precisão aproximada: {Math.round(locationDraft.accuracy)} m.</p>
-          <button type="button" disabled={sending} onClick={shareLocation}>Enviar localização</button>
+          <button type="button" disabled={sending || uploading} onClick={shareLocation}>Enviar localização</button>
           <button type="button" onClick={()=>setLocationDraft(null)}>Cancelar</button>
         </div>:null}
         <form className={styles.compose} onSubmit={send}>
@@ -876,8 +908,8 @@ export function FloatingChat({area,viewerId}: {area:ChatArea;viewerId:string}) {
               <Icon name={attachmentsOpen?'minus':'plus'}/>
             </button>
             {attachmentsOpen ? <div id="vento-chat-anexos" className={styles.attachPopover} role="group" aria-label="Opções de anexo">
-              <button type="button" disabled={!featuresReady || uploading || sending} onClick={()=>photoInput.current?.click()}><Icon name="image" />Foto</button>
-              <button type="button" disabled={!featuresReady || uploading || sending} onClick={()=>fileInput.current?.click()}><Icon name="file" />Arquivo</button>
+              <button type="button" disabled={!featuresReady || uploading || sending} onClick={()=>{pickerOwner.current=selectedId;photoInput.current?.click();}}><Icon name="image" />Foto</button>
+              <button type="button" disabled={!featuresReady || uploading || sending} onClick={()=>{pickerOwner.current=selectedId;fileInput.current?.click();}}><Icon name="file" />Arquivo</button>
               <button type="button" disabled={!featuresReady || uploading || sending || locating} onClick={()=>{setAttachmentsOpen(false);locate();}}><Icon name="pin" />{locating?'Localizando…':'Localização'}</button>
             </div>:null}
           </div>
