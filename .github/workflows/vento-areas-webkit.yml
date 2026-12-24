@@ -28,7 +28,8 @@ jobs:
           npm install --prefix browser --ignore-scripts --no-fund --no-audit playwright@1.56.1
           browser/node_modules/.bin/playwright install --with-deps webkit
           export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=isolated-placeholder NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3091
-          node_modules/.bin/next dev --webpack -H 127.0.0.1 -p 3091 > /tmp/next-test.log 2>&1 &
+          node_modules/.bin/next build
+          node_modules/.bin/next start -H 127.0.0.1 -p 3091 > /tmp/next-test.log 2>&1 &
           pid=$!
           trap 'kill "$pid" || true; tail -40 /tmp/next-test.log' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3091/aluno/entrar -o /dev/null

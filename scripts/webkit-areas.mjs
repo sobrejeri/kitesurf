@@ -4,9 +4,9 @@ const browser=await webkit.launch();
 const origin='http://127.0.0.1:3091';
 try{
 for(const width of [390,320,1366]){
+ for(const [area,path] of Object.entries({aluno:'aulas',admin:'visao',instrutor:'hoje',afiliado:'inicio'})){
  const page=await browser.newPage({viewport:{width,height:850},isMobile:width<500,hasTouch:width<500,locale:'pt-BR'});
  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
- for(const [area,path] of Object.entries({aluno:'aulas',admin:'visao',instrutor:'hoje',afiliado:'inicio'})){
    const url=origin+'/'+area+'/';
    const response=await page.goto(url+path,{timeout:60000,waitUntil:'networkidle'});
    assert.equal(response.status(),200);
@@ -26,7 +26,7 @@ for(const width of [390,320,1366]){
      assert.ok(extra<=1);
    }
    console.log('PASS WebKit anonymous redirect, login, recovery',width,area);
+   await page.close();
  }
- await page.close();
 }
 }finally{await browser.close();}
