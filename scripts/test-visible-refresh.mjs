@@ -120,3 +120,60 @@ console.log('PASS: coalesced delivery refresh, timeouts, stale response, offline
   assert.equal(timers.size,0);
   console.log('PASS: inbox offline status, hidden tab, reconnect and listener cleanup');
 }
+
+// Exercise the real action without authenticating or writing to a live account.
+{
+  const {default:compiler}=await import('typescript');
+  const {runInNewContext}=await import('node:vm');
+  const {readFileSync}=await import('node:fs');
+  const source=readFileSync(new URL('../src/app/actions/notifications.ts',import.meta.url),'utf8');
+  const code=compiler.transpileModule(source,{compilerOptions:{
+    module:compiler.ModuleKind.CommonJS,target:compiler.ScriptTarget.ES2022
+  }}).outputText;
+  const calls=[],paths=[],exports={};
+  let role='student', mode='ok', connections=0;
+  const deps={
+    'zod':await import('zod'),
+    'next/cache':{revalidatePath:path=>paths.push(path)},
+    '@/lib/auth':{requireRole:async allowed=>{
+      if(!allowed.includes(role))throw Error('unauthorized');
+    }},
+    '@/lib/supabase/server':{createSupabaseServerClient:async()=>{
+      connections++;
+      if(mode==='offline')throw Error('network down');
+      return {rpc:async(name,params)=>{
+        calls.push([name,{...params}]);
+        if(mode==='timeout')throw Error('request timed out');
+        return {error:mode==='denied'?{code:'42501'}:null};
+      }};
+    }},
+    './errors':{friendlyError:err=>err.code==='42501'?'Sem acesso.':'Falha.'},
+  };
+  runInNewContext(code,{exports,console:{error(){}},require:id=>{assert.ok(id in deps,id);return deps[id];}});
+  const id='00000000-0000-4000-8000-000000000123';
+  function mark(value){
+    const form=new FormData();
+    if(value!==null)form.set('notificationId',value);
+    return exports.markNotificationRead({},form);
+  }
+  for(const value of [null,'','abc'])assert.match((await mark(value)).error,/inválido/);
+  role='visitor';
+  await assert.rejects(mark(id),/unauthorized/);
+  assert.equal(connections,0);
+  assert.equal(paths.length,0);
+  for(role of ['student','instructor','admin']){
+    paths.length=calls.length=0;
+    assert.ok((await mark(id)).ok);
+    assert.deepEqual(calls,[['mark_my_notification_read',{p_id:id}]]);
+    assert.deepEqual(paths,['/aluno/avisos','/instrutor/avisos','/admin/avisos']);
+  }
+  for(mode of ['denied','offline','timeout']){
+    paths.length=calls.length=0;
+    const result=await mark(id);
+    assert.equal(result.ok,undefined);
+    assert.match(result.error,mode==='denied'?/Sem acesso/:/conexão/);
+    assert.equal(paths.length,0);
+    assert.equal(calls.length,mode==='offline'?0:1);
+  }
+  console.log('PASS: notification read validation, role, RPC, refresh and connection failures');
+}

@@ -11,11 +11,15 @@ export async function markNotificationRead(_prev:ActionState,form:FormData):Prom
   await requireRole(['student','instructor','admin','partner']);
   const parsed=z.uuid().safeParse(form.get('notificationId'));
   if(!parsed.success)return {error:'Aviso inválido.'};
-  const db=await createSupabaseServerClient();
-  const {error}=await db.rpc('mark_my_notification_read',{p_id:parsed.data});
-  if(error) {
-    console.error('[notification.read]',{code:error.code,message:error.message});
-    return {error:friendlyError(error)};
+  try {
+    const db=await createSupabaseServerClient();
+    const {error}=await db.rpc('mark_my_notification_read',{p_id:parsed.data});
+    if(error) {
+      console.error('[notification.read]',{code:error.code});
+      return {error:friendlyError(error)};
+    }
+  } catch {
+    return {error:'Não foi possível confirmar a leitura. Verifique sua conexão e tente novamente.'};
   }
   revalidatePath('/aluno/avisos');revalidatePath('/instrutor/avisos');
   revalidatePath('/admin/avisos');
