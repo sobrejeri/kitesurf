@@ -16,7 +16,8 @@ const ACCOUNTS=Object.fromEntries(['aluno','instrutor','admin','afiliado'].map(a
 function page(initial=base+'/aluno/entrar') {
   let url=initial;
   return {url:()=>url,async goto(target){const area=new URL(target).pathname.split('/')[1];url=base+'/'+area+'/entrar';return{ok:()=>true,status:()=>200};},
-    locator(){return{count:async()=>1,first(){return this;},innerText:async()=>''};}};
+    locator(selector){return{count:async()=>selector==='a[href="/admin/criar-conta"]'?0:1,first(){return this;},innerText:async()=>'',async waitFor(){},async click(){const match=selector.match(/^a\[href="(\/[^" ]+\/recuperar)"\]$/);assert.ok(match,'only recovery navigation is allowed');url=base+match[1];}};},
+    async waitForURL(predicate){assert.ok(predicate(new URL(url)),'recovery URL must match');}};
 }
 try{
   const absent=join(root,'absent.json'),corrupt=join(root,'corrupt.json');
@@ -35,6 +36,8 @@ try{
     await vm.runInNewContext('(async()=>{'+source+'})()',context);
     assert.equal(exitCode,0);
     const report=JSON.parse(readFileSync(join(OUT,'resultado.json'),'utf8'));
+    assert.equal(report.results.filter(row=>/^S0\./.test(row.id)&&row.status==='PASS').length,8);
+    assert.equal(report.results.filter(row=>/^S0r\./.test(row.id)&&row.status==='PASS').length,8);
     assert.equal(report.summary.gravou_dados,false);
     assert.equal(report.summary.tentativas_sem_confirmacao,0);
     assert.equal(report.results.filter(row=>/^P[1-9]$/.test(row.id)&&row.status==='BLOQUEADO').length,9);
