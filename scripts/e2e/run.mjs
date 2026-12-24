@@ -18,18 +18,43 @@ import { createWriteEvidence } from './write-evidence.mjs';
 const checkpointStore=createCheckpointStore({path:process.env.E2E_RESUME_CHECKPOINT ?? join(OUT,'priority-checkpoint.json')});
 const evidence=createWriteEvidence();
 
-// ---- S0 público: as quatro telas de entrada abrem e cabem na tela ------------------------------------------------------
-for (const [label, viewport] of Object.entries(VIEWPORTS)) {
-  const context = await browser.newContext({ viewport });
-  const page = await context.newPage();
+// ---- S0 público: entrada, redirecionamento e recuperação, sem enviar formulários ----
+const privatePaths = { aluno: 'aulas', instrutor: 'hoje', admin: 'visao', afiliado: 'inicio' };
+for (const [label, viewport] of Object.entries({ ...VIEWPORTS, compacto: { width: 320, height: 850 } })) {
   for (const [area, account] of Object.entries(ACCOUNTS)) {
-    const response = await page.goto(BASE + account.path, { waitUntil: 'networkidle' }).catch(() => null);
-    const extra = await overflow(page).catch(() => -1);
-    const hasForm = await page.locator('input[name="email"]').count();
-    await shot(page, `S0-entrar-${area}-${label}`);
-    record(`S0.${area}.${label}`, `Tela de entrada do ${area} abre e cabe (${label})`, response?.ok() && hasForm === 1 && extra <= 0 ? 'PASS' : 'FAIL', `http=${response?.status()} form=${hasForm} overflow-x=${extra}`);
+    const context = await browser.newContext({ viewport });
+    try {
+      const page = await context.newPage();
+      const recovery = '/' + area + '/recuperar';
+      const response = await page.goto(BASE + '/' + area + '/' + privatePaths[area], { waitUntil: 'networkidle' });
+      const loginPath = new URL(page.url()).pathname;
+      await page.locator('input[name="email"]').waitFor({ state: 'visible', timeout: 10000 });
+      const extra = await overflow(page);
+      const hasForm = await page.locator('input[name="email"]').count();
+      const passwords = await page.locator('input[type="password"]').count();
+      const link = page.locator('a[href="' + recovery + '"]');
+      const links = await link.count();
+      const adminSafe = area !== 'admin' || await page.locator('a[href="/admin/criar-conta"]').count() === 0;
+      await shot(page, `S0-entrar-${area}-${label}`);
+      const loginOK = response?.ok() && loginPath === account.path && hasForm === 1 && passwords === 1 && links === 1 && extra <= 1 && adminSafe;
+      record(`S0.${area}.${label}`, `Visitante chega à entrada de ${area} (${label})`, loginOK ? 'PASS' : 'FAIL', `http=${response?.status()} overflow-x=${extra}`);
+      if (!loginOK) {
+        record(`S0r.${area}.${label}`, 'Navegação para recuperação', 'FAIL', 'pré-condição de entrada falhou');
+        continue;
+      }
+      await link.click();
+      await page.waitForURL(url => url.origin === new URL(BASE).origin && url.pathname === recovery, { timeout: 10000 });
+      await page.locator('input[name="email"]').waitFor({ state: 'visible', timeout: 10000 });
+      const recoveryExtra = await overflow(page);
+      const recoveryForm = await page.locator('input[name="email"]').count();
+      await shot(page, `S0-recuperar-${area}-${label}`);
+      record(`S0r.${area}.${label}`, `Recuperação de ${area} (${label})`, recoveryForm === 1 && recoveryExtra <= 1 ? 'PASS' : 'FAIL', `form=${recoveryForm} overflow-x=${recoveryExtra}`);
+    } catch {
+      record(`S0erro.${area}.${label}`, 'Entrada ou recuperação', 'FAIL', 'navegação ou verificação não concluída');
+    } finally {
+      await context.close();
+    }
   }
-  await context.close();
 }
 
 // ---- S1 login por perfil ---------------------------------------------------------------------------------------------------
