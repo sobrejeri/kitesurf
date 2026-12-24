@@ -1,0 +1,46 @@
+name: Vento WebKit isolated chat
+on:
+  pull_request:
+    branches: ['fix/vento-chat-reserva-2412']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pnpm install --frozen-lockfile
+      - run: node --experimental-strip-types scripts/test-chat-dock.mjs
+      - name: Run WebKit with isolated chat
+        run: |
+          set -eu
+          mkdir -p isolated/src/app/actions
+          cp package.json tsconfig.json postcss.config.* isolated/
+          cp -r src/lib src/components src/data isolated/src/
+          cp src/app/globals.css isolated/src/app/
+          cp scripts/webkit-review.mjs isolated/
+          cd isolated
+          mkdir browser
+          npm install --prefix browser --ignore-scripts --no-fund --no-audit playwright@1.56.1
+          browser/node_modules/.bin/playwright install --with-deps webkit
+          cat > src/app/page.tsx <<'END'
+          import {FloatingChat} from '@/components/floating-chat';
+          export default function Page(){return <FloatingChat area="aluno" viewerId="test"/>}
+          END
+          echo "import './globals.css'; export default function Root({children}){return <html lang='pt-BR'><body>{children}</body></html>}" >src/app/layout.tsx
+          ../node_modules/.bin/next dev --webpack -H 127.0.0.1 -p 3091 > /tmp/next-test.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true; tail -40 /tmp/next-test.log' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3091/ -o /dev/null
+          node webkit-review.mjs
