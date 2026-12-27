@@ -26,7 +26,7 @@ try{
     assert.throws(()=>createCheckpointStore({path}).load(base),'the eager load really would fail');
     const OUT=join(root,path===absent?'missing-out':'corrupt-out');mkdirSync(OUT);
     const results=[];let exitCode;
-    const context={URL,ACCOUNTS,BASE:base,OUT,VIEWPORTS:{pc:{width:1280,height:900}},WRITE:true,results,
+    const context={URL,ACCOUNTS,BASE:base,OUT,VIEWPORTS:{celular:{width:390,height:844},pc:{width:1280,height:900}},WRITE:true,results,
       join,writeFileSync,runPriorityScenario,createCheckpointStore,createWriteEvidence,
       process:{env:{E2E_CONFIRM_NO_CHARGE:'sim',E2E_RESUME_CHECKPOINT:path},exit(code){exitCode=code;}},
       record(id,titulo,status,detalhe=''){results.push({id,titulo,status,detalhe});},shot:async()=>{},overflow:async()=>0,
@@ -36,8 +36,8 @@ try{
     await vm.runInNewContext('(async()=>{'+source+'})()',context);
     assert.equal(exitCode,0);
     const report=JSON.parse(readFileSync(join(OUT,'resultado.json'),'utf8'));
-    assert.equal(report.results.filter(row=>/^S0\./.test(row.id)&&row.status==='PASS').length,8);
-    assert.equal(report.results.filter(row=>/^S0r\./.test(row.id)&&row.status==='PASS').length,8);
+    assert.equal(report.results.filter(row=>/^S0\./.test(row.id)&&row.status==='PASS').length,12);
+    assert.equal(report.results.filter(row=>/^S0r\./.test(row.id)&&row.status==='PASS').length,12);
     assert.equal(report.summary.gravou_dados,false);
     assert.equal(report.summary.tentativas_sem_confirmacao,0);
     assert.equal(report.results.filter(row=>/^P[1-9]$/.test(row.id)&&row.status==='BLOQUEADO').length,9);
