@@ -9,7 +9,7 @@ import {businessCoreEnabled} from '../lib/business/core-feature.ts';
  */
 export const INSTRUCTOR_NAV: readonly WorkspaceNavItem[] = [
   ...(businessCoreEnabled()?[{group:'Trabalho',label:'Empresas',href:'/instrutor/empresa',icon:'users' as const}]:[]),
-  { group: 'Trabalho', label: 'Meu dia', href: '/instrutor/hoje', icon: 'sun', tab: true },
+  { group: 'Trabalho', label: 'Operações', href: '/instrutor/hoje', icon: 'sun', tab: true },
   { group: 'Trabalho', label: 'Receber solicitação', href: '/instrutor/solicitacao', icon: 'bell' },
   { group: 'Trabalho', label: 'Realizar e registrar aula', href: '/instrutor/aula', icon: 'kite', tab: true },
   { group: 'Trabalho', label: 'Agenda e bloqueios', href: '/instrutor/agenda', icon: 'calendar' },

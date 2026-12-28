@@ -386,6 +386,7 @@ export function WorkspaceShell({
   signOut,
   areas,
   brandSubtitle,
+  chatHref,
 }: {
   children: React.ReactNode;
   workspace: string;
@@ -395,6 +396,8 @@ export function WorkspaceShell({
   areas?: readonly { label: string; href: string }[];
   /** Word under the logo, e.g. "Admin". */
   brandSubtitle?: string;
+  /** Atalho de conversas no cabeçalho (ao lado do sino), para quem conversa o dia todo, como o Instrutor. */
+  chatHref?: string;
 }) {
   const pathname = usePathname();
   const current = nav.find((item) => isActive(pathname, item));
@@ -466,9 +469,14 @@ export function WorkspaceShell({
         tone="navy"
         trailing={
           <span className="flex items-center gap-1.5">
+            {chatHref ? (
+              <Link href={chatHref} aria-label="Abrir conversas" className="press grid h-11 w-11 place-items-center rounded-full text-white">
+                <Icon name="chat" className="!h-[22px] !w-[22px]" />
+              </Link>
+            ) : null}
             {alertsHref ? (
               <Link href={alertsHref} aria-label={alertsLabel}
-                className="press relative grid h-10 w-10 place-items-center rounded-full text-white">
+                className="press relative grid h-11 w-11 place-items-center rounded-full text-white">
                 <Icon name="bell" className="!h-[22px] !w-[22px]" />
                 <UnreadDot count={unread} ring="ring-[#0b1220]" />
               </Link>
@@ -492,6 +500,12 @@ export function WorkspaceShell({
             ) : null}
           </p>
           <div className="flex shrink-0 items-center gap-3">
+            {chatHref ? (
+              <Link href={chatHref} aria-label="Abrir conversas"
+                className="press grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-label hover:bg-sand">
+                <Icon name="chat" className="!h-[19px] !w-[19px]" />
+              </Link>
+            ) : null}
             {areas && areas.length > 1 ? (
               <nav aria-label="Áreas" className="flex rounded-[10px] bg-sand p-1 text-[12px]">
                 {areas.map((area) => {
