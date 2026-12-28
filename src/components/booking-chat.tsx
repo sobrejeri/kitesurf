@@ -86,7 +86,7 @@ export async function BookingChat({ bookingId, area, before }: { bookingId: stri
           </Link>
         ) : null}
         <Link href={area === 'aluno' ? '/aluno/reserva/' + booking.id : '/instrutor/aula'}
-          className="press inline-flex min-h-9 shrink-0 items-center rounded-full border border-line-ghost px-3 text-[12.5px] font-semibold text-brand hover:bg-brand-wash">
+          className="press inline-flex min-h-11 md:min-h-9 shrink-0 items-center rounded-full border border-line-ghost px-3 text-[12.5px] font-semibold text-brand hover:bg-brand-wash">
           {area === 'aluno' ? 'Ver reserva' : 'Aulas'}
         </Link>
       </header>

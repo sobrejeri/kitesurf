@@ -98,14 +98,14 @@ export function ProtectionMonitor({
 
       {admin && items.length ? (
         <a href="#historico-ocorrencias"
-          className="press mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-ghost px-4 text-[13px] font-semibold text-brand">
+          className="press mt-4 inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-full border border-line-ghost px-4 text-[13px] font-semibold text-brand">
           Conferir os relatos disponíveis
         </a>
       ) : null}
 
       {!admin && items.length ? (
         <a href="#registrar-ocorrencia"
-          className="press mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-ghost px-4 text-[13px] font-semibold text-brand">
+          className="press mt-4 inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-full border border-line-ghost px-4 text-[13px] font-semibold text-brand">
           Registrar ou complementar um relato
         </a>
       ) : null}

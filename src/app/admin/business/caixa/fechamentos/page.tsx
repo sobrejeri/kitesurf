@@ -27,7 +27,7 @@ export default async function ClosingsPage({ searchParams }: { searchParams: Pro
           { key: 'e', header: 'Esperado', cell: (r) => formatMoney(r.c.expectedCents), className: 'tabular' },
           { key: 'c', header: 'Contado', cell: (r) => formatMoney(r.c.countedCents), className: 'tabular' },
           { key: 'x', header: 'Situação', cell: (r) => <Badge tone={r.c.rec.status === 'ok' ? 'success' : r.c.rec.status === 'surplus' ? 'warning' : 'danger'}>{r.c.rec.status === 'ok' ? 'Sem diferença' : `${r.c.rec.status === 'surplus' ? 'Sobra' : 'Falta'} ${formatMoney(Math.abs(r.c.rec.differenceCents))}`}</Badge> },
-          { key: 'a', header: 'Arquivos', cell: (r) => <span className="flex gap-3"><a href={`/admin/business/caixa/fechamentos/${r.id}/arquivo?formato=xlsx`} className="font-semibold text-brand underline">Excel</a><a href={`/admin/business/caixa/fechamentos/${r.id}/arquivo?formato=pdf`} className="font-semibold text-brand underline">PDF</a></span> },
+          { key: 'a', header: 'Arquivos', cell: (r) => <span className="flex gap-3"><a href={`/admin/business/caixa/fechamentos/${r.id}/arquivo?formato=xlsx`} className="inline-flex min-h-11 items-center font-semibold text-brand underline">Excel</a><a href={`/admin/business/caixa/fechamentos/${r.id}/arquivo?formato=pdf`} className="inline-flex min-h-11 items-center font-semibold text-brand underline">PDF</a></span> },
         ]} />
     </>
   );

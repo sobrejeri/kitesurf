@@ -228,7 +228,7 @@ export function Agenda({ subtitle, perspective }: { subtitle: string; perspectiv
                 <Button variant="ghost" size="sm" icon="clock">
                   Bloquear horário
                 </Button>
-                <Link href="/instrutor/disponibilidade" className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line-ghost bg-surface px-3.5 text-[12px] font-[550] text-brand">
+                <Link href="/instrutor/disponibilidade" className="inline-flex min-h-11 md:min-h-9 items-center gap-2 rounded-full border border-line-ghost bg-surface px-3.5 text-[12px] font-[550] text-brand">
                   Turnos
                 </Link>
               </>

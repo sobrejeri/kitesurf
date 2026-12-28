@@ -16,7 +16,7 @@ export default async function CompanyPaymentsPage() {
   const viewer = await requireRole(['instructor'], '/instrutor/financeiro/recebimentos');
   if (viewer.role !== 'instructor') return <Note>Esta área é destinada ao próprio instrutor.</Note>;
   if (process.env.NEXT_PUBLIC_VENTO_BUSINESS_PAYMENTS_ENABLED !== 'true') {
-    return <><AdminTitle title="Recebimentos de escolas" subtitle="Acompanhe os pagamentos feitos pelas escolas fora do VentoKite." /><Note className="mt-4">Os recebimentos de escolas ainda não estão disponíveis.</Note><Link href="/instrutor/financeiro" className="mt-4 inline-block text-brand underline">Voltar ao financeiro</Link></>;
+    return <><AdminTitle title="Recebimentos de escolas" subtitle="Acompanhe os pagamentos feitos pelas escolas fora do VentoKite." /><Note className="mt-4">Os recebimentos de escolas ainda não estão disponíveis.</Note><Link href="/instrutor/financeiro" className="mt-4 inline-flex min-h-11 items-center text-brand underline">Voltar ao financeiro</Link></>;
   }
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from('company_instructor_payments')
@@ -45,6 +45,6 @@ export default async function CompanyPaymentsPage() {
       </li>)}</ul>}
       {data?.length === 100 ? <p className="mt-3 text-sm text-muted">Exibindo os 100 registros mais recentes.</p> : null}
     </Panel>
-    <Link href="/instrutor/financeiro" className="mt-4 inline-block text-brand underline">Voltar ao financeiro</Link>
+    <Link href="/instrutor/financeiro" className="mt-4 inline-flex min-h-11 items-center text-brand underline">Voltar ao financeiro</Link>
   </>;
 }

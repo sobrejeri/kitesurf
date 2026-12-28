@@ -33,7 +33,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
 export function CartLink() {
   const { items } = useCart(); const n = items.reduce((s, i) => s + itemQuantity(i), 0);
-  return <Link href="/admin/business/lojinha/vitrine/carrinho" className="press inline-flex min-h-9 items-center rounded-full border border-line-ghost px-3.5 text-[13px] font-semibold text-brand">Carrinho ({n})</Link>;
+  return <Link href="/admin/business/lojinha/vitrine/carrinho" className="press inline-flex min-h-11 md:min-h-9 items-center rounded-full border border-line-ghost px-3.5 text-[13px] font-semibold text-brand">Carrinho ({n})</Link>;
 }
 
 let seq = 0; const newId = () => `c${Date.now().toString(36)}${seq++}`;

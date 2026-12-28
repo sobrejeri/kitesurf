@@ -80,7 +80,7 @@ export function CashSettings() {
           <Field label="Impressora (nome)"><input value={r.printer} onChange={(x) => patch(u.id, { printer: x.target.value.slice(0, 40) })} placeholder="Ex.: Térmica balcão" className={inputClass} /></Field>
           <Field label="Papel"><select value={r.width} onChange={(x) => patch(u.id, { width: x.target.value })} className={inputClass}><option value="58">58 mm (32 colunas)</option><option value="80">80 mm (48 colunas)</option></select></Field>
           <div className="sm:col-span-3"><p className="mb-1.5 text-[13px] font-medium text-ink">Imprimir nesta impressora</p><div className="flex flex-wrap gap-2">{PRINT_PURPOSES.map((p) => (
-            <label key={p.id} className={`press cursor-pointer rounded-full border px-3 py-1.5 text-[12.5px] font-semibold ${r.purposes.includes(p.id) ? 'border-brand bg-brand-soft text-brand' : 'border-line-ghost text-muted'}`}>
+            <label key={p.id} className={`press inline-flex min-h-11 cursor-pointer items-center rounded-full border px-3 md:min-h-9 text-[12.5px] font-semibold ${r.purposes.includes(p.id) ? 'border-brand bg-brand-soft text-brand' : 'border-line-ghost text-muted'}`}>
               <input type="checkbox" className="sr-only" checked={r.purposes.includes(p.id)} onChange={() => patch(u.id, { purposes: r.purposes.includes(p.id) ? r.purposes.filter((x) => x !== p.id) : [...r.purposes, p.id] })} />{p.label}</label>))}</div></div>
         </fieldset>); })}
       {done ? <Note icon="check">Configuração válida. {NOTE}</Note> : null}

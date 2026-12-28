@@ -60,7 +60,7 @@ export function AdminTestMeetingFields({
               <strong className="text-[13px] text-ink">Encontro {index + 1}</strong>
               {slots.length > 1 ? (
                 <button type="button" onClick={() => removeSlot(slot.id)}
-                  className="min-h-10 px-2 text-[12px] font-semibold text-brand">
+                  className="min-h-11 md:min-h-10 px-2 text-[12px] font-semibold text-brand">
                   Remover
                 </button>
               ) : null}

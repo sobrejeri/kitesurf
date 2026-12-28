@@ -21,7 +21,7 @@ export function KiteLevelEditor({ reported, assessed, ready }: {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 text-left"
+        className="flex min-h-11 w-full items-center gap-3 text-left"
       >
         <span className="min-w-0 flex-1 text-[12px] font-bold text-ink">Meu nível no kitesurf</span>
         <span className="flex shrink-0 items-center gap-1 text-[12px] font-bold text-brand">

@@ -45,7 +45,7 @@ export function CampaignForm() {
       <Field label="Validade (dias)"><input value={v.days} onChange={set('days')} inputMode="numeric" className={inputClass} /><Err m={e.days} /></Field>
       <div className="sm:col-span-2"><Field label="Descrição"><input value={v.description} onChange={set('description')} className={inputClass} autoComplete="off" /><Err m={e.description} /></Field></div>
       <fieldset className="grid gap-2 sm:col-span-2"><legend className="text-[12px] font-medium text-label">Itens da campanha</legend>
-        <div className="grid gap-1.5 sm:grid-cols-2">{OFFERS.map((o) => <label key={o} className="flex min-h-9 items-center gap-2 text-[13px] text-ink"><input type="checkbox" checked={refs.includes(o)} onChange={(x) => { setDone(false); setRefs(x.target.checked ? [...refs, o] : refs.filter((r) => r !== o)); }} />{offerKind(o)} · {offerName(o)}</label>)}</div><Err m={e.refs} /></fieldset>
+        <div className="grid gap-1.5 sm:grid-cols-2">{OFFERS.map((o) => <label key={o} className="flex min-h-11 md:min-h-9 items-center gap-2 text-[13px] text-ink"><input type="checkbox" checked={refs.includes(o)} onChange={(x) => { setDone(false); setRefs(x.target.checked ? [...refs, o] : refs.filter((r) => r !== o)); }} />{offerKind(o)} · {offerName(o)}</label>)}</div><Err m={e.refs} /></fieldset>
       <div className="grid gap-3 sm:col-span-2">{done ? <Note icon="check">Campanha válida. {NOTE}</Note> : null}<Button type="submit" className="justify-self-start">Validar campanha</Button></div>
     </form>
   );

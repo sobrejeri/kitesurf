@@ -57,7 +57,7 @@ export function AdminTaxIdCorrection({ profileId, state }: { profileId: string; 
   if (state.status === 'unavailable') return null;
   return (
     <details className="group mt-3 rounded-[14px] border border-line px-4 py-2">
-      <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 md:min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
         {state.status === 'saved' ? 'Corrigir CPF ou CNPJ' : 'Cadastrar CPF ou CNPJ pela equipe'}
         <Icon name="chevronDown" className="!h-4 !w-4 text-muted transition-transform group-open:rotate-180" />
       </summary>

@@ -19,7 +19,7 @@ export default async function LessonHistory({ searchParams }: { searchParams: Pr
   const rows = historyInScope(new Set(unitsInScope(scope).map((u) => u.id)), inst, status);
   const base: Record<string, string> = scope.unidade ? { unidade: scope.unidade } : scope.cidade ? { cidade: scope.cidade } : {};
   const keep = { ...base, ...(inst ? { instrutor: inst } : {}), ...(status ? { status } : {}) };
-  const chip = (href: string, label: string, on: boolean) => <Link key={href + label} href={href} aria-current={on ? 'page' : undefined} className={`press inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
+  const chip = (href: string, label: string, on: boolean) => <Link key={href + label} href={href} aria-current={on ? 'page' : undefined} className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
   const P = '/admin/business/instrutores/historico';
   return (
     <>

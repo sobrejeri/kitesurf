@@ -21,7 +21,7 @@ export default async function AvailabilityPage({ searchParams }: { searchParams:
       <DemoBanner />
       <PageHead title="Disponibilidade e horários" subtitle="Uma agenda só por instrutor, somando todas as unidades e escolas." />
       <SectionTabs label="Seções de instrutores" tabs={INSTRUCTOR_TABS} active="/admin/business/instrutores/disponibilidade" />
-      <nav aria-label="Instrutor" className="mb-3 flex flex-wrap gap-1.5">{active.map((a) => <Link key={a.id} href={`/admin/business/instrutores/disponibilidade?instrutor=${a.id}`} aria-current={i?.id === a.id ? 'page' : undefined} className={`press inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${i?.id === a.id ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{a.name}</Link>)}</nav>
+      <nav aria-label="Instrutor" className="mb-3 flex flex-wrap gap-1.5">{active.map((a) => <Link key={a.id} href={`/admin/business/instrutores/disponibilidade?instrutor=${a.id}`} aria-current={i?.id === a.id ? 'page' : undefined} className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${i?.id === a.id ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{a.name}</Link>)}</nav>
       {i ? (
         <div className="grid gap-3">
           {Array.from({ length: 7 }, (_, d) => d).map((d) => { const wins = windowsOf(i.id, weekdayOf(ctx, d)); const busy = busyOf(i.id, d); const free = freeStarts(i.id, d, 60, ctx);

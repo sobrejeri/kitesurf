@@ -25,7 +25,7 @@ export default async function StockReportsPage({ searchParams }: { searchParams:
         <DataTable rows={[...done].sort((a, b) => b.dayOffset - a.dayOffset)} page={1} pageSize={10} hrefForPage={() => '#'} empty="Nenhum aluguel neste filtro."
           columns={[{ key: 'd', header: 'Data', cell: (r) => dayLabel(r.dayOffset), className: 'tabular' }, { key: 'e', header: 'Equipamento', cell: (r) => <span className="font-semibold">{EQUIPMENT.find((e) => e.id === r.equipmentId)?.code}</span> }, { key: 'c', header: 'Cliente', cell: (r) => r.customer }, { key: 'h', header: 'Horas', cell: (r) => String(r.hours), className: 'tabular' }, { key: 'v', header: 'Valor', cell: (r) => formatMoney(r.priceCents), className: 'tabular' }]} />
       </Panel>
-      <div className="mt-4 flex flex-wrap gap-2"><a href={file('xlsx')} className="press inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-[13px] font-semibold text-on-brand">Baixar Excel (.xlsx)</a><a href={file('pdf')} className="press inline-flex min-h-10 items-center rounded-full bg-brand px-4 text-[13px] font-semibold text-on-brand">Baixar PDF</a></div>
+      <div className="mt-4 flex flex-wrap gap-2"><a href={file('xlsx')} className="press inline-flex min-h-11 md:min-h-10 items-center rounded-full bg-brand px-4 text-[13px] font-semibold text-on-brand">Baixar Excel (.xlsx)</a><a href={file('pdf')} className="press inline-flex min-h-11 md:min-h-10 items-center rounded-full bg-brand px-4 text-[13px] font-semibold text-on-brand">Baixar PDF</a></div>
     </>
   );
 }

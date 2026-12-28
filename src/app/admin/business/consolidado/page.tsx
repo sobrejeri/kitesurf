@@ -13,7 +13,7 @@ export default async function Consolidated({ searchParams }: { searchParams: Pro
   const params = await searchParams; const as = typeof params.como === 'string' ? employeeById(params.como) : undefined;
   const viewer = as ?? employeeById('f-1'); const units = as ? unitsVisibleTo(as) : UNITS;
   const rows = consolidatedRows(units); const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((n, r) => n + f(r), 0);
-  const chip = (id: string, label: string, on: boolean) => <Link key={id} href={id ? `/admin/business/consolidado?como=${id}` : '/admin/business/consolidado'} aria-current={on ? 'page' : undefined} className={`press inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
+  const chip = (id: string, label: string, on: boolean) => <Link key={id} href={id ? `/admin/business/consolidado?como=${id}` : '/admin/business/consolidado'} aria-current={on ? 'page' : undefined} className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
   return (
     <>
       <DemoBanner />

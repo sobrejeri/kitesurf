@@ -127,7 +127,7 @@ export default async function AffiliateProfilePage(){
           <div className="h-full rounded-full bg-brand" style={{width:`${progress.percentage??0}%`}}/>
         </div>
         <details className="group mt-3" open={!progress.ready}>
-          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 md:min-h-10 cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
             O que falta
             <Icon name="chevronDown" className="!h-4 !w-4 text-muted transition-transform group-open:rotate-180"/>
           </summary>
@@ -227,7 +227,7 @@ export default async function AffiliateProfilePage(){
             {viewer.email??'E-mail não informado'}
           </p>
           <form action={signOut}>
-            <button type="submit" className="press inline-flex min-h-10 items-center gap-2 rounded-full border border-line-ghost px-4 text-[13px] font-semibold text-danger hover:bg-danger-soft">
+            <button type="submit" className="press inline-flex min-h-11 md:min-h-10 items-center gap-2 rounded-full border border-line-ghost px-4 text-[13px] font-semibold text-danger hover:bg-danger-soft">
               <Icon name="logout" className="!h-4 !w-4"/> Sair da conta
             </button>
           </form>

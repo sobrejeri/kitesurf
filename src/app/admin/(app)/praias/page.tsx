@@ -22,7 +22,7 @@ export default async function BeachesAdminPage() {
         title="Praias e localizações"
         subtitle={`${beaches.length} localizações`}
         action={
-          <a href="#nova-praia" className="btn-primary press inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 !text-[13px] text-white">
+          <a href="#nova-praia" className="btn-primary press inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 !text-[13px] text-white md:min-h-10">
             <Icon name="plus" className="!h-4 !w-4" /> Nova praia
           </a>
         }

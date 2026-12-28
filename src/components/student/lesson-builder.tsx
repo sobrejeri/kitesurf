@@ -240,7 +240,7 @@ export function LessonBuilder({
                   type="button"
                   onClick={() => setEditing(!editing)}
                   aria-expanded={editing}
-                  className="press flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-bold text-brand"
+                  className="press flex min-h-11 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-bold text-brand"
                 >
                   <Icon name="edit" className="!h-4 !w-4" />
                   {editing ? 'Pronto' : 'Editar'}
@@ -279,7 +279,7 @@ export function LessonBuilder({
                 type="button"
                 onClick={() => setShowCurriculum(!showCurriculum)}
                 aria-expanded={showCurriculum}
-                className="flex w-full items-center gap-3 text-left"
+                className="flex min-h-11 w-full items-center gap-3 text-left"
               >
                 <span className="min-w-0 flex-1 text-[14px] font-extrabold text-ink">
                   O que esta aula oferece · {KITE_LEVEL_BADGES[level].label}
@@ -584,7 +584,7 @@ export function LessonBuilder({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="press inline-flex min-h-10 items-center justify-center gap-1.5 px-2 text-[13px] font-semibold text-[#8beaf0] underline-offset-4 hover:underline focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-[#00e1ee] focus-visible:outline-offset-2"
+                  className="press inline-flex min-h-11 md:min-h-10 items-center justify-center gap-1.5 px-2 text-[13px] font-semibold text-[#8beaf0] underline-offset-4 hover:underline focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-[#00e1ee] focus-visible:outline-offset-2"
                 >
                   <Icon name="back" className="!h-4 !w-4" />
                   Voltar e editar aula

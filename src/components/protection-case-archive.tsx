@@ -50,13 +50,13 @@ function ArchivePager({
     <nav aria-label={section==='ocPagina'?'Páginas das ocorrências':'Páginas das manifestações'}
       className="flex gap-2">
       {previous
-        ? <a className="press inline-flex min-h-9 items-center rounded-full border border-line-ghost px-3.5 font-semibold text-brand"
+        ? <a className="press inline-flex min-h-11 md:min-h-9 items-center rounded-full border border-line-ghost px-3.5 font-semibold text-brand"
           href={protectionArchiveUrl(area,params,section,page-1)}>Anterior</a>
-        : <span aria-disabled="true" className="inline-flex min-h-9 items-center rounded-full border border-line px-3.5 opacity-50">Anterior</span>}
+        : <span aria-disabled="true" className="inline-flex min-h-11 md:min-h-9 items-center rounded-full border border-line px-3.5 opacity-50">Anterior</span>}
       {next
-        ? <a className="press inline-flex min-h-9 items-center rounded-full border border-line-ghost px-3.5 font-semibold text-brand"
+        ? <a className="press inline-flex min-h-11 md:min-h-9 items-center rounded-full border border-line-ghost px-3.5 font-semibold text-brand"
           href={protectionArchiveUrl(area,params,section,page+1)}>Próxima</a>
-        : <span aria-disabled="true" className="inline-flex min-h-9 items-center rounded-full border border-line px-3.5 opacity-50">Próxima</span>}
+        : <span aria-disabled="true" className="inline-flex min-h-11 md:min-h-9 items-center rounded-full border border-line px-3.5 opacity-50">Próxima</span>}
     </nav>
   </div>;
 }
@@ -170,11 +170,11 @@ export async function ProtectionCaseArchive({
             className={inputClass}/>
         </div>
         <button type="submit"
-          className="min-h-10 rounded-xl bg-brand px-4 text-[12px] font-bold text-white">
+          className="min-h-11 md:min-h-10 rounded-xl bg-brand px-4 text-[12px] font-bold text-white">
           Buscar
         </button>
         {codeSearch ? <a href={`/${area}/ocorrencias#arquivo-protege`}
-          className="min-h-10 content-center text-[12px] font-semibold text-brand underline">
+          className="min-h-11 md:min-h-10 content-center text-[12px] font-semibold text-brand underline">
           Limpar busca
         </a>:null}
       </form>

@@ -66,7 +66,7 @@ export default async function PromotePage() {
                       <CopyButton value={message.text} label="Copiar texto" copiedLabel="Texto copiado" variant="ghost" />
                       {message.id === 'whatsapp' ? (
                         <a href={`https://wa.me/?text=${encodeURIComponent(message.text)}`} target="_blank" rel="noopener noreferrer"
-                          className="press inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-brand-wash">
+                          className="press inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-brand hover:bg-brand-wash">
                           Abrir no WhatsApp <Icon name="arrow" className="!h-4 !w-4" />
                         </a>
                       ) : null}

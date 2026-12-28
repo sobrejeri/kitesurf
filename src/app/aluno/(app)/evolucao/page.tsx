@@ -273,7 +273,7 @@ export default async function ProgressPage({
           <section className="mt-5 rounded-[22px] border border-line bg-surface p-4">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-[18px] font-bold text-ink">Histórico de aulas</h2>
-              <Link href="/aluno/aulas" className="flex items-center gap-1.5 text-[12px] font-semibold text-brand">
+              <Link href="/aluno/aulas" className="flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-brand">
                 Minhas aulas <Icon name="arrow" className="!h-4 !w-4" />
               </Link>
             </div>

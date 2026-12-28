@@ -225,7 +225,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 {meetingPoint.details ? <p className="mt-1 text-[12px] text-muted">{meetingPoint.details}</p> : null}
                 <a href={`https://www.google.com/maps?q=${meetingPoint.latitude},${meetingPoint.longitude}`}
                   target="_blank" rel="noopener noreferrer"
-                  className="vento-voucher-map press mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#9fd3df] px-3.5 text-[13px] font-semibold text-brand">
+                  className="vento-voucher-map press mt-3 inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-full border border-[#9fd3df] px-3.5 text-[13px] font-semibold text-brand">
                   <Icon name="pin" className="!h-4 !w-4" /> Abrir no mapa
                 </a>
               </div>

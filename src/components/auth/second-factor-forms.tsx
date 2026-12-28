@@ -40,7 +40,7 @@ function Setup({ uri, secret }: { uri: string; secret: string }) {
         ou copie a chave.
         <div className="mt-3"><SecretQR uri={uri} /></div>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <a href={uri} className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-ghost px-4 text-[13px] font-semibold text-brand">
+          <a href={uri} className="press inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-full border border-line-ghost px-4 text-[13px] font-semibold text-brand">
             <Icon name="arrow" className="!h-4 !w-4" /> Abrir no app autenticador
           </a>
           <CopyButton value={secret} label="Copiar chave" copiedLabel="Chave copiada" variant="ghost" />

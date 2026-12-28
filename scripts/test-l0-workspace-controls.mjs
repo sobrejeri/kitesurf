@@ -48,5 +48,7 @@ assert.match(badge, /\$\{tones\[tone\]\}/,
   'Status badges must preserve their existing theme-based color variants');
 const buttons = ui.split('export function buttonClass(')[1]?.split('interface ButtonProps')[0] ?? '';
 assert.match(buttons, /min-h-12/, 'Retain approved 48px mobile primary tap target');
-assert.match(buttons, /min-h-10/, 'Retain existing compact control size');
+// Compacto: 44px no celular (alvo de toque) e a altura densa de sempre no PC (md:min-h-9).
+assert.match(buttons, /'min-h-11 px-4[^']*md:min-h-9/, 'Compact control is 44px on phones and keeps the dense 36px on desktop');
+assert.doesNotMatch(buttons, /min-h-10/, 'No phone control below the 44px touch target');
 console.log('PASS: Admin, Instructor, Partner and Student route matching; responsive badge and unchanged button sizing');

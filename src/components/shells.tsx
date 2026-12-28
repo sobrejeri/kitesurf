@@ -27,7 +27,7 @@ import { studentSafeBackHref } from '@/lib/student-safe-back';
 
 export function Logo({ size = 'md' }: { size?: 'md' | 'sm' }) {
   return (
-    <Link href="/" className="inline-flex min-w-0 items-center" aria-label="VentoKite — início">
+    <Link href="/" className="inline-flex min-h-11 min-w-0 items-center" aria-label="VentoKite — início">
       <OfficialLogo compact={size === 'sm'} />
     </Link>
   );

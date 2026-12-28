@@ -32,7 +32,7 @@ export function AdminTitle({
 /** A small primary pill button for the title's right side ("+ Nova praia"). */
 export function TitleAction({ href, label, icon = 'plus' }: { href: string; label: string; icon?: IconName }) {
   return (
-    <Link href={href} className="btn-primary press inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 !text-[13px] text-white">
+    <Link href={href} className="btn-primary press inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 !text-[13px] text-white md:min-h-10">
       <Icon name={icon} className="!h-4 !w-4" />
       {label}
     </Link>
@@ -117,7 +117,7 @@ export function Panel({
 
 export function PanelLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
+    <Link href={href} className="flex min-h-11 items-center gap-1 text-[13px] font-semibold text-brand hover:underline md:min-h-8">
       {label} <Icon name="chevron" className="!h-4 !w-4" />
     </Link>
   );
