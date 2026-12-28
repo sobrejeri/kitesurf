@@ -20,7 +20,35 @@ export function sandboxLink(value: unknown) {
   } catch { return null; }
 }
 
-export function checkoutPayload(reference: string, amount: number, expires: string, origin: string, now = Date.now()) {
+/** Link do Checkout Pro de PRODUÇÃO: só o domínio e o caminho oficiais, com o pref_id da própria preferência. */
+export function liveLink(value: unknown) {
+  const {id, init_point: url} = record(value);
+  if (typeof id !== 'string' || !MP_PREF.test(id) || typeof url !== 'string') return null;
+  try {
+    const target = new URL(url);
+    if (target.origin !== 'https://www.mercadopago.com.br' || target.username || target.password
+      || target.pathname !== '/checkout/v1/redirect' || target.hash
+      || target.searchParams.getAll('pref_id').length !== 1 || target.searchParams.get('pref_id') !== id) return null;
+    return {id,url:target.href};
+  } catch { return null; }
+}
+
+export interface PayloadOptions {
+  /** Parcelas máximas no crédito (1 a 12). */
+  maxInstallments?: number;
+  /** Volta do comprador após pagar: página da própria reserva, no mesmo site. */
+  backUrl?: string;
+}
+
+export function checkoutPayload(reference: string, amount: number, expires: string, origin: string, now = Date.now(), options: PayloadOptions = {}) {
+  const max = options.maxInstallments ?? SANDBOX_MAX_INSTALLMENTS;
+  if (!Number.isInteger(max) || max < 1 || max > SANDBOX_MAX_INSTALLMENTS) throw Error('Invalid installments');
+  let back: string | null = null;
+  if (options.backUrl !== undefined) {
+    const u = new URL(options.backUrl);
+    if (u.protocol !== 'https:' || u.origin !== origin || u.username || u.password || u.hash) throw Error('Invalid return address');
+    back = u.href;
+  }
   const end = Date.parse(expires);
   if (!CHECKOUT_REFERENCE.test(reference) || !Number.isSafeInteger(amount) || amount < 1
     || amount > 2147483647 || !Number.isFinite(end) || end <= now) throw Error('Invalid payment snapshot');
@@ -29,8 +57,9 @@ export function checkoutPayload(reference: string, amount: number, expires: stri
     expires: true, expiration_date_from:new Date(now).toISOString(),expiration_date_to:new Date(end).toISOString(),
     notification_url:origin + '/api/mercadopago/webhook?source_news=webhooks',
     items:[{id:reference,title:'VentoKite · Aula de kitesurf',currency_id:'BRL',quantity:1,unit_price:amount/100}],
+    ...(back ? {back_urls:{success:back,pending:back,failure:back},auto_return:'approved',statement_descriptor:'VENTOKITE'} : {}),
     payment_methods:{
-      installments:SANDBOX_MAX_INSTALLMENTS, default_installments:1,
+      installments:max, default_installments:1,
       excluded_payment_types:['ticket','atm','debit_card','prepaid_card','account_money','digital_currency','consumer_credits','deferred_debit'].map(id=>({id})),
     },
   };
@@ -47,16 +76,24 @@ export function signedPaymentId(raw: string, signature: string | null, requestId
   return timingSafeEqual(expected,Buffer.from(m[2],'hex')) ? id : null;
 }
 
-export function verifiedReceipt(value: unknown, orderValue: unknown, paymentId:string, collector:string) {
+export interface ReceiptOptions {
+  /** true: pagamento de produção (live_mode verdadeiro). Padrão: sandbox (live_mode falso). */
+  live?: boolean;
+  /** Parcelas máximas aceitas no crédito. */
+  maxInstallments?: number;
+}
+
+export function verifiedReceipt(value: unknown, orderValue: unknown, paymentId:string, collector:string, options: ReceiptOptions = {}) {
+  const live = options.live === true, maxInstallments = options.maxInstallments ?? SANDBOX_MAX_INSTALLMENTS;
   const p = record(value), order = record(orderValue), parent = record(p.order);
   const reference = p.external_reference;
   const installments = p.installments ?? (p.payment_method_id === 'pix' ? 1 : null);
-  if (typeof installments !== 'number' || !Number.isInteger(installments) || installments < 1 || installments > SANDBOX_MAX_INSTALLMENTS) return null;
+  if (typeof installments !== 'number' || !Number.isInteger(installments) || installments < 1 || installments > maxInstallments) return null;
   const method=p.payment_method_id==='pix' && p.payment_type_id==='bank_transfer' && installments===1 ? 'pix'
     : p.payment_type_id==='credit_card' && typeof p.payment_method_id==='string' && p.payment_method_id.trim()!=='' && p.payment_method_id!=='pix' ? 'credit_card' : null;
   const amount=cents(p.transaction_amount);
   const paidAt=typeof p.date_approved==='string' ? Date.parse(p.date_approved) : NaN;
-  if (p.live_mode !== false || p.status !== 'approved' || String(p.id) !== paymentId || !MP_ID.test(paymentId)
+  if (p.live_mode !== live || p.status !== 'approved' || String(p.id) !== paymentId || !MP_ID.test(paymentId)
     || String(p.collector_id) !== collector || String(record(order.collector).id) !== collector
     || p.currency_id !== 'BRL' || typeof reference !== 'string' || !CHECKOUT_REFERENCE.test(reference)
     || order.external_reference !== reference || !MP_ID.test(String(order.id)) || String(parent.id)!==String(order.id)

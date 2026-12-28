@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { confirmValidationLesson } from '@/app/actions/booking';
 import { openMercadoPagoCheckout } from '@/app/actions/mercadopago';
-import { mercadoPagoSettings } from '@/lib/mercadopago-server';
+import { mercadoPagoLiveSettings, mercadoPagoSettings } from '@/lib/mercadopago-server';
 import { VALIDATION_WITHOUT_CHECKOUT } from '@/lib/booking-mode';
 import { rateInstructor } from '@/app/actions/ratings';
 import { ActionForm } from '@/components/action-form';
@@ -62,9 +62,12 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
     .select('stars,comment').eq('booking_id',booking.id).eq('student_id',viewer.id)
     .maybeSingle<{stars:number;comment:string}>() : null;
   const awaiting = booking.status === 'awaiting_payment';
-  const mercadoPago = await mercadoPagoSettings();
+  const [mercadoPago, mercadoPagoLive] = await Promise.all([mercadoPagoSettings(), mercadoPagoLiveSettings()]);
   const testCheckout = Boolean(mercadoPago && booking.is_test);
-  const validationOnly = VALIDATION_WITHOUT_CHECKOUT && !testCheckout;
+  // Recebimento real: só aparece com as credenciais válidas no servidor e só para reserva real. Sem elas, nada muda.
+  const liveCheckout = Boolean(mercadoPagoLive && !booking.is_test);
+  const liveInstallments = mercadoPagoLive?.maxInstallments ?? 1;
+  const validationOnly = VALIDATION_WITHOUT_CHECKOUT && !testCheckout && !liveCheckout;
   const balance = learningBalance([{ ...booking, status: awaiting ? 'confirmed' : booking.status }]);
   // Paid-but-unrecorded minutes the student may reschedule as a make-up lesson.
   // #93: com a interrupção ligada não há pedido de reposição nem "saldo de horas": a continuidade é combinada pelo chat.
@@ -403,6 +406,14 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 <p className="mb-2 text-sm font-semibold">Mercado Pago · Pix ou cartão de crédito à vista ou parcelado. Confira as parcelas e os juros antes de confirmar.</p>
                 <p className="mb-3 text-xs text-muted">Ambiente de teste. Não use dados reais de pagamento.</p>
                 <ActionForm action={openMercadoPagoCheckout} submitLabel="Abrir checkout de teste" wideSubmit>
+                  <input type="hidden" name="bookingId" value={booking.id} />
+                </ActionForm>
+              </section>
+            ) : awaiting && liveCheckout ? (
+              <section className="mt-4 border-t border-line pt-4">
+                <p className="mb-2 text-sm font-semibold">Pague com Pix ou cartão de crédito{liveInstallments > 1 ? `, em até ${liveInstallments}x` : ' à vista'}.</p>
+                <p className="mb-3 text-xs text-muted">Você paga no ambiente seguro do Mercado Pago. O link vale por poucos minutos para segurar o seu horário e a aula é confirmada assim que o pagamento é aprovado.</p>
+                <ActionForm action={openMercadoPagoCheckout} submitLabel="Pagar com Pix ou cartão" wideSubmit>
                   <input type="hidden" name="bookingId" value={booking.id} />
                 </ActionForm>
               </section>

@@ -24,7 +24,7 @@ const GROUPS: readonly { title: string; items: readonly Item[] }[] = [
       { label: 'Praias e localizações', icon: 'pin', href: '/admin/praias' },
       { label: 'Pontos de encontro', icon: 'pin', href: '/admin/pontos' },
       { label: 'Regras de cancelamento', icon: 'shield', href: '/admin/politicas' },
-      { label: 'Checkout e formas de pagamento', icon: 'wallet', status: 'Após validação' },
+      { label: 'Checkout e formas de pagamento', icon: 'wallet', href: '/admin/recebimentos' },
       { label: 'Avisos e pendências da operação', icon: 'bell', href: '/admin/avisos' },
     ],
   },
