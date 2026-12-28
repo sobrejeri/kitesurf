@@ -69,7 +69,7 @@ export function MyLessons({ lessons, initialTab=0, nowMs }: { lessons: readonly 
 
   return (
     <>
-      <div role="tablist" aria-label="Aulas" className="mb-6 flex w-full gap-1 rounded-input bg-[#e2eaec] p-1 sm:w-fit">
+      <div role="tablist" aria-label="Aulas" className="mb-4 flex w-full gap-1 rounded-input bg-[#e2eaec] p-1 sm:w-fit">
         {TABS.map((label, index) => (
           <button key={label} type="button" role="tab" aria-selected={tab === index} onClick={() => setTab(index)}
             className={`min-h-11 flex-1 rounded-[9px] px-7 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-brand ${tab === index ? 'bg-surface text-ink shadow-[0_1px_3px_#0b2a3526]' : 'text-label hover:text-ink'}`}>
@@ -88,24 +88,24 @@ export function MyLessons({ lessons, initialTab=0, nowMs }: { lessons: readonly 
           ) : (
             <>
               {featured ? (
-                <Link href={lessonHref(featured)} className="block rounded-hero bg-aluno-bar p-6 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-7">
+                <Link href={lessonHref(featured)} className="block rounded-card bg-aluno-bar p-4 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:p-5">
                   <span className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="text-[15px] font-bold text-aluno-lime">
                       {Date.parse(featured.startsAt) <= now ? 'Aula de agora' : 'Próxima aula'}{soon ? `, ${soon}` : ''}
                     </strong>
                     <Badge tone={featured.statusTone}>{featured.statusLabel}</Badge>
                   </span>
-                  <span className="mt-4 flex items-center gap-4">
-                    <span className="aluno-number text-[64px] font-bold leading-[.8]">{featured.day}</span>
+                  <span className="mt-2.5 flex items-center gap-3.5">
+                    <span className="aluno-number text-[52px] font-bold leading-[.85]">{featured.day}</span>
                     <span className="min-w-0 flex-1 leading-snug">
                       <span className="block text-[15px] uppercase tracking-[.04em] text-[#c4dbe1]">{featured.month}</span>
-                      <strong className="tabular block text-[20px] font-bold">{featured.time}, {featured.durationLabel}</strong>
-                      <span className="block truncate text-[16px] text-[#c4dbe1]">{featured.beach}</span>
+                      <strong className="tabular block text-[18px] font-bold">{featured.time}, {featured.durationLabel}</strong>
+                      <span className="block truncate text-[15px] text-[#c4dbe1]">{featured.beach}</span>
                     </span>
                     <Icon name="chevron" className="!h-6 !w-6 text-aluno-lime" />
                   </span>
-                  <span className="mt-5 flex items-center gap-3 border-t border-white/15 pt-4 text-[15px]">
-                    <StudentInstructorPhoto name={featured.instructorName} url={featured.instructorPhotoUrl} size={36} />
+                  <span className="mt-3 flex items-center gap-2.5 border-t border-white/15 pt-3 text-[15px]">
+                    <StudentInstructorPhoto name={featured.instructorName} url={featured.instructorPhotoUrl} size={28} />
                     <span className="min-w-0 flex-1 truncate">{featured.instructorName}</span>
                     {featured.evolutionHref ? <span className="font-semibold text-aluno-lime">Ver evolução</span> : null}
                   </span>
@@ -114,7 +114,7 @@ export function MyLessons({ lessons, initialTab=0, nowMs }: { lessons: readonly 
                 <p className="text-[15px] text-muted">Aulas com <strong className="font-semibold text-ink">{oneInstructor}</strong></p>
               ) : null}
               {groups.map((group) => (
-                <section key={group.key} aria-label={group.label} className="mt-8 first:mt-5">
+                <section key={group.key} aria-label={group.label} className="mt-6 first:mt-4">
                   <h2 className="text-[18px]">{group.label} <span className="tabular font-medium text-muted">{group.items.length}</span></h2>
                   <ul className="mt-3 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
                     {group.items.map((lesson) => (

@@ -183,19 +183,21 @@ export default async function ProgressPage({
         </StudentEmpty>
       ) : (
         <>
-          <section aria-labelledby="hours-title" className="rounded-hero border border-line bg-surface p-5 sm:p-8">
-            <h2 id="hours-title" className="text-[18px]">Seu tempo no mar</h2>
-            <p className="mt-3 flex flex-wrap items-baseline gap-x-3">
-              <span className="aluno-number text-[56px] font-bold leading-none text-ink sm:text-[72px]">{formatMinutes(totalDone)}</span>
-              <span className="text-[17px] text-muted">de {formatMinutes(totalContracted)} contratadas</span>
-            </p>
-            <div className="mt-5"><HoursBar percent={journeyPercent} label="Percentual de horas realizadas" /></div>
-            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:gap-x-14">
-              <Metric label="Agendadas" value={formatMinutes(totalScheduled)} />
-              <Metric label="Saldo disponível" value={formatMinutes(totalBalance)} />
-            </dl>
+          <section aria-labelledby="hours-title" className="rounded-card border border-line bg-surface p-4 sm:p-6">
+            <h2 id="hours-title" className="text-[17px]">Seu tempo no mar</h2>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+              <p className="flex flex-wrap items-baseline gap-x-2.5">
+                <span className="aluno-number text-[46px] font-bold leading-none text-ink">{formatMinutes(totalDone)}</span>
+                <span className="text-[16px] text-muted">de {formatMinutes(totalContracted)} contratadas</span>
+              </p>
+              <dl className="flex gap-x-8">
+                <Metric label="Agendadas" value={formatMinutes(totalScheduled)} />
+                <Metric label="Saldo disponível" value={formatMinutes(totalBalance)} />
+              </dl>
+            </div>
+            <div className="mt-4"><HoursBar percent={journeyPercent} label="Percentual de horas realizadas" /></div>
             {totalBalance ? (
-              <Link href={balanceTarget} className="mt-3 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-brand hover:underline">
+              <Link href={balanceTarget} className="-mb-2 mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-brand hover:underline">
                 Consultar reposição <Icon name="chevron" className="!h-4 !w-4" />
               </Link>
             ) : null}
@@ -204,7 +206,7 @@ export default async function ProgressPage({
           {/* Detalhe da reserva escolhida no histórico */}
           {selected ? (
             <section id="detalhes-reserva" aria-labelledby="selected-title"
-              className="mt-8 scroll-mt-24 rounded-hero border border-brand-focus bg-surface p-5 sm:p-8">
+              className="mt-5 scroll-mt-24 rounded-card border border-brand-focus bg-surface p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-3">
                   <h2 id="selected-title" className="break-all text-[24px]">Reserva {selected.code}</h2>
@@ -337,10 +339,10 @@ export default async function ProgressPage({
             </section>
           ) : null}
 
-          <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <section aria-labelledby="path-title">
-              <h2 id="path-title" className="text-[22px]">Seu caminho no kite</h2>
-              <p className="mt-1.5 text-[16px] text-muted">
+              <h2 id="path-title" className="flex min-h-11 items-center text-[22px]">Seu caminho no kite</h2>
+              <p className="text-[16px] text-muted">
                 {KITE_LEVEL_BADGES[curriculumLevel].detail}. As etapas que você trabalha com seu instrutor.
               </p>
               <Stages level={curriculumLevel} stateOf={(id) => kiteStageStatus(curriculumSkills, id)} pendingLabel="Ainda não trabalhada" />

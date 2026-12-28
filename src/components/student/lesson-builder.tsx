@@ -455,11 +455,11 @@ export function LessonBuilder({
         )}
 
         {/* Estimated price: amounts are formatted in BRL with two decimal places. */}
-        <section aria-label="Valor da aula" className="self-start rounded-card bg-aluno-bar p-6 text-white lg:sticky lg:top-8 lg:p-7">
+        <section aria-label="Valor da aula" className="self-start rounded-card bg-aluno-bar p-4 text-white lg:sticky lg:top-8 lg:p-5">
           <p className="text-[15px] text-[#c4dbe1]">Total estimado</p>
-          <strong className="aluno-number mt-1 block break-words text-[clamp(34px,10vw,44px)] font-bold leading-tight">{quote ? formatMoney(transport ? quote.total_with_transport_cents : quote.total_cents) : '—'}</strong>
+          <strong className="aluno-number mt-1 block break-words text-[clamp(30px,9vw,38px)] font-bold leading-tight">{quote ? formatMoney(transport ? quote.total_with_transport_cents : quote.total_cents) : '—'}</strong>
           {quote ? (
-            <dl className="tabular mt-4 grid gap-3 border-t border-white/15 pt-4 text-[15px] text-[#c4dbe1]">
+            <dl className="tabular mt-3 grid gap-2 border-t border-white/15 pt-3 text-[15px] text-[#c4dbe1]">
               <div className="flex items-baseline justify-between gap-3">
                 <dt>Aulas, {selectedHours}h de {formatMoney(quote.hourly_rate_cents)}</dt>
                 <dd className="shrink-0 whitespace-nowrap font-semibold text-white">{formatMoney(quote.total_cents)}</dd>
@@ -474,10 +474,10 @@ export function LessonBuilder({
           ) : (
             <p className="mt-2 text-[15px] text-[#c4dbe1]">Valor confirmado na reserva</p>
           )}
-          <div className="mt-6">
+          <div className="mt-4">
             {step === 1 ? (
               <Button
-                className="w-full !min-h-14 !text-[16px]"
+                className="w-full !min-h-12 !text-[16px]"
                 disabled={!valid}
                 onClick={() => setStep(2)}
               >
@@ -494,7 +494,7 @@ export function LessonBuilder({
                 <Button
                   type="submit"
                   disabled={pending || !valid}
-                  className="w-full !min-h-14 !px-3 !text-[15px] font-bold"
+                  className="w-full !min-h-12 !px-3 !text-[15px] font-bold"
                 >
                   {pending ? 'Procurando instrutor…' : 'Confirmar e buscar instrutor'}
                 </Button>
@@ -509,7 +509,7 @@ export function LessonBuilder({
               </div>
             )}
           </div>
-          <p className="mt-4 text-[14px] leading-relaxed text-[#c4dbe1]">Estimativa. O total definitivo aparece na reserva.</p>
+          <p className="mt-3 text-[14px] leading-relaxed text-[#c4dbe1]">Estimativa. O total definitivo aparece na reserva.</p>
         </section>
       </div>
     </form>

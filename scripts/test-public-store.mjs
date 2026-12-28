@@ -144,7 +144,7 @@ assert.ok(market.every(x=>!('accent' in x)&&!('whatsapp' in x)),'central catalog
 assert.match(read('src/app/escola/page.tsx'),/readMarketplace\(/);
 assert.match(read('src/app/escola/marketplace-client.tsx'),/encodeURIComponent\(item\.slug\)/);
 assert.match(read('src/app/escola/[slug]/page.tsx'),/data-accent=\{catalog\.store\.accent/);
-assert.match(read('src/components/shells.tsx'),/marketplaceEnabled \? \[\{href:'\/escola',label:'Marketplace'/);
+assert.match(read('src/components/shells.tsx'),/marketplaceEnabled \? \[\.\.\.STUDENT_DESKTOP_LINKS, \{href:'\/escola',label:'Marketplace'/);
 console.log('PASS: multi-store marketplace aggregation, filters, availability, seller isolation and scoped visual identity');
 
 const marketplaceStyles = read('src/app/escola/escola.css');

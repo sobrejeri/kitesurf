@@ -58,12 +58,12 @@ export default async function StudentHomePage() {
       ) : (
         // Primeiro acesso, sem reserva: uma foto da aula, a promessa e a busca.
         <>
-          <section aria-labelledby="welcome-title" className="mb-6 overflow-hidden rounded-hero bg-aluno-bar text-white md:grid md:grid-cols-2 lg:mb-8">
+          <section aria-labelledby="welcome-title" className="mb-5 overflow-hidden rounded-card bg-aluno-bar text-white md:grid md:grid-cols-2 lg:mb-6">
             <img src="/images/kite-lesson.webp" alt="Instrutor e aluna na areia, controlando o kite" width={1254} height={1254} fetchPriority="high"
-              className="h-56 w-full object-cover object-[50%_42%] md:order-2 md:h-[380px]" />
-            <div className="flex flex-col justify-center p-6 md:p-10">
-              <h1 id="welcome-title" className="text-[30px] leading-[1.08] md:text-[38px]">Seu próximo bordo começa aqui</h1>
-              <p className="mt-3 max-w-[38ch] text-[17px] leading-relaxed text-[#c4dbe1]">
+              className="h-36 w-full object-cover object-[50%_40%] md:order-2 md:h-[230px]" />
+            <div className="flex flex-col justify-center p-4 md:p-7">
+              <h1 id="welcome-title" className="text-[26px] leading-[1.08] md:text-[34px]">Seu próximo bordo começa aqui</h1>
+              <p className="mt-2 max-w-[40ch] text-[15px] leading-relaxed text-[#c4dbe1] md:text-[16px]">
                 Aulas particulares de kitesurf em Preá e Jericoacoara, no seu ritmo e com equipamento incluso.
               </p>
             </div>

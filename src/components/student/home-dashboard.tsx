@@ -52,54 +52,50 @@ export function HomeDashboard({
         </Link>
       ))}
 
+      {/* Um cartão só: a foto é o fundo do lado direito, sem ocupar altura. */}
       {current ? (
-        <section aria-labelledby="next-lesson-title" className="overflow-hidden rounded-hero bg-aluno-bar text-white md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <section aria-labelledby="next-lesson-title" className="relative isolate overflow-hidden rounded-card bg-aluno-bar p-4 text-white md:p-6">
           <img src="/images/vento-ocean-hero.webp" alt="" width={1440} height={810} fetchPriority="high"
-            className="h-40 w-full object-cover object-[52%_72%] md:order-2 md:h-full" />
-          <div className="p-6 md:p-9">
-            <h2 id="next-lesson-title" className="text-[15px] font-bold text-aluno-lime">
-              {running ? 'Aula em andamento' : upcoming ? 'Sua próxima aula' : 'Encontro aguardando registro'}
-              {upcoming && startsIn(current.meeting.starts_at, now) ? `, ${startsIn(current.meeting.starts_at, now)}` : ''}
-            </h2>
-            <div className="mt-4 flex items-center gap-4">
-              <span className="aluno-number text-[72px] font-bold leading-[.8] md:text-[92px]" aria-hidden="true">{formatDay(current.meeting.starts_at)}</span>
-              <span className="min-w-0 text-[17px] leading-snug">
-                <span className="sr-only">{formatWeekdayDate(current.meeting.starts_at)}, </span>
-                <span aria-hidden="true" className="block text-[#c4dbe1]">{formatWeekdayDate(current.meeting.starts_at).replace(/, \d+ de /, ', ')}</span>
-                <strong className="tabular block text-[20px] font-bold">{formatTime(current.meeting.starts_at)}, {formatMinutes(current.meeting.minutes)}</strong>
-              </span>
-            </div>
-            <p className="mt-5 flex items-center gap-2 text-[16px]">
-              <Icon name="pin" className="!h-5 !w-5 text-aluno-lime" />{current.booking.beach?.name ?? 'Praia da reserva'}
-            </p>
-            <p className="mt-3 flex items-center gap-3 text-[16px]">
-              <StudentInstructorPhoto name={current.booking.instructor?.full_name ?? 'Instrutor'} url={instructorPhotoUrl} size={36} />
-              <span className="min-w-0 truncate">{current.booking.instructor?.full_name ?? 'Instrutor a confirmar'}</span>
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <ButtonLink href={running ? lessonEvolutionHref(current.booking.id, current.meeting.id) : '/aluno/reserva/' + current.booking.id}
-                className="flex-1 whitespace-nowrap px-6 md:flex-none">
-                {running ? 'Acompanhar aula' : 'Ver detalhes'}
-              </ButtonLink>
-              <Link href={'/aluno/atendimento/' + current.booking.id}
-                className="press inline-flex min-h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/35 px-5 text-[15px] font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-aluno-lime md:flex-none">
-                <Icon name="chat" /> Conversar
-              </Link>
-            </div>
+            className="absolute inset-y-0 right-0 -z-10 h-full w-[62%] object-cover object-[52%_72%] opacity-40 [mask-image:linear-gradient(to_right,transparent,#000_75%)] md:w-1/2 md:opacity-100" />
+          <h2 id="next-lesson-title" className="text-[15px] font-bold text-aluno-lime">
+            {running ? 'Aula em andamento' : upcoming ? 'Sua próxima aula' : 'Encontro aguardando registro'}
+            {upcoming && startsIn(current.meeting.starts_at, now) ? `, ${startsIn(current.meeting.starts_at, now)}` : ''}
+          </h2>
+          <div className="mt-2.5 flex items-center gap-3.5">
+            <span className="aluno-number text-[52px] font-bold leading-[.85] md:text-[60px]" aria-hidden="true">{formatDay(current.meeting.starts_at)}</span>
+            <span className="min-w-0 text-[15px] leading-snug">
+              <span className="sr-only">{formatWeekdayDate(current.meeting.starts_at)}, </span>
+              <span aria-hidden="true" className="block text-[#d3e5ea]">{formatWeekdayDate(current.meeting.starts_at).replace(/, \d+ de /, ', ')}</span>
+              <strong className="tabular block text-[18px] font-bold md:text-[20px]">{formatTime(current.meeting.starts_at)}, {formatMinutes(current.meeting.minutes)}</strong>
+              <span className="block truncate text-[#d3e5ea]">{current.booking.beach?.name ?? 'Praia da reserva'}</span>
+            </span>
+          </div>
+          <p className="mt-3 flex items-center gap-2.5 text-[15px]">
+            <StudentInstructorPhoto name={current.booking.instructor?.full_name ?? 'Instrutor'} url={instructorPhotoUrl} size={28} />
+            <span className="min-w-0 truncate">{current.booking.instructor?.full_name ?? 'Instrutor a confirmar'}</span>
+          </p>
+          <div className="mt-3.5 flex gap-2.5">
+            <ButtonLink href={running ? lessonEvolutionHref(current.booking.id, current.meeting.id) : '/aluno/reserva/' + current.booking.id}
+              className="flex-1 whitespace-nowrap px-5 !min-h-11 md:flex-none">
+              {running ? 'Acompanhar aula' : 'Ver detalhes'}
+            </ButtonLink>
+            <Link href={'/aluno/atendimento/' + current.booking.id}
+              className="press inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/45 bg-aluno-bar/60 px-4 text-[15px] font-semibold text-white hover:bg-aluno-bar focus-visible:outline-2 focus-visible:outline-aluno-lime">
+              <Icon name="chat" /> Conversar
+            </Link>
           </div>
         </section>
       ) : (
-        <section className="overflow-hidden rounded-hero bg-aluno-bar text-white md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <img src="/images/vento-ocean-hero.webp" alt="" width={1440} height={810} className="h-40 w-full object-cover object-[52%_72%] md:order-2 md:h-full" />
-          <div className="p-6 md:p-9">
-            <h2 className="text-[26px] leading-tight md:text-[32px]">O mar espera por você</h2>
-            <p className="mt-2 max-w-[40ch] text-[16px] text-[#c4dbe1]">Escolha um novo dia para continuar sua jornada.</p>
-            <ButtonLink href="/aluno/reservar" className="mt-6 px-6">Agendar aula</ButtonLink>
-          </div>
+        <section className="relative isolate overflow-hidden rounded-card bg-aluno-bar p-4 text-white md:p-6">
+          <img src="/images/vento-ocean-hero.webp" alt="" width={1440} height={810}
+            className="absolute inset-y-0 right-0 -z-10 h-full w-[62%] object-cover object-[52%_72%] opacity-40 [mask-image:linear-gradient(to_right,transparent,#000_75%)] md:w-1/2 md:opacity-100" />
+          <h2 className="text-[22px] leading-tight md:text-[26px]">O mar espera por você</h2>
+          <p className="mt-1 max-w-[34ch] text-[15px] text-[#d3e5ea]">Escolha um novo dia para continuar sua jornada.</p>
+          <ButtonLink href="/aluno/reservar" className="mt-3.5 px-5 !min-h-11">Agendar aula</ButtonLink>
         </section>
       )}
 
-      <div className="mt-8 grid gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-10">
+      <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
         <section aria-labelledby="agenda-title" className="order-2 lg:order-1">
           <div className="flex items-center justify-between gap-3">
             <h2 id="agenda-title" className="text-[20px]">Depois disso</h2>

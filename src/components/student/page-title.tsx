@@ -21,7 +21,7 @@ export function StudentPageTitle({
   backLabel?: string;
 }) {
   return (
-    <header className="mb-6 lg:mb-8">
+    <header className="mb-4 lg:mb-6">
       {backHref ? (
         <Link href={backHref} className="mb-3 hidden min-h-11 items-center gap-1.5 text-[15px] font-semibold text-brand hover:underline lg:inline-flex">
           <Icon name="back" className="!h-4 !w-4" /> {backLabel}
@@ -29,8 +29,8 @@ export function StudentPageTitle({
       ) : null}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
-          <h1 className="break-words text-[30px] leading-[1.1] text-ink lg:text-[38px]">{title}</h1>
-          {subtitle ? <p className="mt-2 max-w-[60ch] text-[16px] leading-relaxed text-muted">{subtitle}</p> : null}
+          <h1 className="break-words text-[28px] leading-[1.1] text-ink lg:text-[34px]">{title}</h1>
+          {subtitle ? <p className="mt-1 max-w-[60ch] text-[16px] leading-relaxed text-muted">{subtitle}</p> : null}
         </div>
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
