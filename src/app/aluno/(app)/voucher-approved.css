@@ -85,7 +85,7 @@
  .vento-voucher-paper > dl dt {font-size:9px!important}
  .vento-voucher-paper > dl dd {font-size:10px!important}
 }
-@media(max-width:350px) {
+@media(max-width:520px) {
  .vento-voucher-bottom{grid-template-columns:1fr;gap:14px}
  .vento-voucher-bottom>div+div{border-left:0;border-top:1px dashed #90bece;padding-top:12px}
 }

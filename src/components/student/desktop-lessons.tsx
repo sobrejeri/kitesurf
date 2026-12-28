@@ -1,19 +1,23 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/icon';
 import { StudentInstructorPhoto } from '@/components/student/instructor-photo';
 import type { LessonCard } from '@/components/student/my-lessons';
+import { groupLessons, singleInstructor, startsIn } from '@/lib/student-lesson-groups';
 
 type Filter='todas'|'agendadas'|'andamento'|'concluidas'|'historico';
 const options:{id:Filter;label:string}[]=[
   {id:'todas',label:'Todas'},{id:'agendadas',label:'Agendadas'},
   {id:'andamento',label:'Em andamento'},{id:'concluidas',label:'Concluídas'}
 ];
-export function DesktopStudentLessons({lessons,initialTab}:{
+export function DesktopStudentLessons({lessons,initialTab,nowMs}:{
   lessons:readonly LessonCard[];
   initialTab:0|1;
+  nowMs:number;
 }) {
+  const [now,setNow]=useState(nowMs);
+  useEffect(()=>{const id=window.setInterval(()=>setNow(Date.now()),30000);return ()=>window.clearInterval(id);},[]);
   const [filter,setFilter]=useState<Filter>(initialTab===1?'historico':'todas');
   const finished=(lesson:LessonCard)=>lesson.statusLabel==='Concluída';
   const running=(lesson:LessonCard)=>lesson.statusLabel==='Em andamento';
@@ -51,20 +55,25 @@ export function DesktopStudentLessons({lessons,initialTab}:{
               aria-pressed={filter==='historico'} onClick={()=>setFilter('historico')}>Histórico</button>:null}
           </div>
         </header>
-        {visible.length ? <ul className="vento-pc-lesson-rows">
-          {visible.map(lesson=><li key={lesson.meetingId}>
-            <Link href={lesson.evolutionHref??`/aluno/reserva/${lesson.bookingId}`} className="vento-pc-lesson-row">
-              <span className="vento-pc-lesson-date"><strong>{lesson.day}</strong>{lesson.month}</span>
-              <img className="vento-pc-lesson-thumbnail" src="/images/kite-lesson.webp" alt="" loading="lazy"/>
-              <span className="vento-pc-lesson-detail"><strong>{lesson.title}</strong>
-                <small><Icon name="pin"/>{lesson.beach} <Icon name="clock"/>{lesson.time} · {lesson.durationLabel}</small>
-                <small className="vento-pc-lesson-instructor"><StudentInstructorPhoto name={lesson.instructorName} url={lesson.instructorPhotoUrl} size={24}/>{lesson.instructorName}</small>
-              </span>
-              <span className={`vento-pc-status vento-pc-status--${lesson.statusTone}`}>{lesson.statusLabel}</span>
-              <span className="vento-pc-row-arrow"><Icon name="chevron"/></span>
-            </Link>
-          </li>)}
-        </ul>:<div className="vento-pc-empty-lessons">
+        {visible.length ? <div className="vento-pc-lesson-groups">
+          {singleInstructor(visible)?<p className="vento-pc-group-instructor"><Icon name="user"/>Seu instrutor: <strong>{singleInstructor(visible)}</strong></p>:null}
+          {groupLessons(visible,now).map(group=><section key={group.key} className="vento-pc-lesson-group" aria-label={group.label}>
+            <h3>{group.label}<span>{group.items.length}</span></h3>
+            <ul className="vento-pc-lesson-rows">
+              {group.items.map(lesson=><li key={lesson.meetingId}>
+                <Link href={lesson.evolutionHref??`/aluno/reserva/${lesson.bookingId}`} className="vento-pc-lesson-row">
+                  <span className="vento-pc-lesson-date"><strong>{lesson.day}</strong>{lesson.month}</span>
+                  <span className="vento-pc-lesson-detail"><strong>{lesson.time} · {lesson.durationLabel}{startsIn(lesson.startsAt,now)?<em className="vento-pc-countdown">{startsIn(lesson.startsAt,now)}</em>:null}</strong>
+                    <small><Icon name="pin"/>{lesson.beach} <span className="vento-pc-lesson-kind">{lesson.title}</span></small>
+                    {singleInstructor(visible)?null:<small className="vento-pc-lesson-instructor"><StudentInstructorPhoto name={lesson.instructorName} url={lesson.instructorPhotoUrl} size={24}/>{lesson.instructorName}</small>}
+                  </span>
+                  <span className={`vento-pc-status vento-pc-status--${lesson.statusTone}`}>{lesson.statusLabel}</span>
+                  <span className="vento-pc-row-arrow"><Icon name="chevron"/></span>
+                </Link>
+              </li>)}
+            </ul>
+          </section>)}
+        </div>:<div className="vento-pc-empty-lessons">
           <Icon name="calendar"/><strong>Nenhuma aula nessa categoria.</strong>
           <p>Seus encontros aparecerão aqui conforme forem agendados e registrados.</p>
           <Link href="/aluno/reservar">Agendar uma aula <Icon name="arrow"/></Link>

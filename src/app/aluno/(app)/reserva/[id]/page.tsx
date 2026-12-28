@@ -439,7 +439,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
               <span>● {formatMinutes(balance.scheduled)} agendadas</span>
               <span>○ {formatMinutes(balance.available)} disponíveis</span>
             </p>
-            <Link href="/aluno/evolucao" className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-[550] text-brand">
+            <Link href="/aluno/evolucao" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-[550] text-brand">
               <Icon name="arrow" className="!h-4 !w-4" /> Acompanhar minha evolução
             </Link>
           </Card>

@@ -12,15 +12,22 @@ const booking = (id, code, status, student, meetings, extra = {}) => ({
   presence_code: '0000', created_at: at(-D), confirmed_at: at(-D / 2), student_id: SUBS.student, instructor_id: SUBS.instructor, partner_id: null,
   booking_meetings: meetings, beach: { name: 'Preá' }, student: { full_name: student }, instructor: { profile: { full_name: 'Denilson Souza' } }, ...extra });
 const bookings = [
-  booking('b1', 'VNT-9101', 'confirmed', 'Ana Souza', [mt('m1', 1, -3 * H, 120), mt('m2', 2, 2 * H, 120)]),
-  booking('b2', 'VNT-9102', 'confirmed', 'Bruno Lima', [mt('m3', 1, -30 * MIN, 60, 'in_progress'), mt('m4', 2, 2 * D, 120)]),
-  booking('b3', 'VNT-9103', 'confirmed', 'Carla Mendes', [mt('m5', 1, 3 * D, 120), mt('m6', 2, 9 * D, 60)]),
-  booking('b4', 'VNT-9104', 'awaiting_payment', 'Diego Rocha', [mt('m7', 1, 1 * D, 60)]),
-  booking('b5', 'VNT-9105', 'completed', 'Elisa Prado', [mt('m8', 1, -7 * D, 120, 'done', 120)]),
+  booking('00000000-0000-4000-8000-0000000000b1', 'VNT-9101', 'confirmed', 'Ana Souza', [mt('00000000-0000-4000-8000-0000000000c1', 1, -3 * H, 120), mt('00000000-0000-4000-8000-0000000000c2', 2, 2 * H, 120)]),
+  booking('00000000-0000-4000-8000-0000000000b2', 'VNT-9102', 'confirmed', 'Bruno Lima', [mt('00000000-0000-4000-8000-0000000000c3', 1, -30 * MIN, 60, 'in_progress'), mt('00000000-0000-4000-8000-0000000000c4', 2, 2 * D, 120)]),
+  booking('00000000-0000-4000-8000-0000000000b3', 'VNT-9103', 'confirmed', 'Carla Mendes', [mt('00000000-0000-4000-8000-0000000000c5', 1, 3 * D, 120), mt('00000000-0000-4000-8000-0000000000c6', 2, 9 * D, 60)]),
+  booking('00000000-0000-4000-8000-0000000000b4', 'VNT-9104', 'awaiting_payment', 'Diego Rocha', [mt('00000000-0000-4000-8000-0000000000c7', 1, 1 * D, 60)]),
+  booking('00000000-0000-4000-8000-0000000000b5', 'VNT-9105', 'completed', 'Elisa Prado', [mt('00000000-0000-4000-8000-0000000000c8', 1, -7 * D, 120, 'done', 120)]),
 ];
 const offers = [{ id: 'o1', expires_at: at(2 * MIN), request: { beach_id: 'be1', level: 'first_time', total_hours: 2, meetings: [{ starts_at: at(D + 2 * H), hours: 2 }], with_transport: false } }];
 const instructor = (id, n) => ({ id, status: 'approved', queue_position: n, has_support_vehicle: false, languages: ['Português'], bio: 'Instrutor IKO com 8 anos.', rating: 4.9, instructor_beaches: [{ beach: { id: 'be1', name: 'Preá' } }], profile: { full_name: n === 3 ? 'Denilson Souza' : 'Marina Costa' } });
+const meetingsFlat = bookings.flatMap((b) => b.booking_meetings.map((m) => ({ ...m, booking_id: b.id })));
+const knownProfiles = [
+  { id: SUBS.instructor, role: 'instructor', full_name: 'Denilson Souza', language: 'Português' },
+  { id: 'i2', role: 'instructor', full_name: 'Marina Costa', language: 'Português' },
+  { id: SUBS.student, role: 'student', full_name: 'Ana Souza', language: 'Português' },
+];
 const tables = {
+  booking_meetings: meetingsFlat, profiles_known: knownProfiles,
   beaches: [{ id: 'be1', name: 'Preá', region: 'CE', active: true }, { id: 'be2', name: 'Jericoacoara', region: 'CE', active: true }],
   bookings, instructor_offers: offers,
   instructors: [instructor(SUBS.instructor, 3), instructor('i2', 4)],
@@ -43,6 +50,9 @@ const server = http.createServer((req, res) => {
     if (m) {
       let rows = tables[m[1]] ?? [];
       if (m[1] === 'profiles') rows = [{ id: sub, role, full_name: NAMES[role], language: 'Português', phone: '88999990000' }];
+      if (m[1] === 'profiles' && [...u.searchParams].some(([c, v]) => c === 'id' && v.startsWith('in.'))) rows = knownProfiles;
+      // Filtros in.(a,b,c)
+      for (const [col, val] of u.searchParams) { const mm = /^in\.\((.*)\)$/.exec(val); if (mm && rows.some((r) => col in r)) { const set = new Set(mm[1].split(',').map((x) => x.replace(/^"|"$/g, ''))); rows = rows.filter((r) => set.has(String(r[col]))); } }
       // Respeita filtros simples ?coluna=eq.valor para a consulta devolver só o que o código pediu.
       for (const [col, val] of u.searchParams) { const mm = /^eq\.(.*)$/.exec(val); if (mm && rows.some((r) => col in r)) rows = rows.filter((r) => String(r[col]) === mm[1]); }
       const hdr = { 'content-range': rows.length ? `0-${rows.length - 1}/${rows.length}` : '*/0' };

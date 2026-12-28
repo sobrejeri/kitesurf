@@ -592,3 +592,15 @@
 @media (min-width:1024px) and (max-width:1199px){
   .vento-student-redesign{--pc-sidebar-width:200px;--pc-gutter:16px}
 }
+
+/* Minhas aulas (PC): grupos por dia, sem miniatura repetida, contagem das próximas 24h. */
+.vento-pc-lesson-groups{display:grid;gap:6px}
+.vento-pc-group-instructor{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:14px;color:#35566b}
+.vento-pc-group-instructor svg{width:18px;height:18px;color:#0b7fa8}
+.vento-pc-group-instructor strong{color:#0b2c44}
+.vento-pc-lesson-group h3{display:flex;align-items:center;gap:8px;margin:16px 0 2px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#4d6b7f}
+.vento-pc-lesson-group h3 span{padding:2px 8px;border-radius:99px;background:#e1eef6;font-size:11px;letter-spacing:0;color:#35566b}
+.vento-pc-lesson-group .vento-pc-lesson-row{min-height:76px}
+.vento-pc-lesson-kind{color:#4d6b7f}
+.vento-pc-countdown{margin-left:8px;padding:2px 8px;border-radius:99px;background:#d9f5ff;font-size:11px;font-style:normal;font-weight:800;color:#075b7a}
+.vento-pc-unrecorded{display:flex;align-items:center;gap:8px;min-height:44px}
