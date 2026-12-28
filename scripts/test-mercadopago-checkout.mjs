@@ -86,11 +86,13 @@ const route=compiler.transpileModule(await source('src/app/api/mercadopago/webho
   compilerOptions:{module:compiler.ModuleKind.CommonJS,target:compiler.ScriptTarget.ES2022},
 }).outputText;
 const checkout=await import('../src/lib/mercadopago-checkout.ts');
-const settings={secret:key,collector:'456'};
+const settings={mode:'sandbox',secret:key,collector:'456',maxInstallments:12};
+const liveSettings={mode:'live',secret:key,collector:'456',maxInstallments:1};
+let current=settings;
 let enabled=true, payment=pix, merchant=order, settlement={data:'paid'}, providerDown=false;
 const reads=[], writes=[];
 const gateway={
-  mercadoPagoSettings:async()=>enabled?settings:null,
+  mercadoPagoActive:async()=>enabled?current:null,
   mercadoPagoCall:async(_,path)=>{
     reads.push(path);
     if(providerDown)throw Error('offline');
@@ -152,4 +154,29 @@ for(const [data,status] of [['unknown',204],['review',204],['conflict',409]]){
 }
 settlement={error:{code:'offline'}};
 assert.equal(await deliver(),503);
-console.log('PASS: sandbox webhook routing, Pix, credit, repeat delivery, rejection and retries without external calls.');
+// Recebimento real: mesmo caminho validado, mas só pagamento de produção, limite de parcelas configurado e RPC própria.
+current=liveSettings; settlement={data:'paid'};
+const livePix={...pix,live_mode:true}, liveCard=(n)=>({...card,live_mode:true,installments:n});
+for(const patch of [{live_mode:false},{collector_id:789},{status:'pending'}]){
+  payment={...livePix,...patch};
+  assert.equal(await deliver(),204);
+  assert.deepEqual(reads,['/v1/payments/'+id]);
+  assert.equal(writes.length,0,'live ignores a sandbox payment and anything not approved');
+}
+payment=liveCard(2);
+assert.equal(await deliver(),422,'2x above the configured live limit');
+assert.equal(writes.length,0);
+for(const fixture of [livePix,liveCard(1)]){
+  payment=fixture;
+  assert.equal(await deliver(),204);
+  assert.deepEqual(writes,[['vento_settle_mercadopago_live_checkout',{
+    p_reference:ref,p_order:pref,p_charge:id,p_amount:12345,
+    p_method:fixture===livePix?'pix':'credit_card',p_installments:fixture.installments??1,p_paid_at:end,
+  }]]);
+}
+for(const [data,status] of [['review',204],['conflict',409]]){
+  settlement={data};
+  assert.equal(await deliver(),status);
+}
+current=settings;
+console.log('PASS: sandbox and live webhook routing, Pix, credit, repeat delivery, rejection and retries without external calls.');

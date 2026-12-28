@@ -158,3 +158,6 @@ bash "$ROOT/scripts/test-business-public-order-race.sh"
 
 # Mutation probes only against this script's temporary local cluster.
 PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-business-readonly-preflight.sh"
+
+# Mercado Pago, recebimento real: webhook duplicado em paralelo e pagamento x cancelamento da vaga (roda por último: cria e remove reservas).
+PG_TEST_SOCKET="$DATA" PG_TEST_PORT="$PORT" bash "$ROOT/scripts/test-mercadopago-live-concurrency.sh"

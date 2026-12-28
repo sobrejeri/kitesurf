@@ -47,6 +47,7 @@ export default async function InstructorLayout({ children }: { children: React.R
       workspace="ESPAÇO DO INSTRUTOR"
       brandSubtitle="Instrutor"
       nav={INSTRUCTOR_NAV}
+      chatHref="/instrutor/atendimento"
       person={{
         name: viewer.fullName,
         initials: viewer.fullName.split(' ').map((p) => p.charAt(0)).join('').slice(0, 2).toUpperCase(),

@@ -9,7 +9,7 @@ import {businessCoreEnabled} from '../lib/business/core-feature.ts';
  */
 export const INSTRUCTOR_NAV: readonly WorkspaceNavItem[] = [
   ...(businessCoreEnabled()?[{group:'Trabalho',label:'Empresas',href:'/instrutor/empresa',icon:'users' as const}]:[]),
-  { group: 'Trabalho', label: 'Meu dia', href: '/instrutor/hoje', icon: 'sun', tab: true },
+  { group: 'Trabalho', label: 'Operações', href: '/instrutor/hoje', icon: 'sun', tab: true },
   { group: 'Trabalho', label: 'Receber solicitação', href: '/instrutor/solicitacao', icon: 'bell' },
   { group: 'Trabalho', label: 'Realizar e registrar aula', href: '/instrutor/aula', icon: 'kite', tab: true },
   { group: 'Trabalho', label: 'Agenda e bloqueios', href: '/instrutor/agenda', icon: 'calendar' },
@@ -40,6 +40,7 @@ export const ADMIN_NAV: readonly WorkspaceNavItem[] = [
   { group: 'Pessoas', label: 'Validar documentos', href: '/admin/documentos', icon: 'file' },
   { group: 'Pessoas', label: 'Afiliados', href: '/admin/afiliados', icon: 'link' },
   { group: 'Financeiro', label: 'Financeiro', href: '/admin/financeiro', icon: 'wallet', tab: true },
+  { group: 'Financeiro', label: 'Recebimentos', href: '/admin/recebimentos', icon: 'wallet' },
   { group: 'Financeiro', label: 'Regras da operação', href: '/admin/regras', icon: 'sliders' },
   { group: 'Financeiro', label: 'Políticas comerciais', href: '/admin/politicas', icon: 'book' },
   { group: 'Cadastros', label: 'Praias', href: '/admin/praias', icon: 'pin' },

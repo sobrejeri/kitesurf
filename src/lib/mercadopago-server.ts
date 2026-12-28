@@ -1,9 +1,10 @@
 import 'server-only';
 
 import { createClient } from '@supabase/supabase-js';
-import { supabaseConfig } from './env';
+import { SITE_URL, supabaseConfig } from './env';
 import { MP_ID } from './mercadopago-checkout';
 
+import { liveConfig, liveReadiness } from './mercadopago-live-config';
 import { openOAuth } from './mercadopago-oauth';
 
 /* eslint-disable no-restricted-syntax -- backend-only checkout configuration */
@@ -39,17 +40,50 @@ export async function mercadoPagoSettings() {
     if(error || !data) return null;
     const token=openOAuth(data.access_cipher,cfg.key,'access:'+cfg.collector);
     if(!/^TEST-[A-Za-z0-9_-]{12,1024}$/.test(token)) return null;
-    return {token,secret,collector:cfg.collector,serviceKey:cfg.serviceKey,origin:cfg.origin,url:cfg.url};
+    return {mode:'sandbox' as const,token,secret,collector:cfg.collector,serviceKey:cfg.serviceKey,origin:cfg.origin,url:cfg.url,maxInstallments:12};
   } catch { return null; }
+}
+
+/**
+ * Recebimento real (Pix e crédito). Só existe com VENTO_MP_MODE=live, a chave VENTO_MP_LIVE_ENABLED=true e
+ * todas as credenciais válidas (ver mercadopago-live-config.ts). Antes de devolver, confere que o Access Token
+ * pertence à conta recebedora configurada: token de uma conta e número de outra desliga o recebimento.
+ */
+let liveVerified: { key: string; ok: boolean; until: number } | null = null;
+export async function mercadoPagoLiveSettings() {
+  const cfg = liveConfig(process.env, { supabaseUrl: supabaseConfig?.url, siteUrl: SITE_URL });
+  if (!cfg) return null;
+  const key = cfg.collector + ':' + cfg.token.slice(-8);
+  if (!liveVerified || liveVerified.key !== key || liveVerified.until < Date.now()) {
+    let ok = false;
+    try {
+      const me = await mercadoPagoCall({ token: cfg.token }, '/users/me') as { id?: unknown };
+      ok = String(me?.id) === cfg.collector;
+    } catch { ok = false; }
+    liveVerified = { key, ok, until: Date.now() + (ok ? 10 * 60_000 : 30_000) };
+  }
+  return liveVerified.ok ? { mode: 'live' as const, ...cfg } : null;
+}
+
+/** Quais credenciais faltam, só como sim ou não, para o painel do admin. */
+export function mercadoPagoLiveReadiness() {
+  return liveReadiness(process.env, { supabaseUrl: supabaseConfig?.url, siteUrl: SITE_URL });
+}
+
+/** O modo que este servidor usa: recebimento real se configurado, senão o checkout de teste, senão nenhum. */
+export async function mercadoPagoActive() {
+  return (await mercadoPagoLiveSettings()) ?? (await mercadoPagoSettings());
 }
 /* eslint-enable no-restricted-syntax */
 
-export type MercadoPagoSettings=NonNullable<Awaited<ReturnType<typeof mercadoPagoSettings>>>;
+export type MercadoPagoSandboxSettings=NonNullable<Awaited<ReturnType<typeof mercadoPagoSettings>>>;
+export type MercadoPagoLiveSettings=NonNullable<Awaited<ReturnType<typeof mercadoPagoLiveSettings>>>;
+export type MercadoPagoSettings=MercadoPagoSandboxSettings|MercadoPagoLiveSettings;
 export const paymentDb = (settings:{url:string;serviceKey:string}) => createClient(settings.url,settings.serviceKey,
   {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 
-export async function mercadoPagoCall(settings:MercadoPagoSettings,path:string,body?:object) {
-  if (body ? path!=='/checkout/preferences' : !/^\/(?:v1\/payments|merchant_orders)\/[1-9]\d{0,18}$/.test(path))
+export async function mercadoPagoCall(settings:{token:string},path:string,body?:object) {
+  if (body ? path!=='/checkout/preferences' : !/^\/(?:(?:v1\/payments|merchant_orders)\/[1-9]\d{0,18}|users\/me)$/.test(path))
     throw Error('Invalid Mercado Pago endpoint');
   const response=await fetch('https://api.mercadopago.com'+path,{
     method:body?'POST':'GET', body:body?JSON.stringify(body):undefined,
