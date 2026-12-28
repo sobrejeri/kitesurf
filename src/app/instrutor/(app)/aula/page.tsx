@@ -142,7 +142,7 @@ export default async function RunLessonPage({
         {tabs.map((tab) => (
           <Link key={tab.id} href={'/instrutor/aula?aba=' + tab.id}
             aria-current={activeTab === tab.id ? 'page' : undefined}
-            className={'press flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-[9px] px-1 text-[12.5px] font-semibold sm:text-[13px] ' +
+            className={'press flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-[9px] px-1 text-[12.5px] font-semibold sm:text-[13px] ' +
               (activeTab === tab.id
                 ? 'bg-surface text-ink shadow-card'
                 : 'text-muted hover:text-ink')}>
@@ -436,7 +436,7 @@ export default async function RunLessonPage({
               )}
             </div>
               <Link href={'/instrutor/aula?aba=' + activeTab + '#aula-' + meeting.id}
-                className="press mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-ghost bg-surface px-4 text-[13px] font-semibold text-brand">
+                className="press mt-4 inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-full border border-line-ghost bg-surface px-4 text-[13px] font-semibold text-brand">
                 Fechar detalhes
               </Link>
             </div>
@@ -549,7 +549,7 @@ export default async function RunLessonPage({
                     </div>
                   ) : null}
                   <Link href={'/instrutor/aula?aba=concluidas#aula-' + meeting.id}
-                    className="press mt-5 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-ghost bg-surface px-4 text-[13px] font-semibold text-brand">
+                    className="press mt-5 inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-full border border-line-ghost bg-surface px-4 text-[13px] font-semibold text-brand">
                     Fechar detalhes
                   </Link>
                 </section>

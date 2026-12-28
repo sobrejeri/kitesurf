@@ -61,7 +61,7 @@ export default async function InstructorFinancePage() {
         )}
       </Panel>
       <Note className="mt-4">Repasses reais dependem da integração de pagamento.</Note>
-      <Link className="mt-4 inline-block text-brand underline" href="/instrutor/financeiro/recebimentos">Ver recebimentos de escolas</Link>
+      <Link className="mt-4 inline-flex min-h-11 items-center text-brand underline" href="/instrutor/financeiro/recebimentos">Ver recebimentos de escolas</Link>
     </>
   );
 }

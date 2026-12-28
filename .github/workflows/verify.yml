@@ -26,6 +26,10 @@ jobs:
         run: node --experimental-strip-types scripts/test-mercadopago-live.mjs
       - name: Verify Instrutor operations screen rules (Fortaleza day, week, states, filters)
         run: node --experimental-strip-types scripts/test-instructor-operations.mjs
+      - name: Verify display helpers never show NaN
+        run: node --experimental-strip-types scripts/test-format-guards.mjs
+      - name: Verify phone controls keep the 44px touch target
+        run: node --experimental-strip-types scripts/test-touch-targets.mjs
       - run: pnpm typecheck
       - run: pnpm lint
       - run: node scripts/test-pwa-offline.mjs

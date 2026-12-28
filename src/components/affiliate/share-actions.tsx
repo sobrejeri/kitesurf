@@ -30,7 +30,7 @@ export function CopyButton({
           window.setTimeout(() => setCopied(false), 2400);
         });
       }}
-      className={variant === 'onDark' ? buttonClass('ghost', 'sm', `!min-h-10 ${ON_DARK}`) : buttonClass(variant, 'sm', '!min-h-10')}
+      className={variant === 'onDark' ? buttonClass('ghost', 'sm', `!min-h-11 md:min-h-10 ${ON_DARK}`) : buttonClass(variant, 'sm', '!min-h-11 md:min-h-10')}
     >
       <Icon name={copied ? 'check' : 'link'} className="!h-4 !w-4" />
       <span aria-live="polite">{copied ? copiedLabel : label}</span>
@@ -61,7 +61,7 @@ export function ShareButton({ url, text, title = 'VentoKite', onDark = false }: 
         setCopied(true);
         window.setTimeout(() => setCopied(false), 2400);
       }}
-      className={buttonClass('ghost', 'sm', onDark ? `!min-h-10 ${ON_DARK}` : '!min-h-10')}
+      className={buttonClass('ghost', 'sm', onDark ? `!min-h-11 md:min-h-10 ${ON_DARK}` : '!min-h-11 md:min-h-10')}
     >
       <Icon name={copied ? 'check' : 'arrow'} className="!h-4 !w-4" />
       <span aria-live="polite">{copied ? 'Copiado para enviar' : 'Compartilhar'}</span>

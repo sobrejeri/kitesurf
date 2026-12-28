@@ -70,8 +70,8 @@ export function DataTable<T extends { id: string }>({ rows, columns, empty, page
         <nav aria-label="Paginação" className="mt-3 flex items-center justify-between text-[13px]">
           <span className="text-muted">Página {current} de {pages} · {rows.length} registros</span>
           <span className="flex gap-2">
-            {current > 1 ? <Link href={hrefForPage(current - 1)} className="press rounded-full border border-line-ghost px-3 py-1.5 font-semibold text-brand">Anterior</Link> : null}
-            {current < pages ? <Link href={hrefForPage(current + 1)} className="press rounded-full border border-line-ghost px-3 py-1.5 font-semibold text-brand">Próxima</Link> : null}
+            {current > 1 ? <Link href={hrefForPage(current - 1)} className="press inline-flex min-h-11 md:min-h-9 items-center rounded-full border border-line-ghost px-3.5 font-semibold text-brand">Anterior</Link> : null}
+            {current < pages ? <Link href={hrefForPage(current + 1)} className="press inline-flex min-h-11 md:min-h-9 items-center rounded-full border border-line-ghost px-3.5 font-semibold text-brand">Próxima</Link> : null}
           </span>
         </nav>
       ) : null}

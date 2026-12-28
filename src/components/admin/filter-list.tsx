@@ -55,7 +55,7 @@ export function FilterList({
             role="tab"
             aria-selected={chip === item.id}
             onClick={() => setChip(item.id)}
-            className={`press shrink-0 rounded-full border px-4 py-2 text-[13px] ${chip === item.id ? 'btn-primary border-transparent !text-[13px] font-semibold text-white' : 'border-line bg-surface font-medium text-label hover:border-line-ghost hover:text-ink'}`}
+            className={`press inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] md:min-h-10 ${chip === item.id ? 'btn-primary border-transparent !text-[13px] font-semibold text-white' : 'border-line bg-surface font-medium text-label hover:border-line-ghost hover:text-ink'}`}
           >
             {item.label} ({count(item.id)})
           </button>

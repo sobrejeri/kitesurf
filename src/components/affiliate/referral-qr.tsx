@@ -29,7 +29,7 @@ export function ReferralQR({ link, code }: { link: string; code: string }) {
       <a
         href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(file)}`}
         download={`ventokite-${code.toLowerCase()}-qr.svg`}
-        className="press inline-flex min-h-10 items-center gap-2 rounded-full border border-line-ghost bg-surface px-4 text-[13px] font-semibold text-brand hover:bg-brand-wash"
+        className="press inline-flex min-h-11 md:min-h-10 items-center gap-2 rounded-full border border-line-ghost bg-surface px-4 text-[13px] font-semibold text-brand hover:bg-brand-wash"
       >
         <Icon name="download" className="!h-4 !w-4" /> Baixar QR Code
       </a>

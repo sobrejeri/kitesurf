@@ -17,7 +17,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const lessons = SERVICES.filter((s) => UNIT_SERVICES.some((c) => c.serviceId === s.id && ids.has(c.unitId)));
   const products = PRODUCTS.filter((p) => units.some((u) => productStock(p.id, u.id) > 0));
   const types = (Object.keys(HOURLY_CENTS) as EquipmentType[]).filter((t) => units.some((u) => rentalAvailable(t, u.id) > 0));
-  const chip = (href: string, label: string, on: boolean) => <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={`press inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
+  const chip = (href: string, label: string, on: boolean) => <Link key={href} href={href} aria-current={on ? 'page' : undefined} className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
   return (
     <div className="grid gap-6">
       <nav aria-label="Filtro de local" className="flex flex-wrap gap-1.5">

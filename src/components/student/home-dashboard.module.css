@@ -541,3 +541,9 @@
 
 /* O selo de situação entra no fluxo do cartão (antes ficava absoluto e cobria o título em telas estreitas). */
 .status {position:static;align-self:flex-end;margin:0 0 10px;max-width:100%;}
+
+/* Alvos de toque de pelo menos 44px nos atalhos da home do aluno. */
+.footnote a { min-height: 44px; }
+.primary, .emptyLesson .primary { min-height: 44px; }
+.cardArrow { width: 44px; height: 44px; right: 8px; bottom: 8px; }
+.cardArrow svg { width: 18px; height: 18px; }

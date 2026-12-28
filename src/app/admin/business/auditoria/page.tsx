@@ -14,7 +14,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const action = typeof params.acao === 'string' && params.acao in AUDIT_LABEL ? params.acao : ''; const page = Number(typeof params.pagina === 'string' ? params.pagina : 1) || 1;
   const rows = auditInScope(new Set(unitsInScope(scope).map((u) => u.id)), action);
   const base: Record<string, string> = scope.unidade ? { unidade: scope.unidade } : scope.cidade ? { cidade: scope.cidade } : {};
-  const chip = (a: string, label: string) => <Link key={a} href={pageHref('/admin/business/auditoria', a ? { ...base, acao: a } : base, 1)} aria-current={action === a ? 'page' : undefined} className={`press inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${action === a ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
+  const chip = (a: string, label: string) => <Link key={a} href={pageHref('/admin/business/auditoria', a ? { ...base, acao: a } : base, 1)} aria-current={action === a ? 'page' : undefined} className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${action === a ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
   return (
     <>
       <DemoBanner />

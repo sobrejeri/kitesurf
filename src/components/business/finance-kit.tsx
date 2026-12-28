@@ -18,7 +18,7 @@ export function FinanceTabs({ active, query }: { active: string; query: string }
       <ul className="flex w-max gap-1.5">
         {FINANCE_TABS.map((t) => {
           const on = active === t.href || (t.href.includes('/relatorios') && active.includes('/relatorios'));
-          return <li key={t.href}><Link href={`${t.href}${query}`} aria-current={on ? 'page' : undefined} className={`press inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{t.label}</Link></li>;
+          return <li key={t.href}><Link href={`${t.href}${query}`} aria-current={on ? 'page' : undefined} className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${on ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{t.label}</Link></li>;
         })}
       </ul>
     </nav>
@@ -33,7 +33,7 @@ export function PeriodNav({ base, keep, days }: { base: string; keep: Record<str
   return (
     <nav aria-label="Período" className="mb-3 flex flex-wrap gap-2">
       {PERIODS.map((p) => <Link key={p.days} href={pageHref(base, { ...keep, dias: String(p.days) }, 1)} aria-current={days === p.days ? 'true' : undefined}
-        className={`press rounded-full border px-3.5 py-1.5 text-[13px] font-semibold ${days === p.days ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{p.label}</Link>)}
+        className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${days === p.days ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{p.label}</Link>)}
     </nav>
   );
 }

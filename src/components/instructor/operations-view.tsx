@@ -156,7 +156,7 @@ function Summary({ p, todayCount, next }: { p: OperationsProps; todayCount: numb
             <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'}
               className="press -m-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-[11px] font-bold text-[#c8d2e2]">{hidden ? 'Ver' : 'Ocultar'}</button>
           </p>
-          <p className="tabular mt-1 text-[26px] font-bold leading-none text-white">{hidden ? 'R$ ••••' : formatMoney(p.expectedNetCents)}</p>
+          <p className="tabular mt-1 text-[24px] font-bold leading-none text-white sm:text-[26px] lg:text-[22px] xl:text-[24px]">{hidden ? 'R$ ••••' : formatMoney(p.expectedNetCents)}</p>
           <p className="mt-2 text-[12.5px] leading-snug text-[#9fb0c9]">{formatMinutes(p.doneMinutes)} dadas até agora</p>
         </div>
         <div className="rounded-[20px] bg-[#16223a] p-3.5">
@@ -270,18 +270,20 @@ export function InstructorOperationsView(p: OperationsProps) {
   const listDays = [...new Set(visible.map((l) => fortalezaDay(l.startsAt)))].sort();
 
   return (
-    <div className="vk-ops grid grid-cols-[minmax(0,1fr)] gap-4">
+    <div className="vk-ops grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-5">
       <h1 className="sr-only">Operações</h1>
-      <Link href="/instrutor/aula?aba=proximas" className="press flex min-h-[52px] items-center justify-between gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 text-[15px] font-semibold text-ink">
+      <Link href="/instrutor/aula?aba=proximas" className="press flex min-h-[52px] lg:col-span-2 items-center justify-between gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 text-[15px] font-semibold text-ink">
         <span className="min-w-0 truncate">{overdue > 0 ? `Aulas para registrar · ${overdue} ${overdue === 1 ? 'vencida' : 'vencidas'}` : 'Tudo registrado · nenhuma aula vencida'}</span>
         <Icon name="chevron" className="!h-4 !w-4 shrink-0 text-muted" />
       </Link>
 
-      <Offers offers={p.offers} now={now} />
+      <div className="min-w-0 lg:col-start-1"><Offers offers={p.offers} now={now} /></div>
 
-      <Summary p={p} todayCount={todayLessons.length} next={nextToday} />
+      <div className="min-w-0 lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:self-start">
+        <Summary p={p} todayCount={todayLessons.length} next={nextToday} />
+      </div>
 
-      <p className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3.5 text-[14.5px] text-label">
+      <p className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3.5 text-[14.5px] text-label lg:col-start-1">
         <Icon name="clock" className="!h-5 !w-5 shrink-0 text-muted" />
         <span className="min-w-0">
           {nextAny
@@ -290,7 +292,7 @@ export function InstructorOperationsView(p: OperationsProps) {
         </span>
       </p>
 
-      <section aria-labelledby="ops-aulas" className="rounded-[26px] border border-line bg-surface p-3.5 shadow-card sm:p-5">
+      <section aria-labelledby="ops-aulas" className="min-w-0 rounded-[26px] border border-line bg-surface p-3.5 shadow-card sm:p-5 lg:col-start-1">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
             <h2 id="ops-aulas" className="text-[24px] font-bold leading-none tracking-[-0.5px] text-ink">Aulas</h2>

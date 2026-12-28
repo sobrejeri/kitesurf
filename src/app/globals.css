@@ -717,7 +717,14 @@ body:has(.theme-pro),
   --color-avatar-4: #eef1f5;
   --color-avatar-4-ink: #475569;
 
-  --shadow-card: 0 1px 2px #0f172a0a, 0 1px 3px #0f172a0f;
+  /* Acabamento da tela Operações em todos os apps de equipe: cantos mais redondos e sombra suave. */
+  --radius-chip: 10px;
+  --radius-input: 13px;
+  --radius-note: 14px;
+  --radius-search: 16px;
+  --radius-card: 20px;
+  --radius-hero: 24px;
+  --shadow-card: 0 1px 2px #0f172a0a, 0 6px 18px #0f172a0d;
   --shadow-search: 0 12px 32px #0f172a1f;
   --shadow-button: 0 4px 12px #2563eb33;
   --shadow-focus: 0 0 0 3px #2563eb29;
@@ -909,3 +916,15 @@ body:has(.theme-pro) .btn-primary:hover,
 @media (min-width:1024px) and (max-width:1199px){
   .vk-desktop-workspace{--vk-desktop-sidebar:200px;--vk-desktop-gutter:16px}
 }
+
+/* Alvos de toque: links curtos do app do aluno com pelo menos 44px de altura (ver auditoria de telas). */
+.vento-pc-section-head a,
+.vento-pc-level-list a,
+.vento-pc-empty-lessons a,
+.vento-pc-learning-steps ~ a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+a.kite-m3-logo { min-height: 44px; display: inline-flex; align-items: center; }

@@ -68,12 +68,12 @@ export default async function AdminAgendaPage({ searchParams }: {
           <ButtonLink href="/admin/aula-teste" icon="plus" variant="ghost">Nova aula de teste</ButtonLink>
         </form>
         <nav aria-label="Período da agenda" className="mt-4 flex flex-wrap items-center gap-4 text-[13px]">
-          <Link href={href(range.previousDate)} className="text-brand underline">Dia anterior</Link>
-          <Link href={href(lessonDate())} className="text-brand underline">Hoje</Link>
-          <Link href={href(range.nextDate)} className="text-brand underline">Próximo dia</Link>
+          <Link href={href(range.previousDate)} className="inline-flex min-h-11 items-center text-brand underline">Dia anterior</Link>
+          <Link href={href(lessonDate())} className="inline-flex min-h-11 items-center text-brand underline">Hoje</Link>
+          <Link href={href(range.nextDate)} className="inline-flex min-h-11 items-center text-brand underline">Próximo dia</Link>
           {([['day', 'Dia'], ['week', 'Semana'], ['month', 'Mês']] as const).map(([mode, label]) => (
             <Link key={mode} href={href(date, mode)} aria-current={view === mode ? 'page' : undefined}
-              className={`rounded-full border border-line px-4 py-2 ${view === mode ? 'bg-brand-soft font-bold text-brand' : 'text-label'}`}>{label}</Link>
+              className={`inline-flex min-h-11 items-center rounded-full border border-line px-4 ${view === mode ? 'bg-brand-soft font-bold text-brand' : 'text-label'}`}>{label}</Link>
           ))}
         </nav>
       </Card>

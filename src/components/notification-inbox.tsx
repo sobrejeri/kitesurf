@@ -76,7 +76,7 @@ export async function NotificationInbox({area}:{area:Area}) {
                 <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted">{notificationBody(n, area === 'aluno' && VALIDATION_WITHOUT_CHECKOUT)}</p>
                 {!n.read_at?(
                   <ActionForm action={markNotificationRead} submitLabel="Marcar como lida" submitVariant="ghost"
-                    className="relative z-10 mt-2" submitClassName="!min-h-8 !px-3 !text-[12px]">
+                    className="relative z-10 mt-2" submitClassName="!min-h-11 md:!min-h-8 !px-3 !text-[12px]">
                     <input type="hidden" name="notificationId" value={n.id}/>
                   </ActionForm>
                 ):null}

@@ -104,7 +104,7 @@ export function InstructorCompletionPanel({
               ))}
             </ul>
             <Link href={audience==='instructor'?'/instrutor/documentos':instructorId?`/admin/documentos?instrutor=${instructorId}`:'/admin/documentos'}
-              className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-brand underline">
+              className="mt-2 inline-flex min-h-11 items-center gap-1 text-[12px] font-semibold text-brand underline">
               {audience==='instructor'?'Enviar ou acompanhar documentos':'Analisar documentos'}
               <Icon name="chevron" className="!h-3.5 !w-3.5"/>
             </Link>

@@ -30,7 +30,7 @@ export default async function ExternalBookingsPage({ searchParams }: { searchPar
       <nav aria-label="Filtrar por situação" className="mb-3 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <Link key={f.id} href={pageHref('/admin/business/reservas', f.id ? { ...base, status: f.id } : base, 1)} aria-current={status === f.id ? 'true' : undefined}
-            className={`press rounded-full border px-3.5 py-1.5 text-[13px] font-semibold ${status === f.id ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{f.label}</Link>
+            className={`press rounded-full border inline-flex min-h-11 items-center px-3.5 md:min-h-9 text-[13px] font-semibold ${status === f.id ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{f.label}</Link>
         ))}
       </nav>
       <DataTable rows={rows} page={page} pageSize={6} hrefForPage={(p) => pageHref('/admin/business/reservas', keep, p)} empty="Nenhuma reserva presencial neste filtro."

@@ -5,13 +5,19 @@
 
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
+/** Valor ausente ou inválido nunca vira "NaN" na tela: mostra um traço. */
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const MISSING = '—';
+
 /** Always display monetary values with two decimal places (e.g., R$ 600,00). */
 export function formatMoney(amountCents: number): string {
+  if (!isNumber(amountCents)) return MISSING;
   return BRL.format(amountCents / 100);
 }
 
 /** 90 → "1h 30min", 120 → "2h", 30 → "30min". Durations are never "1,5h". */
 export function formatMinutes(minutes: number): string {
+  if (!isNumber(minutes)) return MISSING;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   if (hours === 0) return `${rest}min`;
@@ -90,6 +96,7 @@ export function dayGreeting(iso: string): 'Bom dia' | 'Boa tarde' | 'Boa noite' 
 
 /** Basis points as a percentage label: 1500 → "15%", 550 → "5,5%". */
 export function formatBps(bps: number): string {
+  if (!isNumber(bps)) return MISSING;
   const whole = Math.trunc(bps / 100);
   const rest = bps % 100;
   return rest === 0 ? `${whole}%` : `${whole},${String(rest).padStart(2, '0').replace(/0$/, '')}%`;

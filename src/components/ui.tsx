@@ -24,7 +24,7 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 
 export function buttonClass(variant: ButtonVariant = 'primary', size: 'md' | 'sm' = 'md', extra = '') {
   // 48px is a comfortable thumb target on phones; desktop keeps the sketch's 45px.
-  const sizing = size === 'sm' ? 'min-h-10 px-4 text-[12px] md:min-h-9 md:px-3.5' : 'min-h-12 px-5 md:min-h-[45px]';
+  const sizing = size === 'sm' ? 'min-h-11 px-4 text-[12px] md:min-h-9 md:px-3.5' : 'min-h-12 px-5 md:min-h-[45px]';
   return `${BUTTON_BASE} ${sizing} ${BUTTON_VARIANTS[variant]} ${extra}`;
 }
 

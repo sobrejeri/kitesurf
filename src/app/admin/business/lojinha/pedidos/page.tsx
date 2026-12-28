@@ -16,7 +16,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const rows = ordersInScope(new Set(unitsInScope(scope).map((u) => u.id))).filter((o) => !status || o.status === status);
   const keep: Record<string, string> = { ...(scope.unidade ? { unidade: scope.unidade } : scope.cidade ? { cidade: scope.cidade } : {}), ...(status ? { status } : {}) };
   const base: Record<string, string> = scope.unidade ? { unidade: scope.unidade } : scope.cidade ? { cidade: scope.cidade } : {};
-  const chip = (s: string, label: string) => <Link key={s} href={pageHref('/admin/business/lojinha/pedidos', s ? { ...base, status: s } : base, 1)} aria-current={status === s ? 'page' : undefined} className={`press inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${status === s ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
+  const chip = (s: string, label: string) => <Link key={s} href={pageHref('/admin/business/lojinha/pedidos', s ? { ...base, status: s } : base, 1)} aria-current={status === s ? 'page' : undefined} className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${status === s ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
   return (
     <>
       <DemoBanner />

@@ -164,7 +164,7 @@ export function LessonDatePicker({
                         aria-current={key === today ? 'date' : undefined}
                         disabled={past}
                         onClick={() => choose(key)}
-                        className={`grid aspect-square min-h-10 place-items-center rounded-full text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00deec] ${
+                        className={`grid aspect-square min-h-11 md:min-h-10 place-items-center rounded-full text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00deec] ${
                           past
                             ? 'cursor-not-allowed text-[#637d8d] opacity-45'
                             : selected

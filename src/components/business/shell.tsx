@@ -28,7 +28,7 @@ function ScopeSelector() {
     const s = q.toString();
     router.push(s ? `${pathname}?${s}` : pathname);
   };
-  const base = 'min-h-10 min-w-0 rounded-[10px] border border-line-input bg-surface px-2.5 text-[13px] text-ink';
+  const base = 'min-h-11 md:min-h-10 min-w-0 rounded-[10px] border border-line-input bg-surface px-2.5 text-[13px] text-ink';
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <span className="hidden min-w-0 truncate text-[13px] font-semibold text-ink xl:block">{COMPANY.name}</span>
@@ -63,7 +63,7 @@ function Notifications() {
   return (
     <div className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={`Notificações (${NOTIFICATIONS.length})`}
-        className="press relative grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-label hover:bg-brand-wash">
+        className="press relative grid h-11 w-11 place-items-center md:h-10 md:w-10 rounded-full border border-line bg-surface text-label hover:bg-brand-wash">
         <Icon name="bell" className="!h-5 !w-5" />
         <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand">{NOTIFICATIONS.length}</span>
       </button>
@@ -116,7 +116,7 @@ export function BusinessShell({ children, person }: { children: React.ReactNode;
                 const on = isActive(pathname, i.href);
                 return (
                   <Link key={i.href} href={`${i.href}${scope}`} title={collapsed ? i.label : undefined} aria-current={on ? 'page' : undefined}
-                    className={`press mb-0.5 flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-[14px] ${collapsed ? 'justify-center' : ''} ${on ? 'bg-brand font-semibold text-on-brand' : 'text-white/80 hover:bg-white/10'}`}>
+                    className={`press mb-0.5 flex min-h-11 md:min-h-10 items-center gap-3 rounded-[10px] px-3 text-[14px] ${collapsed ? 'justify-center' : ''} ${on ? 'bg-brand font-semibold text-on-brand' : 'text-white/80 hover:bg-white/10'}`}>
                     <Icon name={i.icon} className="!h-5 !w-5 shrink-0" />
                     {collapsed ? <span className="sr-only">{i.label}</span> : i.label}
                   </Link>
@@ -125,7 +125,7 @@ export function BusinessShell({ children, person }: { children: React.ReactNode;
             </div>
           ))}
         </nav>
-        <Link href="/admin/visao" className={`mx-3 mb-4 flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] text-white/70 hover:bg-white/10 ${collapsed ? 'justify-center' : ''}`} title="Voltar ao Admin">
+        <Link href="/admin/visao" className={`mx-3 mb-4 flex min-h-11 md:min-h-10 items-center gap-3 rounded-[10px] px-3 text-[13px] text-white/70 hover:bg-white/10 ${collapsed ? 'justify-center' : ''}`} title="Voltar ao Admin">
           <Icon name="back" className="!h-5 !w-5 shrink-0" />{collapsed ? <span className="sr-only">Voltar ao Admin</span> : 'Voltar ao Admin'}
         </Link>
       </aside>
@@ -166,7 +166,7 @@ export function BusinessShell({ children, person }: { children: React.ReactNode;
           <div className="max-h-[80dvh] w-full overflow-y-auto rounded-t-[22px] bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
             <div className="mb-2 flex items-center justify-between">
               <h2 className="text-[16px] font-semibold">Mais opções</h2>
-              <button type="button" onClick={() => setMore(false)} aria-label="Fechar" className="press grid h-10 w-10 place-items-center rounded-full hover:bg-brand-wash"><Icon name="close" className="!h-5 !w-5" /></button>
+              <button type="button" onClick={() => setMore(false)} aria-label="Fechar" className="press grid h-11 w-11 place-items-center md:h-10 md:w-10 rounded-full hover:bg-brand-wash"><Icon name="close" className="!h-5 !w-5" /></button>
             </div>
             <ul className="grid gap-1">
               {rest.map((i) => (

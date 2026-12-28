@@ -22,7 +22,7 @@ export function InviteInstructorForm() {
       <Field label="Nome do instrutor"><input value={v.name} onChange={set('name')} className={inputClass} autoComplete="off" /><Err m={e.name} /></Field>
       <Field label="E-mail"><input value={v.email} onChange={set('email')} inputMode="email" className={inputClass} autoComplete="off" /><Err m={e.email} /></Field>
       <fieldset className="grid gap-1.5 sm:col-span-2"><legend className="text-[12px] font-medium text-label">Unidades em que vai atuar</legend>
-        <div className="grid gap-1 sm:grid-cols-2">{units.map(([id, label]) => <label key={id} className="flex min-h-9 items-center gap-2 text-[13px] text-ink"><input type="checkbox" checked={ids.includes(id)} onChange={(x) => { setDone(false); setIds(x.target.checked ? [...ids, id] : ids.filter((q) => q !== id)); }} />{label}</label>)}</div><Err m={e.unitIds} /></fieldset>
+        <div className="grid gap-1 sm:grid-cols-2">{units.map(([id, label]) => <label key={id} className="flex min-h-11 md:min-h-9 items-center gap-2 text-[13px] text-ink"><input type="checkbox" checked={ids.includes(id)} onChange={(x) => { setDone(false); setIds(x.target.checked ? [...ids, id] : ids.filter((q) => q !== id)); }} />{label}</label>)}</div><Err m={e.unitIds} /></fieldset>
       <Field label="Comissão proposta (%)"><input value={v.percent} onChange={set('percent')} inputMode="decimal" className={inputClass} /><Err m={e.percent} /></Field>
       <div className="grid gap-3 sm:col-span-2">
         <p className="text-[12.5px] text-muted">O instrutor responde pelo próprio app. Até aceitar, a escola não vê a agenda nem os dados dele. Atuar aqui não tira o instrutor da fila única do VentoKite.</p>

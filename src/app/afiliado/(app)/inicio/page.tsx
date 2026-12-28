@@ -58,7 +58,7 @@ export default async function AffiliateHomePage() {
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <CopyButton value={link} label="Copiar link" copiedLabel="Link copiado" />
                 <ShareButton url={link} text={REFERRAL_SHARE_TEXT} onDark />
-                <Link href="/afiliado/divulgacao" className="press inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white hover:bg-[#ffffff12]">
+                <Link href="/afiliado/divulgacao" className="press inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white hover:bg-[#ffffff12]">
                   QR Code e mensagens <Icon name="chevron" className="!h-4 !w-4" />
                 </Link>
               </div>
@@ -78,7 +78,7 @@ export default async function AffiliateHomePage() {
               sobre as aulas da primeira reserva de cada aluno que chegar pelo seu link.
             </p>
           </div>
-          <Link href="/afiliado/indicacoes" className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
+          <Link href="/afiliado/indicacoes" className="mt-4 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
             Ver minhas indicações <Icon name="chevron" className="!h-4 !w-4" />
           </Link>
         </section>

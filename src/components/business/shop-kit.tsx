@@ -14,7 +14,7 @@ export function ShopTabs({ active, query = '' }: { active: string; query?: strin
   return (
     <nav aria-label="Seções da lojinha" className="-mx-3 mb-4 overflow-x-auto px-3 sm:mx-0 sm:px-0">
       <ul className="flex w-max gap-1.5">{SHOP_TABS.map((t) => (
-        <li key={t.href}><Link href={`${t.href}${query}`} aria-current={active === t.href ? 'page' : undefined} className={`press inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${active === t.href ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{t.label}</Link></li>))}</ul>
+        <li key={t.href}><Link href={`${t.href}${query}`} aria-current={active === t.href ? 'page' : undefined} className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${active === t.href ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{t.label}</Link></li>))}</ul>
     </nav>
   );
 }

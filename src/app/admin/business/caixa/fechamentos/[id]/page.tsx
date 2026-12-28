@@ -22,8 +22,8 @@ export default async function ClosingDetailPage({ params }: { params: Promise<{ 
       <PageHead title={`Fechamento · ${dayLabel(s.dayOffset)}`} subtitle={`${unitName(s.unitId)} · operador ${s.operator}`}
         action={<Badge tone={c.rec.status === 'ok' ? 'success' : c.rec.status === 'surplus' ? 'warning' : 'danger'}>{c.rec.status === 'ok' ? 'Sem diferença' : `${c.rec.status === 'surplus' ? 'Sobra' : 'Falta'} de ${formatMoney(Math.abs(c.rec.differenceCents))}`}</Badge>} />
       <div className="mb-4 flex flex-wrap gap-2" aria-label="Arquivos do fechamento">
-        <a href={`/admin/business/caixa/fechamentos/${id}/arquivo?formato=xlsx`} className="press inline-flex min-h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-semibold text-on-brand">Baixar Excel (.xlsx)</a>
-        <a href={`/admin/business/caixa/fechamentos/${id}/arquivo?formato=pdf`} className="press inline-flex min-h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-semibold text-on-brand">Baixar PDF</a>
+        <a href={`/admin/business/caixa/fechamentos/${id}/arquivo?formato=xlsx`} className="press inline-flex min-h-11 md:min-h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-semibold text-on-brand">Baixar Excel (.xlsx)</a>
+        <a href={`/admin/business/caixa/fechamentos/${id}/arquivo?formato=pdf`} className="press inline-flex min-h-11 md:min-h-10 items-center gap-2 rounded-full bg-brand px-4 text-[13px] font-semibold text-on-brand">Baixar PDF</a>
         <ButtonLink href={`/admin/business/caixa/comprovantes?tipo=closing&caixa=${id}&largura=58`} variant="ghost" size="sm">Térmica 58 mm</ButtonLink>
         <ButtonLink href={`/admin/business/caixa/comprovantes?tipo=closing&caixa=${id}&largura=80`} variant="ghost" size="sm">Térmica 80 mm</ButtonLink>
       </div>

@@ -15,7 +15,7 @@ export default async function AttributedSales({ searchParams }: { searchParams: 
   const page = Number(typeof params.pagina === 'string' ? params.pagina : 1) || 1;
   const all = salesInScope(new Set(unitsInScope(scope).map((u) => u.id))); const rows = all.filter((s) => !aff || s.affiliateId === aff); const t = totalsFor(rows);
   const base: Record<string, string> = scope.unidade ? { unidade: scope.unidade } : scope.cidade ? { cidade: scope.cidade } : {};
-  const chip = (id: string, label: string) => <Link key={id} href={pageHref('/admin/business/afiliados/relatorios', id ? { ...base, afiliado: id } : base, 1)} aria-current={aff === id ? 'page' : undefined} className={`press inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${aff === id ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
+  const chip = (id: string, label: string) => <Link key={id} href={pageHref('/admin/business/afiliados/relatorios', id ? { ...base, afiliado: id } : base, 1)} aria-current={aff === id ? 'page' : undefined} className={`press inline-flex min-h-11 md:min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${aff === id ? 'border-brand bg-brand text-on-brand' : 'border-line-ghost text-ink hover:bg-brand-wash'}`}>{label}</Link>;
   return (
     <>
       <DemoBanner />
