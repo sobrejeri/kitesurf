@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 
-import { DesktopPageHeader } from '@/components/student/desktop-page-header';
 import { StudentPageTitle } from '@/components/student/page-title';
 import { Hub, type HubItem } from '@/components/shared';
 
@@ -17,16 +16,9 @@ const ITEMS: readonly HubItem[] = [
 
 export default function StudentHubPage() {
   return (
-    <div className="vento-pc-secondary-page vento-pc-central-screen vento-mobile-appbar-clearance">
-      <DesktopPageHeader eyebrow="CENTRAL DE ATENDIMENTO"
-        title="Central de aulas"
-        lead="Tudo que você precisa para acompanhar suas aulas e encontrar ajuda."
-        icon="grid"
-        backHref="/aluno/inicio" variant="lesson"/>
-      <div className="vento-pc-secondary-main">
-        <StudentPageTitle title="Central de aulas" subtitle="Suas aulas, conversas, avisos e ajuda"/>
-        <Hub bare title="Central de aulas" items={ITEMS} notice="Seus registros ficam vinculados à sua conta. A validação atual não realiza cobranças nem repasses." />
-      </div>
-    </div>
+    <>
+      <StudentPageTitle title="Central de aulas" subtitle="Suas aulas, conversas, avisos e ajuda em um só lugar." />
+      <Hub bare title="Central de aulas" items={ITEMS} notice="Seus registros ficam vinculados à sua conta. A validação atual não realiza cobranças nem repasses." />
+    </>
   );
 }

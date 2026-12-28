@@ -1,0 +1,101 @@
+/*
+ * App do aluno: só o que não dá para dizer com os tokens do tema
+ * (.theme-aluno em globals.css). As telas usam as classes utilitárias; não crie
+ * aqui uma segunda versão de celular ou de PC de uma tela.
+ */
+
+/* Títulos: Archivo levemente expandida, que conversa com o letreiro do logo. */
+.theme-aluno :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-stretch: 108%;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.aluno-number {
+  font-family: var(--font-display);
+  font-stretch: 108%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Os componentes compartilhados com os apps de equipe usam 10 a 13 px. Aqui, lido
+   no celular e na praia, cada degrau sobe um ponto. As telas do aluno já são
+   escritas com 14 px ou mais e não dependem disto. */
+.theme-aluno :is([class~='text-[9px]'], [class~='text-[10px]'], [class~='text-[10.5px]'], [class~='text-[11px]'], [class~='text-[11.5px]']) {
+  font-size: 12px;
+}
+.theme-aluno :is([class~='text-[12px]'], [class~='text-[12.5px]']) {
+  font-size: 13px;
+}
+.theme-aluno [class~='text-[13px]'] {
+  font-size: 14px;
+}
+@media (min-width: 768px) {
+  .theme-aluno [class~='md:text-[13px]'] {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 1023px) {
+  /* A barra de abas é fixa: nenhuma tela pode rolar de lado sob ela. */
+  html:has(.vento-student-single-tabbar),
+  body:has(.vento-student-single-tabbar) {
+    max-width: 100%;
+    overscroll-behavior-x: none;
+  }
+}
+
+/* Interactive student pager: neighboring PAGE CONTENT moves with the finger.
+   The app bar, the tab bar, the sheet and the chat are NOT inside the track. */
+.vento-student-swipe-viewport { display: contents; }
+.vento-student-swipe-preview { display: none; }
+
+@media (max-width: 767px) {
+  .vento-student-swipe-viewport[data-student-swipe='true'] {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    min-width: 0;
+    max-width: 100vw;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
+  }
+  .vento-student-swipe-viewport > .vento-student-swipe-preview {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    visibility: hidden;
+    pointer-events: none !important;
+    background: var(--color-canvas);
+    overflow: hidden;
+    contain: layout paint style;
+    backface-visibility: hidden;
+  }
+  .vento-student-swipe-preview * { pointer-events: none !important; }
+  .vento-student-swipe-loading {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    min-height: 60vh;
+    padding: 24px 4px;
+    color: var(--color-ink);
+  }
+  .vento-student-swipe-loading strong {
+    font-family: var(--font-display);
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  .vento-student-swipe-loading span { font-size: 14px; color: var(--color-muted); }
+  .vento-student-swipe-viewport[data-dragging='true'] {
+    overflow: clip;
+    clip-path: inset(0);
+    cursor: grabbing;
+  }
+}

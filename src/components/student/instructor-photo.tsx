@@ -19,11 +19,11 @@ export function StudentInstructorPhoto({
   return (
     <span
       style={{ height: size, width: size }}
-      className="relative grid shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#24bbd1] bg-[#084963] ring-2 ring-[#0bc5dd]/10"
+      className="relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-avatar-3"
       role="img"
       aria-label={url && failedUrl !== url ? 'Foto do instrutor ' + name : 'Perfil do instrutor ' + name}
     >
-      <Avatar initials={initials(name)} tone="a3" size={size - 2} />
+      <Avatar initials={initials(name)} tone="a3" size={size} />
       {url && failedUrl !== url ? (
         <img
           src={url}

@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 
 import { MyLessons, type LessonCard } from '@/components/student/my-lessons';
-import { DesktopStudentLessons } from '@/components/student/desktop-lessons';
-import { KiteModelo3Header } from '@/components/student/modelo3-header';
+import { StudentPageTitle } from '@/components/student/page-title';
 import { requireRole } from '@/lib/auth';
 import { BOOKING_STATUS_LABELS, MEETING_STATUS_LABELS, listBookingsForStudent } from '@/lib/data';
 import { formatDateShort, formatDay, formatLessonWhen, formatMinutes, formatMonthTag, formatTime } from '@/lib/format';
@@ -63,14 +62,10 @@ export default async function MyLessonsPage({searchParams}:{searchParams:Promise
   const nextLesson = lessons.find((lesson) => !lesson.past);
 
   return (
-    <div className="vento-student-desktop-lessons kite-modelo3 kite-modelo3--lessons">
-      <div className="vento-pc-desktop-only">
-        <DesktopStudentLessons lessons={lessons} initialTab={initialTab} nowMs={now}/>
-      </div>
-      <div className="vento-pc-mobile-original">
-      <KiteModelo3Header title="Minhas aulas" subtitle={nextLesson ? `Próxima: ${formatLessonWhen(nextLesson.startsAt, now)}` : 'Nenhuma aula marcada'} />
+    <>
+      <StudentPageTitle title="Minhas aulas"
+        subtitle={nextLesson && Date.parse(nextLesson.startsAt) <= now ? 'Você tem uma aula agora.' : nextLesson ? `A próxima é ${formatLessonWhen(nextLesson.startsAt, now)}.` : 'Você não tem aula marcada.'} />
       <MyLessons key={initialTab} initialTab={initialTab} lessons={lessons} nowMs={now} />
-      </div>
-    </div>
+    </>
   );
 }

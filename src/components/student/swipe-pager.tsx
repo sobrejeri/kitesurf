@@ -358,10 +358,10 @@ export function StudentSwipePager({
     <div ref={viewport} className="vento-student-swipe-viewport" data-student-swipe={active ? 'true' : undefined}>
       <main
         ref={current}
-        className="vento-student-main relative mx-auto max-w-6xl px-4 pb-tabbar md:px-8 md:pb-0 md:pt-6"
+        className="vento-student-main relative mx-auto w-full max-w-[1120px] px-4 pb-tabbar pt-6 md:px-8 lg:pb-16 lg:pt-10"
       >{children}</main>
       <div ref={preview} inert aria-hidden="true"
-        className="vento-student-swipe-preview vento-student-main px-4 pb-tabbar md:hidden"
+        className="vento-student-swipe-preview vento-student-main px-4 pb-tabbar pt-6 md:hidden"
       />
     </div>
   );

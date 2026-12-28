@@ -7,8 +7,8 @@
   "scope": "/aluno/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#08101e",
-  "theme_color": "#08101e",
+  "background_color": "#06303d",
+  "theme_color": "#06303d",
   "lang": "pt-BR",
   "icons": [
     {

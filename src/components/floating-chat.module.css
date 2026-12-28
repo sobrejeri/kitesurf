@@ -25,31 +25,16 @@
 @media(max-width:767px){.dock{right:12px;bottom:calc(82px + env(safe-area-inset-bottom));gap:8px}.panel{width:min(370px,calc(100vw - 24px));height:460px;max-height:calc(100dvh - 185px - env(safe-area-inset-bottom))}.bubble,.launcher{width:51px;height:51px}.compose textarea{font-size:16px}.bubbles{gap:8px}}
 
 
-/* The chat portal is rendered under <body>, outside .theme-mar-profundo.
-   Explicitly scope these VentoKite Modelo 03 colors to ALUNO only. */
-.studentDock{color:#effaff;color-scheme:dark}
-.studentDock .panel{background:#032a40;border-color:#1b8597;box-shadow:0 18px 65px #000c20bd}
-.studentDock .head{background:linear-gradient(125deg,#03506a,#002e46);border-bottom:1px solid #278b9b}
-.studentDock .head small{color:#c9e2eb}
-.studentDock .list,.studentDock .log{background:#022c43}
-.studentDock .thread{border-bottom-color:#155b72;background:#04354d;color:#f4fbff}
-.studentDock .thread:hover{background:#08506a}
-.studentDock .thread small,.studentDock .thread>span>span{color:#aecedc}
-.studentDock .list>p,.studentDock .empty{color:#b9d5e2}
-.studentDock .log li>span{background:#0e536b;color:#f4fbff}
-.studentDock .log .mine>span{background:#284f31;color:#edffd4}
-.studentDock .log time{color:#bcd3dc}
-.studentDock .older,.studentDock .context a{color:#bdff06}
-.studentDock .context,.studentDock .compose,.studentDock .tools{background:#033147;border-color:#216d82;color:#c8dbe5}
-.studentDock .compose textarea{background:#00253a;border-color:#268498;color:#f4fbff}
-.studentDock .compose textarea::placeholder{color:#a7c3d2}
-.studentDock .compose button,.studentDock .launcher,.studentDock .messageIcon{background:linear-gradient(120deg,#aaff00,#daff32);color:#032b3b;border-color:#e7ffb0}
-.studentDock .bubble{border-color:#ecffd1}
-.studentDock .count,.studentDock .badge{background:#7132c2;color:#fff}
-.studentDock .visibility,.studentDock .presence,.studentDock .tools button{background:#084357;color:#d9ebf2}
-.studentDock .locationConfirm{background:#073c4c;color:#e4f1f9}
-.studentDock .locationConfirm button{background:#bdff06;color:#032a3b}
-.studentDock :is(button,a,textarea):focus-visible{outline-color:#bdff06}
+/* Aluno: a dock clara padrão com as cores do tema do aluno (os tokens valem no body). */
+.studentDock{color:var(--color-ink)}
+.studentDock .panel{border-color:var(--color-line)}
+.studentDock .head{background:var(--color-aluno-bar)}
+.studentDock .head small{color:#c4dbe1}
+.studentDock .log,.studentDock .list{background:var(--color-canvas)}
+.studentDock .older,.studentDock .context a{color:var(--color-brand)}
+.studentDock .compose button,.studentDock .launcher,.studentDock .messageIcon{background:var(--color-aluno-lime);color:var(--color-ink)}
+.studentDock .badge,.studentDock .count { background:#e6334e;color:#fff; }
+.studentDock :is(button,a,textarea):focus-visible{outline-color:var(--color-brand)}
 
 
 /* Approved compact floating-chat design. Keep other-area chat dimensions intact. */
@@ -64,46 +49,45 @@
   height:min(440px,57dvh);
   max-height:calc(100dvh - 170px - env(safe-area-inset-bottom));
   border-radius:21px;
-  border-color:#17c7d4;
-  box-shadow:0 20px 55px #001321bb,0 0 0 1px #15d6d91d;
+  box-shadow:0 20px 50px #0b2a3538;
 }
 .studentDock .head {
   padding:9px 10px;
-  background:linear-gradient(115deg,#00273d,#064962);
 }
 .studentDock .head strong {font-size:14px}
-.studentDock .photo {border:1.5px solid #baff06;background:#07354b;color:#baff06}
-.studentDock .presence {border-bottom:1px solid #146980}
+.studentDock .photo {background:var(--color-avatar-3);color:var(--color-avatar-3-ink)}
+.studentDock .presence {border-bottom:1px solid var(--color-line)}
 .studentDock .log {padding:10px}
 .studentDock .log ol {gap:10px}
-.studentDock .log li>span {max-width:87%;border:1px solid #287a8b;border-radius:14px;padding:8px 10px;font-size:12px}
-.studentDock .log .mine>span {background:#baff06;color:#09263c;border-color:#baff06}
-.studentDock .log .mine time {color:#33512a}
-.studentDock .context {font-size:10px}
+.studentDock .log li>span {max-width:87%;border-radius:14px;padding:9px 12px;font-size:15px;background:#fff}
+.studentDock .log .mine>span {background:var(--color-brand);color:#fff}
+.studentDock .log time {font-size:12px}
+.studentDock .log .mine time {color:#cfe8ec}
+.studentDock .context {font-size:12px}
 .studentDock .compose {position:relative;gap:6px;padding:9px 8px;overflow:visible}
-.studentDock .compose textarea {min-height:42px;max-height:87px;border-radius:18px;background:#00364c;font-size:16px}
+.studentDock .compose textarea {min-height:42px;max-height:87px;border-radius:18px;background:var(--color-canvas);font-size:16px}
 .studentDock .compose>button[type="submit"] {border-radius:50%;width:40px;height:40px;padding:10px}
 .attachWrap {position:relative;flex-shrink:0;display:flex;align-items:center}
 .studentDock .attachToggle {
-  width:39px;height:39px;border:2px solid #baff06;border-radius:50%;
-  padding:9px;background:#043d4e;color:#baff06;
+  width:40px;height:40px;border:1px solid var(--color-line-ghost);border-radius:50%;
+  padding:9px;background:#fff;color:var(--color-brand);
 }
 .studentDock .attachPopover {
   position:absolute;z-index:7;right:-42px;bottom:calc(100% + 13px);
   display:flex;align-items:stretch;gap:5px;padding:9px;
-  border:1px solid #5cd5dd;border-radius:16px;background:#00364b;
-  box-shadow:0 8px 22px #00192fdc;
+  border:1px solid var(--color-line);border-radius:16px;background:#fff;
+  box-shadow:0 8px 22px #0b2a3530;
 }
 .studentDock .attachPopover:after {
   content:"";position:absolute;right:51px;bottom:-6px;width:10px;height:10px;
-  background:#00364b;border-right:1px solid #5cd5dd;border-bottom:1px solid #5cd5dd;transform:rotate(45deg);
+  background:#fff;border-right:1px solid var(--color-line);border-bottom:1px solid var(--color-line);transform:rotate(45deg);
 }
 .studentDock .attachPopover button {
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
   min-width:63px;min-height:60px;padding:7px;border:0;border-radius:11px;
-  background:#07506a;color:#f0ffff;font-size:11px;line-height:1.15;
+  background:var(--color-brand-soft);color:var(--color-ink);font-size:12px;line-height:1.15;
 }
-.studentDock .attachPopover svg {width:22px;height:22px;color:#baff06}
+.studentDock .attachPopover svg {width:22px;height:22px;color:var(--color-brand)}
 @media(max-width:767px) {
   .studentDock {right:calc(11vw);bottom:calc(82px + env(safe-area-inset-bottom))}
   .studentDock .panel {width:78vw;height:min(57dvh,440px);min-width:260px}
@@ -285,7 +269,6 @@
   border-color:white;
   color:white;
 }
-.studentDock .badge,.studentDock .count { background:#e6334e;color:#fff; }
 .trashTarget {
   position:fixed;
   z-index:270;
@@ -377,9 +360,8 @@
   font-size:23px;
 }
 .studentDock .emojiToggle {
-  background:#053e55;
-  border-color:#91bd38;
-  color:#fff;
+  background:#fff;
+  border-color:var(--color-line-ghost);
 }
 .emojiPopover {
   position:absolute;
@@ -402,10 +384,6 @@
   box-shadow:0 10px 30px #000b24a6;
   color-scheme:light;
 }
-.studentDock .emojiPopover {
-  background:#052d43;
-  border-color:#31a1b0;
-}
 .emojiChoice {
   display:grid;
   place-items:center;
@@ -421,8 +399,8 @@
   touch-action:manipulation;
 }
 .emojiChoice:active {background:#0b6173;}
-.studentDock .emojiChoice {background:transparent;color:#fff;}
-.studentDock .emojiChoice:active {background:#16617a;}
+.studentDock .emojiChoice {background:transparent;color:var(--color-ink);}
+.studentDock .emojiChoice:active {background:var(--color-brand-soft);}
 
 
 /* Messenger-style floating conversation selector: avatars sit ON TOP of the
@@ -629,3 +607,14 @@
 .dock:not(.studentDock) .log .mine>span{background:#dbe7ff}
 .dock:not(.studentDock) .thread:hover{background:#f1f6ff}
 .dock:not(.studentDock) .older,.dock:not(.studentDock) .context a{color:#1d4fd7}
+
+/* Aluno: a conversa aberta é marcada em petróleo, legível no fundo claro. */
+.studentDock.dockOpen .panelSelected {
+  border:2px solid var(--color-brand);
+  box-shadow:0 20px 50px #0b2a3538;
+}
+.studentDock .floatingThreadTab {background:var(--color-avatar-3);box-shadow:0 5px 14px #0b2a3533;}
+.studentDock .floatingThreadTab .photo {border-color:#fff;}
+.studentDock .floatingThreadTab[aria-pressed="true"] {box-shadow:0 0 0 3px var(--color-brand);}
+.studentDock .activeTabMarker {background:var(--color-brand);box-shadow:none;}
+.studentDock .borderTracePath {stroke:var(--color-brand);filter:none;}

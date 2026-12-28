@@ -45,6 +45,10 @@ const server = http.createServer((req, res) => {
     if (p.startsWith('/auth/v1/factors') || p.includes('mfa')) return send(200, []);
     if (p.startsWith('/auth/v1')) return send(200, {});
     if (p.startsWith('/storage/')) return send(404, { message: 'not found' });
+    // Tabela de preços fictícia, para a busca e a montagem da aula mostrarem valores.
+    if (p === '/rest/v1/rpc/quote_table_by_level') return send(200, ['first_time', 'returning', 'improving'].flatMap((level) => Array.from({ length: 8 }, (_, i) => {
+      const hours = i + 1; return { level, hours, hourly_rate_cents: 35000, total_cents: 35000 * hours, transport_hourly_cents: 5000, transport_cents: 5000 * hours, total_with_transport_cents: 40000 * hours };
+    })));
     if (p.startsWith('/rest/v1/rpc/')) return send(200, []);
     const m = /^\/rest\/v1\/([a-z_]+)$/.exec(p);
     if (m) {

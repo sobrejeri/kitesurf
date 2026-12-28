@@ -83,6 +83,10 @@
   --shadow-button: 0 5px 14px #405fd31a;
   --shadow-focus: 0 0 0 3px #405fd30c;
 
+  /* Aluno: barra do logo e destaque único (o tema redefine os demais tokens). */
+  --color-aluno-bar: #06303d;
+  --color-aluno-lime: #c2f53c;
+
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-script: var(--font-caveat), cursive;
   --font-display: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
@@ -189,19 +193,6 @@ summary {
   min-width: 0;
   max-width: 100%;
   text-align: left;
-}
-
-/* Student actions use ocean cyan; the instructor keeps the orange theme. */
-.theme-beach .meeting-change-student-submit {
-  background-image: none;
-  background-color: #5edce8;
-  color: #052d42;
-  border-color: transparent;
-}
-
-.theme-beach .meeting-change-student-submit:hover {
-  background-image: none;
-  background-color: #7be9f0;
 }
 
 /* Room for the fixed tab bar under the last card. */
@@ -359,120 +350,111 @@ body:has(.theme-sunset) {
 }
 
 /* ---------------------------------------------------------------------------
- * Beach theme — the student app ("Vento")
+ * Tema do aluno ("Praia clara")
  *
- * Daylight on purpose: the staff apps (Instrutor, Admin, Afiliado) are dark,
- * so a student never mistakes one for another. Sand background, white cards,
- * navy text, orange accent, blue-sky photography, a dark tab bar.
+ * Fundo claro e liso, cartões brancos, texto azul-petróleo e um só destaque: o
+ * verde-limão do logo, reservado para a ação principal de cada tela. O logo tem
+ * letras brancas, então fica sempre sobre a barra petróleo (--color-aluno-bar).
  *
- * Contrast: navy #0f1b2d on white is 17:1; muted #5f6b7d on white 5.3:1.
- * Orange as a fill is #ff6a13; orange *text* on light surfaces is darkened
- * to #c2410c (5.2:1) — #ff6a13 text would be 3:1. White on the orange button
- * is 2.9:1, kept for the reference look with bold 15px+ labels.
+ * Os tokens valem em .theme-aluno e, quando a página é do app do aluno
+ * (data-app="aluno"), também no body: folhas e calendários são portais.
+ *
+ * Contraste sobre branco: ink 14,6:1, label 8,1:1, muted 5,4:1, brand 6,5:1;
+ * ink sobre o verde-limão 11,9:1.
  * ------------------------------------------------------------------------- */
 
-body:has(.theme-beach),
-.theme-beach {
-  --color-brand: #ff6a13;
-  --color-brand-hover: #ff7d2e;
-  --color-brand-bar: #ff6a13;
-  --color-brand-reserved: #166580;
-  --color-brand-focus: #ff9a52;
-  --color-brand-soft: #10435f;
-  --color-brand-tint: #0a3d5b;
-  --color-brand-wash: #092f4d;
-  --color-on-brand-muted: #ffe3cf;
-  --color-on-brand: #063653;
+body:has(.theme-aluno[data-app]),
+.theme-aluno {
+  --color-brand: #00667a;
+  --color-brand-hover: #005365;
+  --color-brand-bar: #00667a;
+  --color-brand-reserved: #9fd0d8;
+  --color-brand-focus: #4aa3b2;
+  --color-brand-soft: #dcf0f3;
+  --color-brand-tint: #ecf6f8;
+  --color-brand-wash: #f4fafb;
+  --color-on-brand: #ffffff;
+  --color-on-brand-muted: #cfe8ec;
 
-  --color-ink: #f5fbff;
-  --color-ink-strong: #ffffff;
-  --color-label: #d4e7f1;
-  --color-muted: #b3cedc;
-  --color-subtle: #a0bdcd;
-  --color-faint: #87aabb;
+  --color-ink: #0b2a35;
+  --color-ink-strong: #06202a;
+  --color-label: #35525e;
+  --color-muted: #546d78;
+  --color-subtle: #5f7681;
+  --color-faint: #8ca0a9;
 
-  --color-surface: #063653;
-  --color-canvas: #031c31;
-  --color-backdrop: #06253e;
-  --color-sand: #082b47;
-  --color-line: #14506d;
-  --color-line-input: #1b5876;
-  --color-line-ghost: #26627e;
-  --color-chrome: #063653;
-  --color-tabbar: #f5fbff;
-  --color-tabbar-ink: #a7c7d6;
+  --color-surface: #ffffff;
+  --color-canvas: #f2f6f7;
+  --color-backdrop: #e6eef0;
+  --color-sand: #eef3f5;
+  --color-line: #dbe5e8;
+  --color-line-input: #b4c5cc;
+  --color-line-ghost: #c5d3d8;
+  --color-chrome: #06303d;
+  --color-tabbar: #ffffff;
+  --color-tabbar-ink: #546d78;
 
-  --color-success: #1f8a5b;
-  --color-success-soft: #e3f5ec;
-  --color-warning: #9a5b0c;
-  --color-warning-soft: #fff1dc;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
-  --color-danger-line: #f5c6c0;
-  --color-quiet: #b3cedc;
-  --color-quiet-soft: #eef0f3;
+  --color-success: #146342;
+  --color-success-soft: #dff5e8;
+  --color-warning: #7d4a00;
+  --color-warning-soft: #fff0d2;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fdeae8;
+  --color-danger-line: #f3c4c0;
+  --color-quiet: #4b636e;
+  --color-quiet-soft: #e8eff1;
 
-  --color-logo-ink: #f5fbff;
-  --color-track: #06253e;
-  --color-note-line: #f0e2cf;
-  --color-note-ink: #5b4a36;
-  --color-warm-line: #f4dfc4;
-  --color-warm-note: #fff6ea;
-  --color-stat-icon: #ff6a13;
-  --color-sun: #f59e0b;
-  --color-avatar-1: #10435f;
-  --color-avatar-1-ink: #b4410f;
-  --color-avatar-2: #e6efff;
-  --color-avatar-2-ink: #2f5bd3;
-  --color-avatar-3: #10435f;
-  --color-avatar-3-ink: #b4410f;
-  --color-avatar-4: #e3f5ec;
-  --color-avatar-4-ink: #1f6f4a;
+  --color-logo-ink: #ffffff;
+  --color-track: #dfe9ec;
+  --color-note-line: #cfe3e8;
+  --color-note-ink: #35525e;
+  --color-warm-line: #f0d7a5;
+  --color-warm-note: #fff7e6;
+  --color-stat-icon: #00667a;
+  --color-sun: #d98a00;
+  --color-avatar-1: #dcf0f3;
+  --color-avatar-1-ink: #00566a;
+  --color-avatar-2: #e6edf9;
+  --color-avatar-2-ink: #2f4f8a;
+  --color-avatar-3: #dcf0f3;
+  --color-avatar-3-ink: #00566a;
+  --color-avatar-4: #dff5e8;
+  --color-avatar-4-ink: #146342;
 
-  --shadow-card: 0 10px 30px #f5fbff0f;
-  --shadow-search: 0 24px 50px #f5fbff24;
-  --shadow-button: 0 12px 26px #ff6a1347;
-  --shadow-focus: 0 0 0 3px #ff6a1333;
+  --radius-chip: 10px;
+  --radius-input: 12px;
+  --radius-note: 14px;
+  --radius-search: 16px;
+  --radius-card: 20px;
+  --radius-hero: 24px;
 
-  color-scheme: dark;
+  --shadow-card: 0 1px 2px #0b2a350d;
+  --shadow-search: 0 10px 30px #0b2a3514;
+  --shadow-button: none;
+  --shadow-focus: 0 0 0 3px #00667a2e;
+
+  color-scheme: light;
 }
 
-body:has(.theme-beach) {
+body:has(.theme-aluno[data-app]) {
+  --font-sans: var(--font-aluno-text), system-ui, sans-serif;
+  --font-display: var(--font-aluno-title), var(--font-aluno-text), system-ui, sans-serif;
   background: var(--color-canvas);
   color: var(--color-ink);
-}
-
-/* Headings in the student app use the display face. */
-.theme-beach :is(h1, h2, h3) {
-  font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-/* Orange accents remain vivid against the deep-ocean surfaces. */
-.theme-beach .text-brand { color: #ff8a3d; }
-
-.theme-beach .btn-primary {
-  background-image: linear-gradient(100deg, #ff6a13, #ff8a3d);
-  font-weight: 650;
+  font-family: var(--font-sans);
   font-size: 15px;
+  line-height: 1.5;
 }
 
-/* Deep ocean photographic treatment. */
-.theme-beach .sunset-photo {
-  filter: saturate(1.35) contrast(1.13) brightness(.78) hue-rotate(7deg);
+:is(.theme-aluno, body:has(.theme-aluno[data-app])) .btn-primary {
+  background: var(--color-aluno-lime);
+  color: #0b2a35;
+  font-weight: 700;
+  font-size: 15px;
+  box-shadow: none;
 }
-
-/* Navy shade behind the white hero copy, fading into the sand below. */
-.theme-beach .sunset-veil {
-  background:
-    linear-gradient(90deg, #00182bcc 0%, #00365477 65%, #001b3055 100%),
-    linear-gradient(180deg, #00192c77 0%, #002e4d77 45%, #003452dd 100%);
-}
-
-/* Ocean glass for the search card. */
-.theme-beach .glass {
-  background: color-mix(in srgb, #073a58 88%, transparent);
+:is(.theme-aluno, body:has(.theme-aluno[data-app])) .btn-primary:hover {
+  background: #b2e92a;
 }
 
 /* Bright orange that stays orange on photos (hero highlight, eyebrow). */
@@ -515,133 +497,6 @@ body:has(.theme-beach) {
   .vento-official-logo--compact { width: min(48vw, 187px); }
 }
 
-
-/* Student mobile menu. The dialog lives in a portal at document.body, so the
-   colors must be scoped to this root rather than inherited from .theme-beach.
-   Keep link labels OUTSIDE their icon squares, but inside the tappable link. */
-.vento-student-menu .sheet-backdrop {
-  background: rgba(0, 17, 31, .55);
-}
-.vento-student-menu .sheet-panel {
-  max-height: 42dvh;
-  padding: 8px 12px max(10px, env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: linear-gradient(165deg, #07405b 0%, #04334c 56%, #00243b 100%);
-  border-top: 1px solid #20bfc9;
-  color: #f4fbff;
-  box-shadow: 0 -14px 38px rgba(0, 15, 29, .62);
-}
-.vento-student-menu .sheet-panel > div.flex p {
-  font-size: 14px;
-}
-.vento-student-menu .vento-student-menu-grip {
-  background: #368da3;
-}
-.vento-student-menu .vento-student-menu-close {
-  min-height: 42px;
-  padding: 7px 12px;
-  border-color: #2c869c;
-  background: #07374e;
-  color: #baff06;
-  font-size: 12px;
-}
-.vento-student-menu .vento-student-menu-close:focus-visible,
-.vento-student-menu .vento-student-menu-link:focus-visible {
-  outline: 2px solid #baff06;
-  outline-offset: 3px;
-}
-.vento-student-menu .vento-student-menu-grid {
-  margin-top: 10px;
-  column-gap: 6px;
-  row-gap: 8px;
-}
-.vento-student-menu .vento-student-menu-link {
-  min-width: 0;
-  color: #eff9ff;
-  text-decoration: none;
-}
-.vento-student-menu .vento-student-menu-tile {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: min(50%, 64px);
-  aspect-ratio: 1 / 1;
-  margin-inline: auto;
-  border: 1px solid #21879c;
-  border-radius: 13px;
-  background: linear-gradient(150deg, #06394f, #01283c);
-  color: #baff06;
-  box-shadow: inset 0 1px rgba(125, 245, 250, .13);
-  transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
-}
-.vento-student-menu .vento-student-menu-tile--active {
-  border-color: #baff06;
-  background: #0b4b50;
-  color: #d8ff63;
-  box-shadow: 0 0 12px rgba(186, 255, 6, .17);
-}
-.vento-student-menu .vento-student-menu-link:active .vento-student-menu-tile {
-  transform: scale(.96);
-}
-.vento-student-menu .vento-student-menu-icon {
-  display: block;
-  width: 80% !important;
-  height: 80% !important;
-  max-width: 80%;
-  max-height: 80%;
-  stroke-width: 1.65;
-}
-.vento-student-menu .vento-student-menu-label {
-  display: block;
-  width: 100%;
-  padding-inline: 1px;
-  color: #e5f5f8;
-  font-size: 10px;
-  font-weight: 650;
-  line-height: 1.16;
-  text-align: center;
-  overflow-wrap: break-word;
-}
-.vento-student-menu .vento-student-menu-footer {
-  margin-top: 10px;
-  padding-top: 10px;
-  padding-bottom: 4px;
-  border-color: #27798f;
-  color: #eff9ff;
-}
-.vento-student-menu .vento-student-menu-footer a {
-  display: inline-flex;
-  min-height: 42px;
-  align-items: center;
-  justify-content: center;
-  padding: 7px 8px;
-  border: 1px solid #2a8a9e;
-  background: #052e44;
-  color: #e9f7f9;
-  font-size: 13px;
-}
-.vento-student-menu .vento-student-menu-footer a:last-child {
-  border-color: #c4ff28;
-  background: #baff06;
-  color: #04253a;
-  font-weight: 800;
-}
-.vento-student-menu .vento-student-menu-footer .text-muted {
-  color: #b6d4df;
-}
-@media (max-width: 359px) {
-  .vento-student-menu .vento-student-menu-grid {
-    column-gap: 4px;
-    row-gap: 6px;
-  }
-  .vento-student-menu .vento-student-menu-label {
-    font-size: 10px;
-  }
-  .vento-student-menu .vento-student-menu-tile {
-    border-radius: 11px;
-  }
-}
 
 /* ---------------------------------------------------------------------------
  * Vento Pro — the staff workspaces (Instrutor and Admin)
@@ -841,13 +696,14 @@ body:has(.theme-pro) .btn-primary:hover,
 }
 .theme-pro-auth .text-sunrise,
 .theme-pro-auth .text-brand { color: #7fb0ff; }
-.theme-pro-auth .btn-primary {
+/* "body" keeps this above body:has(.theme-pro), which the update notice switches on. */
+body .theme-pro-auth .btn-primary {
   background-image: none;
   background-color: #2563eb;
   font-weight: 650;
   font-size: 15px;
 }
-.theme-pro-auth .btn-primary:hover { background-color: #1d4fd7; }
+body .theme-pro-auth .btn-primary:hover { background-color: #1d4fd7; }
 .theme-pro-auth .sunset-photo {
   filter: saturate(1.05) brightness(0.72) contrast(1.06);
 }
@@ -916,15 +772,3 @@ body:has(.theme-pro) .btn-primary:hover,
 @media (min-width:1024px) and (max-width:1199px){
   .vk-desktop-workspace{--vk-desktop-sidebar:200px;--vk-desktop-gutter:16px}
 }
-
-/* Alvos de toque: links curtos do app do aluno com pelo menos 44px de altura (ver auditoria de telas). */
-.vento-pc-section-head a,
-.vento-pc-level-list a,
-.vento-pc-empty-lessons a,
-.vento-pc-learning-steps ~ a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-}
-a.kite-m3-logo { min-height: 44px; display: inline-flex; align-items: center; }

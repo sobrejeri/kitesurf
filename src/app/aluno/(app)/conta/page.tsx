@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 import { signOut } from '@/app/actions/auth';
 import { uploadStudentAvatar } from '@/app/actions/student';
@@ -9,8 +10,7 @@ import { KiteLevelEditor } from '@/components/student/kite-level-editor';
 import { getStudentKiteLevel } from '@/lib/student-kite-level';
 import { KITE_LEVEL_BADGES } from '@/lib/kite-steps';
 import { ProfilePhotoPicker } from '@/components/profile-photo-picker';
-import { SunsetEmpty } from '@/components/student/sunset';
-import { KiteModelo3Header } from '@/components/student/modelo3-header';
+import { StudentPageTitle } from '@/components/student/page-title';
 import { ButtonLink } from '@/components/ui';
 import { requireRole } from '@/lib/auth';
 import { listBookingsForStudent } from '@/lib/data';
@@ -51,23 +51,11 @@ export default async function AccountPage() {
     .slice(0, 3);
 
   return (
-    <div className="kite-modelo3 kite-modelo3--profile">
-      <KiteModelo3Header hideKite />
-      <header className="vento-pc-desktop-only vento-pc-banner vento-pc-profile-banner"
-        style={{backgroundImage:"linear-gradient(90deg,#00233eea 2%,#00364d9c 47%,transparent),url('/images/kite-lesson.webp')"}}>
-        <span className="vento-pc-overline">SEU ESPAÇO NO KITE</span>
-        <h1>Meu <em>Perfil</em></h1>
-        <p>Gerencie seus dados e acompanhe sua jornada no kitesurf.</p>
-      </header>
-      <section className="vento-pc-desktop-only vento-pc-profile-stats" aria-label="Resumo do aluno">
-        <div><Icon name="calendar"/><span>Encontros realizados<strong>{completedMeetings.length}</strong></span></div>
-        <div><Icon name="clock"/><span>Seu tempo no mar<strong>{formatMinutes(totalRecordedMinutes)}</strong></span></div>
-        <div><Icon name="chart"/><span>Nível atual<strong>{KITE_LEVEL_BADGES[kiteLevel.effective].label}</strong></span></div>
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="kite-m3-profile-card rounded-[22px] border border-line bg-surface p-5">
-          <div className="grid min-w-0 justify-items-center gap-4 text-center sm:grid-cols-[118px_minmax(0,1fr)] sm:items-center sm:justify-items-stretch sm:text-left">
+    <>
+      <StudentPageTitle title="Meu perfil" subtitle="Seus dados, seu nível e o registro das suas horas." />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-8">
+        <section aria-label="Seus dados" className="self-start rounded-card border border-line bg-surface p-5 sm:p-7">
+          <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
             <ProfilePhotoPicker
               action={uploadStudentAvatar}
               photoUrl={avatarUrl}
@@ -75,91 +63,67 @@ export default async function AccountPage() {
               accent="lime"
               enabled={avatarReady}
             />
-            <div className="min-w-0 w-full flex-1">
-              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
-                <p className="min-w-0 break-words text-[21px] font-extrabold leading-tight text-ink">
-                  {viewer.fullName?.trim() || 'Aluno'}
-                </p>
-
-              </div>
-              <p className={
-                'mt-1 text-[14px] font-semibold ' +
-                (kiteLevel.effective === 'first_time' ? 'text-[#f8bc82]' :
-                  kiteLevel.effective === 'returning' ? 'text-[#d5e4f2]' : 'text-[#f8dd84]')
-              }>
-                {KITE_LEVEL_BADGES[kiteLevel.effective].label}
-              </p>
-            </div>
-            <div className="w-full sm:col-span-2">
-              <ProfileEditor fullName={viewer.fullName} language={viewer.language} />
+            <div className="min-w-0 flex-1">
+              <h2 className="break-words text-[24px] leading-tight text-ink">{viewer.fullName?.trim() || 'Aluno'}</h2>
+              <p className="mt-1 text-[16px] text-muted">{KITE_LEVEL_BADGES[kiteLevel.effective].label}{kiteLevel.assessed ? ', avaliado pelo instrutor' : ', nível informado por você'}</p>
             </div>
           </div>
+          <div className="mt-5"><ProfileEditor fullName={viewer.fullName} language={viewer.language} /></div>
           <KiteLevelEditor reported={kiteLevel.reported} assessed={kiteLevel.assessed}
             ready={kiteLevel.ready} />
-          <dl className="mt-5 divide-y divide-line border-y border-line text-[14px]">
-            <div className="flex items-center gap-3 py-3.5">
-              <Icon name="mail" className="!h-5 !w-5 text-label" />
-              <dt className="flex-1 text-label">E-mail</dt>
-              <dd className="truncate text-ink">{viewer.email}</dd>
+          <dl className="mt-6 divide-y divide-line border-y border-line text-[16px]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 py-4">
+              <dt className="text-muted">E-mail</dt>
+              <dd className="min-w-0 break-all font-medium text-ink">{viewer.email}</dd>
             </div>
-            <div className="flex items-center gap-3 py-3.5">
-              <Icon name="globe" className="!h-5 !w-5 text-label" />
-              <dt className="flex-1 text-label">Idioma</dt>
-              <dd className="text-ink">{viewer.language}</dd>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 py-4">
+              <dt className="text-muted">Idioma das aulas</dt>
+              <dd className="font-medium text-ink">{viewer.language}</dd>
             </div>
           </dl>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
-            {businessCoreEnabled()?<ButtonLink href="/aluno/empresa" variant="ghost" size="sm">Empresas</ButtonLink>:null}
-            <ButtonLink href="/aluno/recuperar" variant="ghost" size="sm">
-              Redefinir senha por e-mail
-            </ButtonLink>
+          <div className="mt-6 flex flex-wrap gap-3">
+            {businessCoreEnabled()?<ButtonLink href="/aluno/empresa" variant="ghost">Empresas</ButtonLink>:null}
+            <ButtonLink href="/aluno/recuperar" variant="ghost">Redefinir senha por e-mail</ButtonLink>
             <form action={signOut}>
-              <button type="submit" className="press flex min-h-11 items-center gap-2.5 rounded-full border border-brand/70 px-6 py-2.5 text-[14px] font-semibold text-brand">
-                <Icon name="logout" className="!h-5 !w-5" /> Sair da conta
+              <button type="submit" className="press flex min-h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-danger hover:bg-danger-soft md:min-h-[45px]">
+                <Icon name="logout" /> Sair da conta
               </button>
             </form>
           </div>
         </section>
 
-        <section className="relative overflow-hidden rounded-[22px] border border-line bg-surface p-5">
-          <img src="/images/prea-coast.webp" alt="" className="sunset-photo absolute inset-y-0 right-0 h-full w-[60%] object-cover" style={{ objectPosition: '85% 40%' }} />
-          <span className="absolute inset-0 bg-[linear-gradient(90deg,var(--color-surface)_40%,transparent_100%)]" aria-hidden="true" />
-          <div className="relative">
-            <Icon name="users" className="!h-8 !w-8 text-brand" />
-            <h2 className="mt-2 text-[24px] font-bold leading-tight text-ink">
-              Precisa de uma mão?
-            </h2>
-            <p className="mt-1 text-[14px] text-label">Conte com a gente para sua aula.</p>
-            <p className="mt-2 text-[14px] font-semibold text-brand">Menos pressa. Mais mar.</p>
-            <ButtonLink href="/aluno/central" trailingIcon="arrow" className="mt-4 px-7">Abrir central de aulas</ButtonLink>
-            <p className="mt-4 flex gap-3 border-t border-line pt-4 text-[12px] text-label">
-              <Icon name="clock" className="!h-5 !w-5 shrink-0" />
-              Seu histórico acompanha você. Suas horas ficam vinculadas à reserva e ao instrutor contratado.
+        <div className="grid content-start gap-6">
+          <section aria-labelledby="hours-title" className="rounded-card border border-line bg-surface p-5 sm:p-7">
+            <h2 id="hours-title" className="text-[20px]">Seu tempo no mar</h2>
+            <p className="aluno-number mt-3 text-[44px] font-bold leading-none text-ink">{formatMinutes(totalRecordedMinutes)}</p>
+            <p className="mt-2 text-[15px] text-muted">
+              {completedMeetings.length === 1 ? 'em 1 encontro registrado' : `em ${completedMeetings.length} encontros registrados`}
             </p>
-          </div>
-        </section>
-
-        <section className="rounded-[22px] border border-line bg-surface p-5 lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-3 text-[20px] font-bold text-ink">
-              <Icon name="chart" className="!h-6 !w-6 text-brand" /> Extrato de horas
-            </h2>
-            <ButtonLink href="/aluno/evolucao" variant="ghost" size="sm" trailingIcon="chevron">Ver todos</ButtonLink>
-          </div>
-          {history.length === 0 ? (
-            <SunsetEmpty icon="clock">Os registros aparecem aqui quando o instrutor fecha cada aula.</SunsetEmpty>
-          ) : (
-            <ul className="grid gap-3">
-              {history.map((meeting) => (
-                <li key={meeting.id} className="flex items-center justify-between rounded-search border border-line px-4 py-3 text-[13px]">
-                  <span className="text-label">{formatDateLong(meeting.starts_at)}</span>
-                  <strong className="tabular font-semibold text-brand">{formatMinutes(meeting.done_minutes)}</strong>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+            {history.length === 0 ? (
+              <p className="mt-5 border-t border-line pt-5 text-[15px] text-muted">Os registros aparecem aqui quando o instrutor fecha cada aula.</p>
+            ) : (
+              <ul className="mt-5 divide-y divide-line border-t border-line text-[16px]">
+                {history.map((meeting) => (
+                  <li key={meeting.id} className="flex items-center justify-between gap-4 py-3.5">
+                    <span className="text-label">{formatDateLong(meeting.starts_at)}</span>
+                    <strong className="tabular font-bold text-ink">{formatMinutes(meeting.done_minutes)}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link href="/aluno/evolucao" className="mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-brand hover:underline">
+              Ver minha evolução <Icon name="chevron" className="!h-4 !w-4" />
+            </Link>
+          </section>
+          <section aria-labelledby="help-title" className="rounded-card bg-brand-soft p-5 sm:p-7">
+            <h2 id="help-title" className="text-[20px]">Precisa de ajuda?</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-label">Conversas, imprevistos e regras das aulas ficam na central. Suas horas continuam vinculadas à reserva e ao instrutor contratado.</p>
+            <Link href="/aluno/central" className="mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-brand hover:underline">
+              Abrir central de aulas <Icon name="chevron" className="!h-4 !w-4" />
+            </Link>
+          </section>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

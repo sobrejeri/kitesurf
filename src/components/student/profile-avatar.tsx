@@ -10,7 +10,7 @@ export function StudentProfileAvatar({ name, initials, photoUrl }: {
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   return (
-    <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-sand text-[13px] font-bold text-ink">
+    <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-avatar-3 text-[14px] font-bold text-avatar-3-ink">
       <span aria-hidden="true">{initials}</span>
       {photoUrl && failedUrl !== photoUrl ? (
         <img src={photoUrl} alt={`Foto de ${name}`} width={40} height={40}

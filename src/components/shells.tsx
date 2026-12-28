@@ -7,7 +7,6 @@ import { Icon, type IconName } from './icon';
 import { OfficialLogo } from './official-logo';
 import { MenuButton, MobileHeader, SheetAccount, TabBar, isActive, type SheetGroup, type SheetLink, type TabItem } from './mobile';
 import { StudentBrand } from './student/sunset';
-import { KiteModelo3Brand } from './student/modelo3-header';
 import { StudentProfileAvatar } from './student/profile-avatar';
 import { StudentSwipePager } from './student/swipe-pager';
 import { areaFromPath } from '@/lib/app-areas';
@@ -49,9 +48,9 @@ export function TopBar({ viewer, signOut }: { viewer: TopBarViewer | null; signO
   const app = areaFromPath(pathname);
   // The login screens are full-screen app screens of their own.
   if (pathname === '/entrar' || /^\/[a-z]+\/(entrar|criar-conta|recuperar|redefinir|verificacao)/.test(pathname)) return null;
-  // Instrutor, Admin and Afiliado are full workspaces: their shell has the area
-  // switcher, the account and the sign-out, so a second bar would only repeat them.
-  if (/^\/(instrutor|admin|afiliado)(\/|$)/.test(pathname)) return null;
+  // Every app has its own shell with the account and the sign-out, so a second
+  // bar would only repeat them.
+  if (/^\/(aluno|instrutor|admin|afiliado)(\/|$)/.test(pathname)) return null;
   return (
     <div className="sticky top-0 z-40 hidden h-14 items-center justify-between gap-3 border-b border-line bg-chrome px-6 text-[12px] text-label lg:flex">
       {areas.length > 1 ? (
@@ -99,20 +98,8 @@ export function TopBar({ viewer, signOut }: { viewer: TopBarViewer | null; signO
   );
 }
 
-function SiteFooter() {
-  return (
-    <footer className="mx-auto mt-14 hidden max-w-6xl flex-wrap items-center justify-between gap-3 px-8 pb-10 text-[11px] text-subtle md:flex">
-      <Logo size="sm" />
-      <p>Feito de mar, vento e boas histórias.</p>
-      <Link href="/afiliado/criar-conta" className="font-[550] text-brand">
-        Indique aulas e ganhe: seja afiliado
-      </Link>
-    </footer>
-  );
-}
-
 const STUDENT_TABS: readonly TabItem[] = [
-  { label: 'Explorar', href: '/aluno/inicio', icon: 'search', match: ['/aluno/reservar'] },
+  { label: 'Início', href: '/aluno/inicio', icon: 'home', match: ['/aluno/reservar'] },
   { label: 'Minhas aulas', href: '/aluno/aulas', icon: 'book', match: ['/aluno/reserva', '/aluno/solicitacao', '/aluno/atendimento', '/aluno/ocorrencias'] },
   { label: 'Evolução', href: '/aluno/evolucao', icon: 'chart' },
   { label: 'Perfil', href: '/aluno/conta', icon: 'user', match: ['/aluno/central', '/aluno/avisos', '/aluno/politicas'] },
@@ -131,17 +118,33 @@ const STUDENT_SUBPAGES = [
 ];
 
 const STUDENT_MENU: readonly SheetLink[] = [
-  { label: 'Central de aulas', href: '/aluno/central', icon: 'grid' },
-  { label: 'Laboratório 3D do kite', href: '/laboratorio-kite.html', icon: 'wind' },
-  { label: 'Avisos', href: '/aluno/avisos', icon: 'bell' },
-  { label: 'Regras das aulas', href: '/aluno/politicas', icon: 'shield' },
-  { label: 'Imprevistos', href: '/aluno/ocorrencias', icon: 'wind' },
   { label: 'Conversas', href: '/aluno/atendimento', icon: 'chat' },
+  { label: 'Avisos', href: '/aluno/avisos', icon: 'bell' },
+  { label: 'Central de aulas', href: '/aluno/central', icon: 'grid' },
+  { label: 'Imprevistos', href: '/aluno/ocorrencias', icon: 'wind' },
+  { label: 'Regras das aulas', href: '/aluno/politicas', icon: 'shield' },
+  { label: 'Laboratório 3D do kite', href: '/laboratorio-kite.html', icon: 'kite' },
+];
+
+const STUDENT_DESKTOP_LINKS: readonly { href: string; label: string; icon: IconName; match?: readonly string[] }[] = [
+  {href:'/aluno/inicio',label:'Início',icon:'home'},
+  {href:'/aluno/aulas',label:'Minhas aulas',icon:'calendar',match:['/aluno/reserva','/aluno/solicitacao']},
+  {href:'/aluno/evolucao',label:'Evolução',icon:'chart'},
+  {href:'/aluno/atendimento',label:'Conversas',icon:'chat'},
+  {href:'/aluno/avisos',label:'Avisos',icon:'bell'},
+];
+
+const STUDENT_DESKTOP_HELP: readonly { href: string; label: string; icon: IconName }[] = [
+  {href:'/aluno/central',label:'Central de aulas',icon:'grid'},
+  {href:'/aluno/ocorrencias',label:'Imprevistos',icon:'wind'},
+  {href:'/aluno/politicas',label:'Regras das aulas',icon:'shield'},
+  {href:'/laboratorio-kite.html',label:'Laboratório 3D',icon:'kite'},
 ];
 
 /**
- * Student area, sunset theme. Every student page opens with a photo hero;
- * on phones the app bar floats over it and the tab bar sits at the bottom.
+ * Student area. One frame for every page: on phones and tablets, a solid app
+ * bar with the logo and a tab bar; from 1024px, a sidebar. The logo artwork is
+ * white and lime, so it only ever sits on the dark bar.
  */
 export function StudentShell({
   children,
@@ -161,168 +164,116 @@ export function StudentShell({
   marketplaceEnabled?: boolean;
 }) {
   const pathname = usePathname();
-  // The four approved screens and the remaining student workflows share one
-  // desktop workspace. Mobile keeps its exact original shell and components.
-  const desktopRedesign = [
-    '/aluno/inicio','/aluno/aulas','/aluno/evolucao','/aluno/conta',
-    '/aluno/reservar','/aluno/atendimento','/aluno/avisos',
-    '/aluno/central','/aluno/ocorrencias','/aluno/politicas',
-  ].includes(pathname) || /^\/aluno\/(?:reserva|solicitacao|atendimento)\/[^/]+$/.test(pathname);
-  const desktopLinks: readonly { href: string; label: string; icon: IconName; match?: readonly string[] }[] = [
-    {href:'/aluno/inicio',label:'Início',icon:'home'},
-    {href:'/aluno/aulas',label:'Minhas aulas',icon:'calendar',match:['/aluno/reserva','/aluno/solicitacao']},
-    {href:'/aluno/evolucao',label:'Evolução',icon:'chart'},
-    {href:'/aluno/conta',label:'Perfil',icon:'user'},
-    {href:'/aluno/atendimento',label:'Atendimento',icon:'chat'},
-    {href:'/aluno/avisos',label:'Avisos',icon:'bell'},
-    ...(marketplaceEnabled ? [{href:'/escola',label:'Marketplace',icon:'grid' as const}] : []),
-    {href:'/aluno/central',label:'Central de aulas',icon:'book'},
-    {href:'/aluno/ocorrencias',label:'Ocorrências',icon:'shield'},
-    {href:'/aluno/politicas',label:'Políticas e regras',icon:'file'},
-  ];
   const subpage = STUDENT_SUBPAGES.some((route) => pathname.startsWith(route));
-  // Minhas aulas has its own tab switcher, so the phone top drops the menu there.
-  const hideTopMenu = pathname === '/aluno/aulas' || pathname.startsWith('/aluno/aulas/')
-    || pathname === '/aluno/evolucao' || pathname.startsWith('/aluno/evolucao/');
-  const showCompactBrand = !['/aluno/inicio', '/aluno/aulas', '/aluno/evolucao', '/aluno/conta']
-    .some((route) => pathname === route || pathname.startsWith(route + '/'));
   const tabs = signedIn
     ? STUDENT_TABS
     : STUDENT_TABS.map((tab) => (tab.href === '/aluno/conta' ? { ...tab, label: 'Entrar', href: '/aluno/entrar' } : tab));
+  const menu = marketplaceEnabled ? [{ label: 'Marketplace', href: '/escola', icon: 'link' as const }, ...STUDENT_MENU] : STUDENT_MENU;
+  const desktopLinks = marketplaceEnabled ? [...STUDENT_DESKTOP_LINKS, {href:'/escola',label:'Marketplace',icon:'link' as const}] : STUDENT_DESKTOP_LINKS;
+
+  const sideLink = (item: { href: string; label: string; icon: IconName; match?: readonly string[] }) => {
+    const active = isActive(pathname, item);
+    return (
+      <li key={item.href}>
+        <Link href={item.href} aria-current={active ? 'page' : undefined}
+          className={`flex min-h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-aluno-lime ${active ? 'bg-white/12 font-semibold text-white' : 'font-medium text-[#b9d3da] hover:bg-white/6 hover:text-white'}`}>
+          <Icon name={item.icon} className={active ? 'text-aluno-lime' : ''} />
+          {item.label}
+        </Link>
+      </li>
+    );
+  };
 
   return (
-    <div className={`theme-beach theme-mar-profundo min-h-dvh w-full min-w-0 max-w-full overflow-x-clip bg-canvas text-ink ${desktopRedesign ? 'vento-student-redesign' : ''}`}>
-      {desktopRedesign ? (
-        <aside className="vento-pc-sidebar" aria-label="Menu lateral do aluno">
-          <Link className="vento-pc-sidebar-logo" href="/aluno/inicio" aria-label="VentoKite — Início"><OfficialLogo /></Link>
-          <nav className="vento-pc-side-nav" aria-label="Páginas do aluno">
-            {desktopLinks.map((item,index)=>{
-              const active = isActive(pathname,item);
-              return <Link key={item.href} href={item.href}
-                aria-current={active?'page':undefined}
-                className={`vento-pc-side-link ${active?'is-active':''} ${index===6?'with-divider':''}`}>
-                <Icon name={item.icon} /> <span>{item.label}</span>
-              </Link>;
-            })}
-            <Link className="vento-pc-side-link" href="/laboratorio-kite.html"><Icon name="kite" /><span>Laboratório 3D</span></Link>
-          </nav>
+    <div data-app="aluno" className="theme-aluno min-h-dvh w-full min-w-0 max-w-full overflow-x-clip bg-canvas text-ink">
+      <aside aria-label="Menu lateral do aluno" className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col bg-aluno-bar px-4 pb-4 pt-6 lg:flex">
+        <Link href="/aluno/inicio" aria-label="VentoKite — Início" className="block rounded-[8px] px-2"><OfficialLogo compact /></Link>
+        <Link href="/aluno/reservar" aria-current={isActive(pathname, { href: '/aluno/reservar' }) ? 'page' : undefined}
+          className="btn-primary mt-7 flex min-h-12 items-center justify-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-white">
+          <Icon name="plus" /> Agendar aula
+        </Link>
+        <nav aria-label="Páginas do aluno" className="mt-6 min-h-0 flex-1 overflow-y-auto">
+          <ul className="grid gap-1">{desktopLinks.map(sideLink)}</ul>
+          <ul className="mt-5 grid gap-1 border-t border-white/12 pt-5">{STUDENT_DESKTOP_HELP.map(sideLink)}</ul>
+        </nav>
+        <div className="mt-4 border-t border-white/12 pt-4">
           {signedIn ? (
-            <form className="vento-pc-side-signout" action={signOut}>
-              <button type="submit"><Icon name="logout"/> Sair da conta</button>
-            </form>
-          ) : <Link className="vento-pc-side-signout" href="/aluno/entrar"><Icon name="user"/> Entrar</Link>}
-          <div className="vento-pc-side-waves" aria-hidden="true" />
-        </aside>
-      ) : null}
-      {desktopRedesign ? (
-        <div className="vento-pc-account-bar">
-          <Link href="/aluno/avisos" aria-label="Consultar avisos" className="vento-pc-notification"><Icon name="bell"/></Link>
-          <Link href={signedIn?'/aluno/conta':'/aluno/entrar'} className="vento-pc-account">
-            <StudentProfileAvatar name={name} initials={initials} photoUrl={photoUrl}/>
-            <strong>{name}</strong><Icon name="chevronDown"/>
-          </Link>
-        </div>
-      ) : null}
-      <header className="vento-desktop-student-header hidden border-b border-line bg-chrome md:block">
-        <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between gap-6 px-6 lg:px-8">
-          <KiteModelo3Brand compact />
-          <nav aria-label="Navegação do aluno" className="flex h-full items-stretch gap-7">
-            {STUDENT_TABS.slice(0, 3).map((item) => {
-              const active = isActive(pathname, item);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex items-center border-b-2 text-[14px] font-medium ${active ? 'border-brand text-brand' : 'border-transparent text-muted hover:text-ink'}`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            <Link href="/laboratorio-kite.html" className="flex items-center border-b-2 border-transparent text-[14px] font-medium text-muted hover:text-ink">
-              Laboratório 3D
-            </Link>
-          </nav>
-          <div className="flex items-center gap-3">
-            <Link href="/aluno/avisos" aria-label="Avisos" className="grid h-10 w-10 place-items-center rounded-full border border-line text-label">
-              <Icon name="bell" />
-            </Link>
-            {signedIn ? (
-              <Link href="/aluno/conta" aria-label="Abrir meu perfil" className="flex min-w-0 items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-brand">
+            <div className="flex items-center gap-2">
+              <Link href="/aluno/conta" aria-current={pathname === '/aluno/conta' ? 'page' : undefined}
+                className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-[12px] px-2 text-white hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-aluno-lime">
                 <StudentProfileAvatar name={name} initials={initials} photoUrl={photoUrl} />
-                <span className="min-w-0 max-w-40 text-[12px] leading-tight">
-                  <strong className="block truncate font-semibold text-ink">{name}</strong>
-                  <span className="text-[11px] text-muted">Seu espaço no kite</span>
+                <span className="min-w-0 leading-tight">
+                  <strong className="block truncate text-[15px] font-semibold">{name}</strong>
+                  <span className="text-[13px] text-[#b9d3da]">Meu perfil</span>
                 </span>
               </Link>
-            ) : (
-              <Link href="/aluno/entrar" className="btn-primary press rounded-full px-5 py-2 text-[13px] font-[650] text-white">
-                Entrar
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Installed app: content scrolls under a translucent status bar, so a
-          strip the height of the notch keeps text from running under the clock. */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-[#0b2a4a] md:hidden" aria-hidden="true" />
-
-      {/* Phone app bar, floating over each page's photo hero. The bar itself is
-          click-through so it never blocks content that sits near the top (e.g.
-          the tabs on "Minhas aulas"); only its own buttons take clicks. */}
-      <div className="pointer-events-none pt-safe absolute inset-x-0 top-0 z-30 md:hidden">
-        <div className="flex h-16 items-center gap-1 px-4">
-          {pathname === '/aluno/conta' ? (
-            <Link href="/aluno/inicio" aria-label="Voltar ao início" className="press pointer-events-auto -ml-2 grid h-11 w-11 place-items-center rounded-full border border-[#2a8397] bg-[#002a40]/80 text-white focus-visible:outline-2 focus-visible:outline-[#baff08]">
-              <Icon name="back" />
+              <form action={signOut}>
+                <button type="submit" aria-label="Sair da conta" title="Sair da conta"
+                  className="grid h-11 w-11 place-items-center rounded-[12px] text-[#b9d3da] hover:bg-white/6 hover:text-white focus-visible:outline-2 focus-visible:outline-aluno-lime">
+                  <Icon name="logout" />
+                </button>
+              </form>
+            </div>
+          ) : (
+            <Link href="/aluno/entrar" className="flex min-h-11 items-center gap-3 rounded-[12px] px-3 text-[15px] font-semibold text-white hover:bg-white/6">
+              <Icon name="user" /> Entrar
             </Link>
-          ) : subpage ? (
-            <Link href={studentSafeBackHref(pathname)} aria-label="Voltar para uma área do aluno" className="press pointer-events-auto -ml-2 grid h-10 w-10 place-items-center rounded-full text-white">
-              <Icon name="back" />
+          )}
+        </div>
+      </aside>
+
+      {/* Phone app bar: in the page flow and solid, so no page has to clear it. */}
+      <header className="pt-safe sticky top-0 z-30 bg-aluno-bar text-white lg:hidden">
+        <div className="flex h-16 items-center gap-1 px-3">
+          {subpage ? (
+            <Link href={studentSafeBackHref(pathname)} aria-label="Voltar para uma área do aluno"
+              className="press grid h-11 w-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-aluno-lime">
+              <Icon name="back" className="!h-6 !w-6" />
             </Link>
           ) : null}
-          {showCompactBrand ? <span className="pointer-events-auto min-w-0 flex-1 pl-2"><KiteModelo3Brand compact /></span> : <span className="flex-1" />}
-          {hideTopMenu ? null : (
+          <Link href="/aluno/inicio" aria-label="VentoKite — início" className="flex min-h-11 w-[140px] items-center rounded-[8px] pl-1">
+            <OfficialLogo compact />
+          </Link>
+          <span className="flex-1" />
+          <Link href="/aluno/avisos" aria-label="Consultar avisos"
+            className="press grid h-11 w-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-aluno-lime">
+            <Icon name="bell" className="!h-6 !w-6" />
+          </Link>
           <MenuButton
-            className="pointer-events-auto kite-m3-menu-button"
-            onPhoto
+            className="!text-white"
             studentStyle
             title="Menu"
-            links={marketplaceEnabled ? [{ label: 'Marketplace', href: '/escola', icon: 'grid' }, ...STUDENT_MENU] : STUDENT_MENU}
+            links={menu}
+            groups={[{ title: 'Suas aulas e ajuda', links: menu }]}
             footer={
               signedIn ? (
                 <SheetAccount name={name} subtitle="Aluno" initials={initials} photoUrl={photoUrl} signOut={signOut} />
               ) : (
                 <div className="grid grid-cols-2 gap-2">
-                  <Link href="/aluno/entrar" className="press rounded-full border border-line py-3 text-center text-[14px] font-[550] text-ink">Entrar</Link>
-                  <Link href="/aluno/criar-conta" className="btn-primary press rounded-full py-3 text-center text-white">Criar conta</Link>
+                  <Link href="/aluno/entrar" className="press rounded-full border border-line-ghost py-3 text-center text-[15px] font-semibold text-ink">Entrar</Link>
+                  <Link href="/aluno/criar-conta" className="btn-primary press rounded-full py-3 text-center">Criar conta</Link>
                 </div>
               )
             }
           />
-          )}
         </div>
-      </div>
+      </header>
 
-      <StudentSwipePager pathname={pathname} signedIn={signedIn}>
-        {children}
-      </StudentSwipePager>
-      <SiteFooter />
-      <div className="kite-m3-wave-band" aria-hidden="true">
-        <svg viewBox="0 0 1200 110" preserveAspectRatio="none" focusable="false">
-          <path d="M0 69 C185 115 265 34 427 73 S729 113 921 44 1097 24 1200 66 L1200 110 L0 110 Z" fill="#8bff0b" opacity=".96"/>
-          <path d="M0 48 C225 92 322 114 521 59 S866 20 1025 60 1116 94 1200 82 L1200 110 L0 110 Z" fill="#05d4de" opacity=".98"/>
-          <path d="M0 91 C178 52 268 98 448 90 S789 50 957 84 1117 106 1200 76 L1200 110 L0 110 Z" fill="#003e52" opacity=".9"/>
-          <path d="M0 100 C203 113 277 85 482 103 S914 72 1200 107 L1200 110 L0 110 Z" fill="#00192b"/>
-        </svg>
+      <div className="lg:pl-[248px]">
+        <StudentSwipePager pathname={pathname} signedIn={signedIn}>
+          {children}
+        </StudentSwipePager>
+        <footer className="mx-auto hidden w-full max-w-[1120px] px-8 pb-10 lg:block">
+          <Link href="/afiliado/criar-conta" className="inline-flex min-h-11 items-center text-[15px] font-medium text-muted hover:text-brand hover:underline">
+            Indique aulas e ganhe: seja afiliado
+          </Link>
+        </footer>
       </div>
       <TabBar
         items={tabs}
         label="Navegação do aluno"
-        variant="underline"
-        center={{ label: 'Agendar', href: '/aluno/reservar', icon: 'calendar' }}
+        breakpoint="lg"
+        center={{ label: 'Agendar', href: '/aluno/reservar', icon: 'plus' }}
       />
     </div>
   );
@@ -535,7 +486,6 @@ export function WorkspaceShell({
       <TabBar
         breakpoint="lg"
         label={workspace}
-        variant="pill"
         items={tabs}
         more={{
           title: workspaceTitle,

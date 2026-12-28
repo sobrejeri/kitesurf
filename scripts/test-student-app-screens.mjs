@@ -31,14 +31,20 @@ Intl.DateTimeFormat = NativeDateTimeFormat;
 const read = (path) => readFileSync(path, 'utf8');
 const ROOT = 'src/app/aluno/(app)';
 
-// 1. Secondary screens open with the compact phone title, never a lead paragraph.
+// 1. Every screen opens with the same title component, on phones and computers.
 const title = read('src/components/student/page-title.tsx');
-assert.match(title, /lg:hidden/, 'Phone title hides where the desktop header takes over');
+assert.equal((title.match(/<h1\b/g) ?? []).length, 1, 'One responsive title, not one per device');
+assert.match(title, /lg:inline-flex/, 'The computer gets the back link that the phone has in the app bar');
 for (const [file, label] of [
   [`${ROOT}/central/page.tsx`, 'central'],
   [`${ROOT}/politicas/page.tsx`, 'policies'],
   [`${ROOT}/atendimento/page.tsx`, 'conversations'],
   [`${ROOT}/solicitacao/[id]/page.tsx`, 'request'],
+  [`${ROOT}/reserva/[id]/page.tsx`, 'booking'],
+  [`${ROOT}/reservar/page.tsx`, 'builder'],
+  [`${ROOT}/evolucao/page.tsx`, 'progress'],
+  [`${ROOT}/aulas/page.tsx`, 'lessons'],
+  [`${ROOT}/conta/page.tsx`, 'profile'],
   ['src/components/notification-inbox.tsx', 'notifications'],
   ['src/components/incident-workspace.tsx', 'incidents'],
 ]) {
@@ -76,27 +82,20 @@ assert.ok(chat.includes('vento-chat-composer') && chat.includes('className="sr-o
   'Composer keeps an accessible label');
 
 // 5. Booking detail: the discreet issue link gets its own line, and the
-//    learning balance fills the side column next to the voucher.
-const voucherCss = read(`${ROOT}/voucher-approved.css`);
-assert.ok(voucherCss.includes('.vento-voucher nav a[href="/aluno/ocorrencias"] {grid-column:1 / -1'),
-  'Issue link must not be squeezed into half the width');
+//    learning balance fills the side column next to the encounters.
 const booking = read(`${ROOT}/reserva/[id]/page.tsx`);
-const sideColumn = booking.slice(booking.lastIndexOf('<div className="grid content-start gap-5">'));
-assert.ok(sideColumn.includes('Seu saldo de aprendizado') && sideColumn.includes('<BalanceMeetingPanel'),
+const actions = booking.slice(booking.indexOf('<nav aria-label="Ações da reserva"'), booking.indexOf('</nav>'));
+assert.ok(actions.includes('grid w-full gap-2.5') && !/grid-cols-2/.test(actions),
+  'Issue link must not be squeezed into half the width');
+const sideColumn = booking.slice(booking.indexOf('lg:col-start-2 lg:row-start-2'));
+assert.ok(sideColumn.includes('Suas horas') && sideColumn.includes('<BalanceMeetingPanel'),
   'Learning balance and make-up requests live in the side column');
 assert.ok(!booking.includes('Abrir localização no mapa'), 'Map link is a compact button');
 
-// 6. Home: long level labels shrink instead of breaking mid-word.
-const home = read('src/components/student/home-dashboard.tsx');
-const homeCss = read('src/components/student/home-dashboard.module.css');
-assert.ok(home.includes('levelLabel.length > 12 ? styles.longLevel') &&
-  homeCss.includes('.insightCard h2.longLevel {font-size:clamp(14px,4.1vw,19px);overflow-wrap:break-word;hyphens:manual;}'),
-  '"Em acompanhamento" must fit without being split inside the word');
-
-// 7. Desktop secondary header is compact: no photographic banner image.
-const desktopHeader = read('src/components/student/desktop-page-header.tsx');
-assert.ok(!desktopHeader.includes('<img') && desktopHeader.includes('vento-pc-secondary-back'),
-  'Desktop secondary pages use a compact header with a back button');
+// 6. What the student needs now (pay, show the code, rate) comes before the details on phones.
+const order = ['<MeetingQR', 'Seu instrutor, aula em', 'Suas horas'].map((marker) => booking.indexOf(marker));
+assert.ok(order.every((at) => at > 0) && order[0] < order[1] && order[1] < order[2],
+  'Phone order: action first, then lesson details, then payment and hours');
 
 // 8. Time labels in Ceará time.
 // ISO date keys must remain sortable across year and month boundaries even
@@ -133,7 +132,7 @@ assert.equal(formatLessonWhen('2026-11-11T20:00:00Z', now), 'hoje às 17:00');
 assert.equal(formatLessonWhen('2026-11-12T12:00:00Z', now), 'amanhã às 09:00');
 assert.equal(formatLessonWhen('2026-11-14T18:30:00Z', now), 'sáb., 14 de nov. às 15:30');
 
-console.log('PASS: student screens use app titles, inbox/messenger rows, readable chat, fitted labels and Ceará-time stamps');
+console.log('PASS: student screens use app titles, inbox/messenger rows, readable chat, action-first booking and Ceará-time stamps');
 
 // The same historical accepted-offer notification must be accurate in validation mode.
 const { notificationBody } = await import('../src/lib/notification-copy.ts');

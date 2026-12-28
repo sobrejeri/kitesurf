@@ -45,7 +45,7 @@ assert.ok(student.includes('href={open ? \'/aluno/evolucao\' : `/aluno/evolucao?
   student.includes('aria-current={open ? \'page\' : undefined}'),
   'The meeting card must open or close its reservation details through an accessible link');
 assert.ok(student.includes('<section id="detalhes-reserva"') &&
-  student.includes('scroll-mt-5 rounded-[20px]') &&
+  /id="detalhes-reserva"[^>]*scroll-mt-\d+/.test(student) &&
   student.includes('Fechar detalhes'),
   'Selected reservation details must have an anchored panel and close action');
 assert.ok(student.includes('getMeetingKiteSkills(selected.booking_meetings.map'),

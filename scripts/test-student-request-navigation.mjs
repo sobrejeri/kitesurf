@@ -25,7 +25,7 @@ const page = readFileSync('src/app/aluno/(app)/solicitacao/[id]/page.tsx', 'utf8
 assert.match(page, /backHref="\/aluno\/aulas"/);
 console.log('PASS: request page safe back and active navigation');
 
-// Both headings use the effective deadline-aware status.
+// The heading uses the effective deadline-aware status.
 for (const [status, title] of Object.entries({
   expired: 'Prazo da busca encerrado', cancelled: 'Solicitação cancelada',
   searching: 'Procurando seu instrutor', accepted: 'Instrutor encontrado!',
@@ -33,9 +33,8 @@ for (const [status, title] of Object.entries({
   assert.ok(page.includes(status + ": '" + title + "'"));
 }
 assert.match(page, /\}\[status\]/);
-assert.match(page, /<DesktopPageHeader[^>]*title=\{title\}/);
 assert.match(page, /<StudentPageTitle title=\{title\}/);
-console.log('PASS: both request headers use the persisted search status');
+console.log('PASS: the request header uses the persisted search status');
 
 assert.match(page, /<ButtonLink href=\{'\/aluno\/reserva\/' \+ request\.booking_id\}[^>]*>\s*Ver minha reserva\s*<\/ButtonLink>/);
 assert.doesNotMatch(page, /Ver e confirmar minha aula|Agora é só concluir o pagamento de teste|Confira a reserva e confirme/);

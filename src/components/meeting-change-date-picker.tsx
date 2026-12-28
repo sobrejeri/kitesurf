@@ -5,7 +5,6 @@ import { useId, useState } from 'react';
 import { Icon } from '@/components/icon';
 import { inputClass } from '@/components/ui';
 
-type Role = 'student' | 'instructor';
 
 const DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MONTH = new Intl.DateTimeFormat('pt-BR', {
@@ -42,12 +41,11 @@ function keepAllowedTime(value: string, day: string, min: string, max: string): 
  * The backend RPC remains responsible for validating every request.
  */
 export function MeetingChangeDatePicker({
-  initial, min, max, role,
+  initial, min, max,
 }: {
   initial: string;
   min: string;
   max: string;
-  role: Role;
 }) {
   const dateLabelId = useId();
   const firstDay = min.slice(0, 10);
@@ -75,7 +73,6 @@ export function MeetingChangeDatePicker({
   const minTime = day === firstDay ? min.slice(11, 16) : '00:00';
   const maxTime = day === lastDay ? max.slice(11, 16) : '23:59';
   const selected = day + 'T' + time;
-  const student = role === 'student';
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -145,7 +142,7 @@ export function MeetingChangeDatePicker({
                   }}
                   className={'mx-auto grid h-10 w-full min-w-0 place-items-center rounded-xl text-[13px] transition-colors ' +
                     (disabled ? 'cursor-not-allowed text-muted opacity-30' :
-                     chosen ? (student ? 'bg-[#5edce8] text-[#052d42]' : 'bg-brand text-on-brand') + ' font-bold' :
+                     chosen ? 'bg-brand text-on-brand' + ' font-bold' :
                      'text-ink hover:bg-brand-wash')}
                 >
                   {number}
