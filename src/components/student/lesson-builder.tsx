@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 
 import { createBooking } from '@/app/actions/booking';
 import { LANGUAGES } from '@/data/demo';
@@ -11,7 +11,7 @@ import { levelQuote } from '@/lib/level-prices';
 import { hasBookingLeadTime, hasRepeatedMeetingDay, hasScheduleConflict, type StudentTimeSlot } from '@/lib/student-schedule';
 import { VALIDATION_WITHOUT_CHECKOUT } from '@/lib/booking-mode';
 
-import { Icon, type IconName } from '../icon';
+import { Icon } from '../icon';
 import { Button, Card, Field, Note, inputClass } from '../ui';
 import { LessonDatePicker } from './lesson-date-picker';
 
@@ -40,22 +40,6 @@ function dayParts(date: string): { day: string; month: string } {
   const [, month, day] = date.split('-');
   return { day: day ?? '--', month: MONTHS[Number(month) - 1] ?? '' };
 }
-
-/** A section heading with an orange icon bubble, in the display face. */
-function SectionHead({ icon, title, aside }: { icon: IconName; title: string; aside?: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2.5 text-[19px] font-extrabold text-ink">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-[#00e5f2]" aria-hidden="true">
-          <Icon name={icon} className="!h-5 !w-5" />
-        </span>
-        {title}
-      </h2>
-      {aside}
-    </div>
-  );
-}
-
 
 /**
  * "Monte sua aula": the student spreads hours over one or more meetings with
@@ -199,63 +183,48 @@ export function LessonBuilder({
         </Note>
       ) : null}
 
-      {/* Numbered stepper. */}
-      <ol ref={stepperRef} tabIndex={-1} aria-label="Etapas da reserva" className="mb-6 flex scroll-mt-24 items-center outline-none">
+      <ol ref={stepperRef} tabIndex={-1} aria-label="Etapas da reserva" className="mb-6 grid scroll-mt-24 grid-cols-2 gap-3 outline-none sm:max-w-md">
         {STEPS.map((label, index) => {
           const n = index + 1;
-          const done = step > n;
           const active = step === n;
           return (
-            <Fragment key={label}>
-              <li className="flex items-center gap-2.5" aria-current={active ? 'step' : undefined}>
-                <span
-                  className={`lesson-step-number grid h-9 w-9 shrink-0 place-items-center rounded-full text-[15px] font-extrabold ${
-                    active || done ? 'lesson-step-number--active' : 'lesson-step-number--upcoming'
-                  }`}
-                >
-                  {done ? <Icon name="check" className="!h-5 !w-5" /> : n}
-                </span>
-                <span className={`text-[14px] font-bold ${active ? 'text-ink' : 'text-muted'}`}>{label}</span>
-              </li>
-              {index < STEPS.length - 1 ? <span className="mx-3 h-0.5 flex-1 rounded-full bg-line" /> : null}
-            </Fragment>
+            <li key={label} aria-current={active ? 'step' : undefined}
+              className={`border-t-4 pt-2 text-[15px] ${step >= n ? 'border-brand' : 'border-track'} ${active ? 'font-bold text-ink' : 'text-muted'}`}>
+              {n}. {label}
+            </li>
           );
         })}
       </ol>
 
-      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-8">
         {step === 1 ? (
-          <div className="grid gap-5">
-            {/* Already chosen on Explorar: shown as a summary, editable on demand. */}
-            <Card className="!p-4">
-              <div className="flex items-center gap-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-brand-soft text-[#00e5f2]" aria-hidden="true">
-                  <Icon name="pin" className="!h-6 !w-6" />
-                </span>
-                <p className="min-w-0 flex-1 leading-snug">
-                  <strong className="block text-[16px] font-extrabold text-ink">{beachName}</strong>
-                  <span className="text-[13px] text-muted">{LEVEL_LABELS[level]} · {language}</span>
-                </p>
+          <div className="grid min-w-0 content-start gap-6">
+            {/* Already chosen on Início: shown as a summary, editable on demand. */}
+            <Card>
+              <div className="flex items-center gap-4">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-[20px]">{beachName}</h2>
+                  <p className="text-[15px] text-muted">{LEVEL_LABELS[level]}, aula em {language.toLowerCase()}</p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setEditing(!editing)}
                   aria-expanded={editing}
-                  className="press flex min-h-11 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-bold text-brand"
+                  className="press min-h-11 shrink-0 rounded-full border border-line-ghost px-5 text-[15px] font-semibold text-brand hover:bg-brand-wash"
                 >
-                  <Icon name="edit" className="!h-4 !w-4" />
-                  {editing ? 'Pronto' : 'Editar'}
+                  {editing ? 'Pronto' : 'Alterar'}
                 </button>
               </div>
               {editing ? (
-                <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
-                  <Field label="Praia" icon="pin">
+                <div className="mt-5 grid gap-4 border-t border-line pt-5 sm:grid-cols-3">
+                  <Field label="Praia">
                     <select className={inputClass} value={beachId} onChange={(e) => setBeachId(e.target.value)}>
                       {beaches.map((beach) => (
                         <option key={beach.id} value={beach.id}>{beach.name}</option>
                       ))}
                     </select>
                   </Field>
-                  <Field label="Nível" icon="kite">
+                  <Field label="Nível">
                     <select className={inputClass} value={level} onChange={(e) => setLevel(e.target.value as LessonLevel)}>
                       {Object.entries(LEVEL_LABELS).filter(([id]) =>
                         allowed.includes(id as LessonLevel)).map(([id, label]) => (
@@ -263,7 +232,7 @@ export function LessonBuilder({
                       ))}
                     </select>
                   </Field>
-                  <Field label="Idioma" icon="globe">
+                  <Field label="Idioma">
                     <select className={inputClass} value={language} onChange={(e) => setLanguage(e.target.value)}>
                       {LANGUAGES.map((item) => (
                         <option key={item}>{item}</option>
@@ -272,70 +241,37 @@ export function LessonBuilder({
                   </Field>
                 </div>
               ) : null}
-            </Card>
-
-            <Card className="!p-4">
               <button
                 type="button"
                 onClick={() => setShowCurriculum(!showCurriculum)}
                 aria-expanded={showCurriculum}
-                className="flex min-h-11 w-full items-center gap-3 text-left"
+                className="mt-3 flex min-h-11 items-center gap-1.5 text-left text-[15px] font-semibold text-brand hover:underline"
               >
-                <span className="min-w-0 flex-1 text-[14px] font-extrabold text-ink">
-                  O que esta aula oferece · {KITE_LEVEL_BADGES[level].label}
-                </span>
-                <span className="flex shrink-0 items-center gap-1 text-[13px] font-bold text-brand">
-                  {showCurriculum ? 'Recolher' : 'Ver etapas'}
-                  <Icon name="chevronDown" className={`!h-4 !w-4 transition-transform ${showCurriculum ? 'rotate-180' : ''}`} />
-                </span>
+                {showCurriculum ? 'Fechar as etapas' : `O que se aprende no nível ${KITE_LEVEL_BADGES[level].label}`}
+                <Icon name="chevronDown" className={`!h-4 !w-4 transition-transform ${showCurriculum ? 'rotate-180' : ''}`} />
               </button>
               {showCurriculum ? (
-                <>
-                  <p className="mt-3 text-[12px] text-muted">
-                    {KITE_LEVEL_BADGES[level].detail}. A sequência é uma referência,
-                    não uma garantia de aprender todas as etapas em uma única aula.
-                  </p>
-                  <ul className="mt-3 grid gap-1.5">
+                <div className="mt-2 text-[15px] leading-relaxed">
+                  <ol className="grid gap-1.5 text-label sm:grid-cols-2 sm:gap-x-6">
                     {KITE_CURRICULA[level].map((item) => (
-                      <li key={item.id} className="flex gap-2 text-[12px] text-label">
-                        <span className="font-bold text-brand">{item.id}.</span>
+                      <li key={item.id} className="flex gap-2">
+                        <span className="tabular w-5 shrink-0 font-bold text-brand">{item.id}</span>
                         {item.title}
                       </li>
                     ))}
-                  </ul>
-                  <p className="mt-2 text-[11px] text-muted">
-                    O instrutor define atividades compatíveis com suas habilidades
-                    e com o vento e o mar no dia.
+                  </ol>
+                  <p className="mt-3 text-muted">
+                    A sequência é uma referência, não uma garantia de aprender todas as etapas em uma única aula.
+                    O instrutor define as atividades conforme suas habilidades, o vento e o mar no dia.
                   </p>
-                </>
+                </div>
               ) : null}
             </Card>
 
-            {/* Optional add-on: the instructor's own support vehicle. */}
-            {quote && quote.transport_hourly_cents > 0 ? (
-              <label className="press flex cursor-pointer items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-card has-[:checked]:border-[#00dff0] has-[:checked]:bg-brand-tint">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-brand-soft text-[#00e5f2]" aria-hidden="true">
-                  <Icon name="car" className="!h-6 !w-6" />
-                </span>
-                <span className="min-w-0 flex-1 leading-snug">
-                  <strong className="block text-[15px] font-extrabold text-ink">Transporte de apoio</strong>
-                  <span className="tabular text-[12px] text-muted">
-                    Veículo do instrutor acompanha a aula · + {formatMoney(quote.transport_hourly_cents)}/hora
-                  </span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={transport}
-                  onChange={(event) => setTransport(event.target.checked)}
-                  className="h-6 w-6 shrink-0 accent-[#00dff0]"
-                />
-              </label>
-            ) : null}
-
             <Card>
               {allowPackageSelection ? (
-                <div className="mb-4">
-                  <Field label="Total de horas da aula" icon="clock">
+                <div className="mb-6 border-b border-line pb-6 sm:max-w-xs sm:border-0 sm:pb-0">
+                  <Field label="Total de horas de aula">
                     <select className={inputClass} value={selectedHours}
                       onChange={(event) => changePackageHours(Number(event.target.value))}>
                       {Array.from({ length: 8 }, (_, index) => index + 1).map((hours) => (
@@ -347,33 +283,33 @@ export function LessonBuilder({
                   </Field>
                 </div>
               ) : null}
-              <SectionHead icon="calendar" title="Seus encontros" aside={<span className="text-[12px] text-muted">Mesmo instrutor</span>} />
-              <p className="mt-3 text-[13px] leading-relaxed text-muted">
-                Você escolheu <strong className="text-ink">{selectedHours}h de aula</strong>. Divida esse total entre
-                um ou mais encontros, com apenas um encontro por dia.
+              <h2 className="text-[20px]">Seus encontros</h2>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
+                Divida as <strong className="font-semibold text-ink">{selectedHours}h de aula</strong> em um ou mais dias, com um
+                encontro por dia e sempre com o mesmo instrutor.
               </p>
-              <ul className="mt-4 grid gap-3">
+              <ul className="mt-5 grid gap-3">
                 {meetings.map((meeting, index) => {
                   const { day, month } = dayParts(meeting.date);
                   const isOpen = open === meeting.id;
                   return (
-                    <li key={meeting.id} className={`overflow-hidden rounded-[18px] border ${isOpen ? 'border-[#00dff0]' : 'border-line'}`}>
+                    <li key={meeting.id} className={`overflow-hidden rounded-note border ${isOpen ? 'border-brand' : 'border-line'}`}>
                       <button
                         type="button"
                         onClick={() => setOpen(isOpen ? 0 : meeting.id)}
                         aria-expanded={isOpen}
-                        className="flex w-full items-center gap-3 px-3 py-3 text-left"
+                        className="flex w-full items-center gap-4 px-4 py-3.5 text-left"
                       >
-                        <span className="grid h-[52px] w-[48px] shrink-0 place-items-center content-center rounded-[12px] bg-brand-soft text-[#00e5f2]">
-                          <span className="text-[22px] font-extrabold leading-none">{day}</span>
-                          <span className="mt-0.5 text-[9px] font-bold tracking-[1px]">{month}</span>
+                        <span className="grid h-[56px] w-[52px] shrink-0 place-items-center content-center rounded-input bg-brand-soft text-brand">
+                          <span className="aluno-number text-[24px] font-bold leading-none">{day}</span>
+                          <span className="mt-0.5 text-[12px] font-semibold">{month}</span>
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[15px] font-bold text-ink">Encontro {index + 1}</span>
-                          <span className="tabular text-[12px] text-muted">{meeting.start} · {meeting.hours}h de aula</span>
+                          <span className="block text-[17px] font-bold text-ink">Encontro {index + 1}</span>
+                          <span className="tabular text-[15px] text-muted">{meeting.start}, {meeting.hours}h de aula</span>
                         </span>
-                        <span className="flex items-center gap-1 text-[13px] font-bold text-brand">
-                          {isOpen ? 'Recolher' : 'Editar'}
+                        <span className="flex items-center gap-1 text-[15px] font-semibold text-brand">
+                          {isOpen ? 'Fechar' : 'Editar'}
                           <Icon name="chevronDown" className={`!h-4 !w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                         </span>
                       </button>
@@ -400,7 +336,7 @@ export function LessonBuilder({
                           {meetings.length > 1 ? (
                             <button
                               type="button"
-                              className="flex items-center gap-1.5 text-left text-[13px] font-bold text-danger sm:col-span-3"
+                              className="flex min-h-11 items-center gap-1.5 text-left text-[15px] font-semibold text-danger sm:col-span-3"
                               onClick={() => setMeetings((current) => current.filter((item) => item.id !== meeting.id))}
                             >
                               <Icon name="minus" className="!h-4 !w-4" /> Remover encontro
@@ -421,8 +357,8 @@ export function LessonBuilder({
               >
                 Adicionar encontro
               </Button>
-              <div className="mt-4 space-y-2" aria-live="polite">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+              <div className="mt-6 space-y-2" aria-live="polite">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[15px]">
                   <span className="font-semibold text-ink">
                     {totalHours}h de {selectedHours}h distribuídas
                   </span>
@@ -436,130 +372,112 @@ export function LessonBuilder({
                   aria-valuemin={0}
                   aria-valuemax={selectedHours}
                   aria-valuenow={totalHours}
-                  className="h-2 overflow-hidden rounded-full bg-sand"
+                  className="h-2.5 overflow-hidden rounded-full bg-track"
                 >
                   <div
                     className="h-full rounded-full bg-brand transition-[width] duration-200"
                     style={{ width: `${(totalHours / selectedHours) * 100}%` }}
                   />
                 </div>
-                <p className="text-[12px] text-muted">
-                  {meetings.length} encontro(s). O total contratado permanece em {selectedHours}h.
-                </p>
               </div>
-              {!datesValid ? <p role="alert" className="mt-3 text-[12px] text-warning">Escolha um horário com pelo menos uma hora de antecedência para cada encontro.</p> : null}
+              {!datesValid ? <p role="alert" className="mt-3 text-[15px] leading-relaxed text-warning">Escolha um horário com pelo menos uma hora de antecedência para cada encontro.</p> : null}
               {repeatedMeetingDay && datesValid ? (
-                <p role="alert" className="mt-3 text-[12px] text-warning">
+                <p role="alert" className="mt-3 text-[15px] leading-relaxed text-warning">
                   Escolha apenas um encontro por dia. Distribua as horas em datas diferentes.
                 </p>
               ) : null}
               {meetingsOverlap ? (
-                <p role="alert" className="mt-3 text-[12px] text-warning">
+                <p role="alert" className="mt-3 text-[15px] leading-relaxed text-warning">
                   Você colocou dois encontros no mesmo horário. Ajuste a data ou o início de uma das aulas para continuar.
                 </p>
               ) : null}
               {existingConflict ? (
-                <p role="alert" className="mt-3 text-[12px] text-warning">
+                <p role="alert" className="mt-3 text-[15px] leading-relaxed text-warning">
                   Você já tem uma aula ou uma busca de instrutor nesse horário. Escolha outro dia ou horário sem sobreposição.
                 </p>
               ) : null}
               {!hoursFullyDistributed ? (
-                <p role="status" className="mt-3 text-[12px] text-warning">
+                <p role="status" className="mt-3 text-[15px] leading-relaxed text-warning">
                   Defina as {remainingHours}h restantes antes de continuar.
                 </p>
               ) : null}
             </Card>
+
+            {/* Optional add-on: the instructor's own support vehicle. */}
+            {quote && quote.transport_hourly_cents > 0 ? (
+              <label className="flex cursor-pointer items-center gap-4 rounded-card border border-line bg-surface p-5 has-[:checked]:border-brand has-[:checked]:bg-brand-wash sm:p-6">
+                <input
+                  type="checkbox"
+                  checked={transport}
+                  onChange={(event) => setTransport(event.target.checked)}
+                  className="h-6 w-6 shrink-0 accent-brand"
+                />
+                <span className="min-w-0 flex-1 leading-snug">
+                  <strong className="block text-[17px] font-bold text-ink">Transporte de apoio</strong>
+                  <span className="text-[15px] text-muted">O veículo do instrutor acompanha a aula</span>
+                </span>
+                <span className="tabular shrink-0 text-right text-[15px] text-label">+ {formatMoney(quote.transport_hourly_cents)}<br />por hora</span>
+              </label>
+            ) : null}
           </div>
         ) : (
-          <section aria-labelledby="lesson-review-title" className="min-w-0 overflow-hidden rounded-[24px] border border-[#27809a] bg-[#06273c] text-white">
-            <header className="border-b border-white/15 bg-[#0d4862] px-5 pb-4 pt-4 sm:px-6">
-              <p className="text-[11px] font-extrabold uppercase tracking-[.16em] text-[#b8f55a]">Etapa 2 de 2 · Revisão</p>
+          <section aria-labelledby="lesson-review-title" className="min-w-0 self-start rounded-card border border-line bg-surface p-5 sm:p-7">
               <h2 id="lesson-review-title" ref={reviewHeading} tabIndex={-1}
-                className="mt-1 scroll-mt-28 text-[25px] font-extrabold leading-tight outline-none">
+                className="scroll-mt-28 text-[26px] leading-tight outline-none">
                 Revise sua reserva
               </h2>
-              <p className="mt-1 text-[13px] text-white/80">Ainda não enviada ao instrutor.</p>
-              <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-t border-white/20 pt-3">
-                <span className="text-[12px] font-semibold text-white/80">Total estimado</span>
-                <strong className="tabular text-[24px] font-extrabold text-white">
-                  {quote ? formatMoney(transport ? quote.total_with_transport_cents : quote.total_cents) : '—'}
-                </strong>
-              </p>
-            </header>
-
-            <div className="px-5 pb-4 pt-4 sm:px-6">
-              <p className="text-[15px] font-extrabold">{beachName}</p>
-              <p className="mt-0.5 text-[13px] text-white/80">
-                Aula particular · {selectedHours}h · {LEVEL_LABELS[level]} · {language}
-              </p>
-              <section className="mt-4" aria-label="Horários dos encontros">
-                <h3 className="text-[13px] font-bold">Seus encontros</h3>
-                <ol className="mt-1 divide-y divide-white/15">
-                  {meetings.map((meeting, index) => (
-                    <li key={meeting.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-[13px]">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] font-bold text-[#b8f55a]" aria-hidden="true">{index + 1}</span>
-                        <span className="sr-only">Encontro {index + 1}: </span>
-                        <span className="font-bold">{meeting.date.split('-').reverse().join('/')}</span>
-                      </span>
-                      <span className="tabular text-white/85">{meeting.start} · {meeting.hours}h</span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-              <p className="mt-2 flex items-center gap-2 border-t border-white/15 pt-3 text-[13px] text-white/85">
-                <Icon name="car" className="!h-4 !w-4 shrink-0" />
-                Transporte de apoio: {transport ? 'incluído' : 'não solicitado'}
-              </p>
-            </div>
-            {state.error ? <Note tone="warning" className="mx-5 mb-4">{state.error}</Note> : null}
+              <p className="mt-1.5 text-[16px] text-muted">Ainda não enviada ao instrutor.</p>
+              <dl className="mt-5 divide-y divide-line border-y border-line text-[16px]">
+                {([
+                  ['Praia', beachName],
+                  ['Aula', `Particular, ${selectedHours}h no total`],
+                  ['Nível e idioma', `${LEVEL_LABELS[level]}, ${language}`],
+                  ['Transporte de apoio', transport ? 'Incluído' : 'Não solicitado'],
+                ] as const).map(([label, value]) => (
+                  <div key={label} className="flex flex-wrap justify-between gap-x-6 py-3.5">
+                    <dt className="text-muted">{label}</dt>
+                    <dd className="font-semibold text-ink">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <h3 className="mt-6 text-[18px]">Seus encontros</h3>
+              <ol className="mt-2 divide-y divide-line">
+                {meetings.map((meeting, index) => (
+                  <li key={meeting.id} className="tabular flex flex-wrap items-center justify-between gap-x-4 py-3 text-[16px]">
+                    <span className="sr-only">Encontro {index + 1}: </span>
+                    <strong className="font-semibold text-ink">{meeting.date.split('-').reverse().join('/')}</strong>
+                    <span className="text-label">{meeting.start}, {meeting.hours}h</span>
+                  </li>
+                ))}
+              </ol>
+            {state.error ? <Note tone="warning" className="mt-4">{state.error}</Note> : null}
           </section>
         )}
 
         {/* Estimated price: amounts are formatted in BRL with two decimal places. */}
-        <section className="self-start overflow-hidden rounded-[24px] border border-[#137394] bg-[#031f34] p-5 text-white shadow-search lg:sticky lg:top-24 sm:p-6">
-          {step === 1 ? <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[1.5px] text-white/75">
-              <Icon name="wallet" className="!h-4 !w-4 text-brand" /> Valor total estimado
-            </p>
-            <span className="rounded-full border border-[#176b86] bg-[#07415b] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#90eaf0]">
-              Estimativa
-            </span>
-          </div>
-          <p className="tabular mt-3 break-words text-[clamp(30px,9vw,40px)] font-extrabold leading-tight tracking-[-1px] text-brand">
-            {quote ? formatMoney(transport ? quote.total_with_transport_cents : quote.total_cents) : '—'}
-          </p>
-          </> : (
-            <p className="text-[13px] font-bold text-white">Detalhes do valor</p>
-          )}
+        <section aria-label="Valor da aula" className="self-start rounded-card bg-aluno-bar p-4 text-white lg:sticky lg:top-8 lg:p-5">
+          <p className="text-[15px] text-[#c4dbe1]">Total estimado</p>
+          <strong className="aluno-number mt-1 block break-words text-[clamp(30px,9vw,38px)] font-bold leading-tight">{quote ? formatMoney(transport ? quote.total_with_transport_cents : quote.total_cents) : '—'}</strong>
           {quote ? (
-            <dl className="tabular mt-4 grid gap-3 border-t border-white/15 pt-4 text-[13px] text-white/80">
-              <div className="flex items-start justify-between gap-3">
-                <dt className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[.08em] text-white/55">Aulas</span>
-                  <span>{selectedHours}h × {formatMoney(quote.hourly_rate_cents)}/h</span>
-                </dt>
-                <dd className="shrink-0 whitespace-nowrap font-bold text-white">{formatMoney(quote.total_cents)}</dd>
+            <dl className="tabular mt-3 grid gap-2 border-t border-white/15 pt-3 text-[15px] text-[#c4dbe1]">
+              <div className="flex items-baseline justify-between gap-3">
+                <dt>Aulas, {selectedHours}h de {formatMoney(quote.hourly_rate_cents)}</dt>
+                <dd className="shrink-0 whitespace-nowrap font-semibold text-white">{formatMoney(quote.total_cents)}</dd>
               </div>
               {transport ? (
-                <div className="flex items-start justify-between gap-3">
-                  <dt className="min-w-0">
-                    <span className="block text-[11px] font-semibold uppercase tracking-[.08em] text-white/55">Transporte de apoio</span>
-                    <span>{selectedHours}h × {formatMoney(quote.transport_hourly_cents)}/h</span>
-                  </dt>
-                  <dd className="shrink-0 whitespace-nowrap font-bold text-white">{formatMoney(quote.transport_cents)}</dd>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt>Transporte, {selectedHours}h de {formatMoney(quote.transport_hourly_cents)}</dt>
+                  <dd className="shrink-0 whitespace-nowrap font-semibold text-white">{formatMoney(quote.transport_cents)}</dd>
                 </div>
               ) : null}
             </dl>
           ) : (
-            <p className="mt-2 text-[12px] text-white/60">Valor confirmado na reserva</p>
+            <p className="mt-2 text-[15px] text-[#c4dbe1]">Valor confirmado na reserva</p>
           )}
-          <div className="mt-5 border-t border-white/15 pt-5">
+          <div className="mt-4">
             {step === 1 ? (
               <Button
-                className="w-full !min-h-14 !text-[16px]"
-                trailingIcon="arrow"
+                className="w-full !min-h-12 !text-[16px]"
                 disabled={!valid}
                 onClick={() => setStep(2)}
               >
@@ -567,7 +485,7 @@ export function LessonBuilder({
               </Button>
             ) : (
               <div className="flex flex-col items-center gap-3">
-                <p className="w-full text-[13px] leading-snug text-white/85">
+                <p className="w-full text-[15px] leading-relaxed text-[#c4dbe1]">
                   O Vento procura um instrutor disponível e compatível.
                   {VALIDATION_WITHOUT_CHECKOUT
                     ? ' Neste teste, não há cobrança.'
@@ -575,16 +493,15 @@ export function LessonBuilder({
                 </p>
                 <Button
                   type="submit"
-                  trailingIcon="arrow"
                   disabled={pending || !valid}
-                  className="w-full !min-h-14 !px-3 !text-[15px] font-bold"
+                  className="w-full !min-h-12 !px-3 !text-[15px] font-bold"
                 >
                   {pending ? 'Procurando instrutor…' : 'Confirmar e buscar instrutor'}
                 </Button>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="press inline-flex min-h-11 md:min-h-10 items-center justify-center gap-1.5 px-2 text-[13px] font-semibold text-[#8beaf0] underline-offset-4 hover:underline focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-[#00e1ee] focus-visible:outline-offset-2"
+                  className="press inline-flex min-h-11 md:min-h-10 items-center justify-center gap-1.5 px-2 text-[15px] font-semibold text-white underline-offset-4 hover:underline focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-aluno-lime focus-visible:outline-offset-2"
                 >
                   <Icon name="back" className="!h-4 !w-4" />
                   Voltar e editar aula
@@ -592,10 +509,7 @@ export function LessonBuilder({
               </div>
             )}
           </div>
-          <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-white/65">
-            <Icon name="shield" className="mt-0.5 !h-4 !w-4 shrink-0 text-brand" />
-            Valores apresentados como estimativa; o total definitivo é calculado no servidor.
-          </p>
+          <p className="mt-3 text-[14px] leading-relaxed text-[#c4dbe1]">Estimativa. O total definitivo aparece na reserva.</p>
         </section>
       </div>
     </form>

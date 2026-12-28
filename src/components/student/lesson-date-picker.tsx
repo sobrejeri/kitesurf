@@ -36,13 +36,11 @@ export function LessonDatePicker({
   onChange,
   ariaLabel = 'Data da aula',
   className = '',
-  compact = false,
 }: {
   value: string;
   onChange: (date: string) => void;
   ariaLabel?: string;
   className?: string;
-  compact?: boolean;
 }) {
   const dialogId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -100,14 +98,12 @@ export function LessonDatePicker({
         aria-controls={open ? dialogId : undefined}
         onClick={openCalendar}
       >
-        {labelForDate(value, compact
-          ? { day: '2-digit', month: '2-digit', year: 'numeric' }
-          : { day: 'numeric', month: 'short', year: 'numeric' })}
+        {labelForDate(value, { day: '2-digit', month: '2-digit', year: 'numeric' })}
       </button>
       {mounted && open
         ? createPortal(
             <div
-              className="fixed inset-0 z-[300] flex items-center justify-center bg-[#00101de8] p-4"
+              className="theme-aluno fixed inset-0 z-[300] flex items-center justify-center bg-[#0b2a35]/55 p-4"
               onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}
             >
               <div
@@ -117,10 +113,10 @@ export function LessonDatePicker({
                 aria-modal="true"
                 aria-label="Escolher a data da aula"
                 onKeyDown={(event) => { if (event.key === 'Escape') close(); }}
-                className="w-full max-w-[370px] rounded-[26px] border border-[#237b98] bg-[#06263e] p-5 text-[#f4fbff] shadow-[0_24px_70px_#000c18] sm:p-6"
+                className="w-full max-w-[370px] rounded-hero bg-surface p-5 text-ink shadow-[0_24px_60px_#0b2a3540] sm:p-6"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-[19px] font-extrabold capitalize tracking-tight">
+                  <h2 className="text-[20px] first-letter:uppercase">
                     {monthTitle}
                   </h2>
                   <div className="flex gap-2">
@@ -128,20 +124,20 @@ export function LessonDatePicker({
                       type="button"
                       disabled={previousDisabled}
                       aria-label="Mês anterior"
-                      className="grid h-10 w-10 place-items-center rounded-full bg-[#0b4362] text-[26px] text-[#00e0ec] disabled:cursor-not-allowed disabled:opacity-25"
+                      className="grid h-11 w-11 place-items-center rounded-full bg-sand text-[26px] text-brand disabled:cursor-not-allowed disabled:opacity-35"
                       onClick={() => setMonthKey(shiftMonth(monthKey, -1))}
                     >‹</button>
                     <button
                       type="button"
                       aria-label="Próximo mês"
-                      className="grid h-10 w-10 place-items-center rounded-full bg-[#0b4362] text-[26px] text-[#00e0ec]"
+                      className="grid h-11 w-11 place-items-center rounded-full bg-sand text-[26px] text-brand"
                       onClick={() => setMonthKey(shiftMonth(monthKey, 1))}
                     >›</button>
                   </div>
                 </div>
                 <div className="mt-5 grid grid-cols-7 gap-1" aria-label={monthTitle}>
                   {WEEKDAYS.map((day) => (
-                    <span key={day} className="py-2 text-center text-[10px] font-bold tracking-wider text-[#98b7c7]">
+                    <span key={day} className="py-2 text-center text-[12px] font-semibold text-muted">
                       {day}
                     </span>
                   ))}
@@ -164,25 +160,25 @@ export function LessonDatePicker({
                         aria-current={key === today ? 'date' : undefined}
                         disabled={past}
                         onClick={() => choose(key)}
-                        className={`grid aspect-square min-h-11 md:min-h-10 place-items-center rounded-full text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00deec] ${
+                        className={`grid aspect-square min-h-11 md:min-h-10 place-items-center rounded-full text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                           past
-                            ? 'cursor-not-allowed text-[#637d8d] opacity-45'
+                            ? 'cursor-not-allowed text-faint'
                             : selected
-                              ? 'bg-[#00dbe8] text-[#001f35]'
+                              ? 'bg-brand text-on-brand'
                               : key === today
-                                ? 'border border-[#00dbe8] text-[#00e6ec]'
-                                : 'text-white hover:bg-[#145371]'
+                                ? 'border border-brand text-brand'
+                                : 'text-ink hover:bg-brand-soft'
                         }`}
                       >{day}</button>
                     );
                   })}
                 </div>
-                <p className="mt-4 text-[12px] text-[#b5d1de]">
+                <p className="mt-4 text-[14px] text-muted">
                   Datas anteriores a hoje ficam indisponíveis.
                 </p>
-                <div className="mt-4 flex justify-between gap-3 border-t border-[#21516c] pt-4">
-                  <button type="button" onClick={close} className="rounded-full px-4 py-2 text-[#b5d1de]">Cancelar</button>
-                  <button type="button" onClick={() => choose(lessonDate())} className="rounded-full bg-[#00dbe8] px-5 py-2 font-bold text-[#00243b]">
+                <div className="mt-4 flex justify-between gap-3 border-t border-line pt-4">
+                  <button type="button" onClick={close} className="min-h-11 rounded-full px-4 text-[15px] font-semibold text-muted">Cancelar</button>
+                  <button type="button" onClick={() => choose(lessonDate())} className="min-h-11 rounded-full bg-brand px-6 text-[15px] font-bold text-on-brand">
                     Hoje
                   </button>
                 </div>

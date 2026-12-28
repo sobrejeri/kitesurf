@@ -59,6 +59,6 @@ assert.match(mobile, /!centerActive && !items\.some/,
   'More tab must not appear active when central action is selected');
 assert.match(shells, /label:'Minhas aulas',icon:'calendar',match:\['\/aluno\/reserva'/,
   'Desktop Minhas aulas must own deep-linked booking details');
-assert.match(shells, /const active = isActive\(pathname,item\)/,
+assert.match(shells, /const active = isActive\(pathname, item\)/,
   'Desktop sidebar must use the same route matcher as the phone');
 console.log('PASS: precise active routes and dialog keyboard focus wrapping');

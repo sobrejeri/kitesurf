@@ -3,8 +3,6 @@ import Link from 'next/link';
 
 import { LessonSearch } from '@/components/student/lesson-search';
 import { HomeDashboard } from '@/components/student/home-dashboard';
-import { DesktopStudentHome } from '@/components/student/desktop-home';
-import { OfficialLogo } from '@/components/official-logo';
 import { listBookingsForStudent, type StudentBooking } from '@/lib/data';
 import { getViewer } from '@/lib/auth';
 import { getQuoteTable, listActiveBeaches, type Beach, type QuoteRow } from '@/lib/data';
@@ -15,7 +13,7 @@ import { getStudentBookingInstructorAvatar } from '@/lib/student-booking-avatar'
 import { supabaseConfig } from '@/lib/env';
 import { businessPublicStoreEnabled } from '@/lib/business/public-store-feature';
 
-export const metadata: Metadata = { title: 'Explorar' };
+export const metadata: Metadata = { title: 'Início' };
 
 async function loadQuotes(): Promise<QuoteRow[]> {
   if (!supabaseConfig) return [];
@@ -51,64 +49,34 @@ export default async function StudentHomePage() {
   const instructorPhotoUrl = homeCurrentBookingId ? await getStudentBookingInstructorAvatar(homeCurrentBookingId) : null;
 
   return (
-    <div className="vento-student-desktop-home">
-      <div className="vento-pc-desktop-only">
-        <DesktopStudentHome bookings={bookings} level={kiteLevel} firstName={firstName}>
-          {!returning ? <LessonSearch defaultDate={lessonDate(1)} quotes={quotes} beaches={beaches}
-            studentLevel={kiteLevel?.effective ?? 'first_time'} /> : null}
-        </DesktopStudentHome>
-      </div>
-      <div className="vento-pc-mobile-original">
+    <>
+      {historyUnavailable ? (
+        <p role="status" className="mb-6 rounded-card bg-warning-soft px-5 py-4 text-[15px] text-warning">Não foi possível carregar suas aulas agora. <a className="font-bold underline" href="/aluno/inicio">Tentar novamente</a></p>
+      ) : null}
       {returning ? (
-        // Aluno com aula registrada: apenas o painel (próxima aula, horas, nível).
         <HomeDashboard bookings={bookings} level={kiteLevel} firstName={firstName} instructorPhotoUrl={instructorPhotoUrl} />
       ) : (
-        // Primeiro acesso, sem reserva: banner da campanha + busca de aulas.
-        <div className="vento-atlantico-home md:pt-0">
-          <section className="vento-atlantico-hero" aria-labelledby="atlantico-hero-title">
-            {/* Crop the real promotional kitesurfer to its right-hand photo region;
-                the baked-in campaign lettering remains outside this crop. */}
-            <div className="vento-atlantico-hero-photo" aria-hidden="true">
-              <img src="/images/promo-bordo.jpg" alt="" width={1671} height={666} />
+        // Primeiro acesso, sem reserva: uma foto da aula, a promessa e a busca.
+        <>
+          <section aria-labelledby="welcome-title" className="mb-5 overflow-hidden rounded-card bg-aluno-bar text-white md:grid md:grid-cols-2 lg:mb-6">
+            <img src="/images/kite-lesson.webp" alt="Instrutor e aluna na areia, controlando o kite" width={1254} height={1254} fetchPriority="high"
+              className="h-36 w-full object-cover object-[50%_40%] md:order-2 md:h-[230px]" />
+            <div className="flex flex-col justify-center p-4 md:p-7">
+              <h1 id="welcome-title" className="text-[26px] leading-[1.08] md:text-[34px]">Seu próximo bordo começa aqui</h1>
+              <p className="mt-2 max-w-[40ch] text-[15px] leading-relaxed text-[#c4dbe1] md:text-[16px]">
+                Aulas particulares de kitesurf em Preá e Jericoacoara, no seu ritmo e com equipamento incluso.
+              </p>
             </div>
-            <div className="vento-atlantico-hero-shade" aria-hidden="true" />
-            <div className="vento-atlantico-hero-copy">
-              <div className="vento-atlantico-brand">
-                <OfficialLogo />
-              </div>
-              <div className="vento-atlantico-hero-message">
-                <h1 id="atlantico-hero-title" className="vento-atlantico-hero-title">
-                  <span>Liberdade</span>
-                  <span>em cada</span>
-                  <em>rajada</em>
-                </h1>
-                <p className="vento-atlantico-hero-lead">
-                  Seu próximo<br />bordo começa aqui!
-                </p>
-              </div>
-            </div>
-            <svg className="vento-atlantico-hero-wave" viewBox="0 0 390 32" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0 18 C80 2 135 30 230 15 S343 4 390 12 L390 32 L0 32Z" fill="#00d7df" />
-              <path d="M0 25 C98 11 151 35 245 23 S342 16 390 23 L390 32 L0 32Z" fill="#00283d" />
-            </svg>
           </section>
-          <div className="vento-atlantico-search-container mt-3">
-            <LessonSearch defaultDate={lessonDate(1)} quotes={quotes} beaches={beaches}
-              studentLevel={kiteLevel?.effective ?? 'first_time'} />
-          </div>
-        </div>
+          <LessonSearch defaultDate={lessonDate(1)} quotes={quotes} beaches={beaches}
+            studentLevel={kiteLevel?.effective ?? 'first_time'} />
+          {businessPublicStoreEnabled() ? (
+            <Link href="/escola" className="mt-6 inline-flex min-h-11 items-center text-[15px] font-semibold text-brand hover:underline">
+              Ver escolas de kitesurf parceiras
+            </Link>
+          ) : null}
+        </>
       )}
-      </div>
-      {businessPublicStoreEnabled() && (
-        <div className="px-4 md:px-0">
-          <Link href="/escola" className="my-3 inline-flex min-h-11 items-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-brand">
-            Explorar marketplace de kitesurf
-          </Link>
-        </div>
-      )}
-      {historyUnavailable ? (
-        <p role="status" className="my-5 rounded-xl border border-line bg-surface p-4 text-sm text-label">Não foi possível carregar suas aulas agora. <a className="text-brand underline" href="/aluno/inicio">Tentar novamente</a></p>
-      ) : null}
-    </div>
+    </>
   );
 }

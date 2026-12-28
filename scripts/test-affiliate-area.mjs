@@ -64,7 +64,7 @@ const layout = read('src/app/afiliado/(app)/layout.tsx');
 assert.ok(layout.includes('<WorkspaceShell') && layout.includes('nav={AFFILIATE_NAV}') && layout.includes("requireRole(['partner']"),
   'Affiliate area uses the professional workspace and still requires a partner account');
 assert.ok(!read('src/components/shells.tsx').includes('export function PartnerShell'), 'The old Pousada shell is gone');
-assert.ok(read('src/components/shells.tsx').includes("/^\\/(instrutor|admin|afiliado)(\\/|$)/.test(pathname)) return null"),
+assert.ok(read('src/components/shells.tsx').includes("/^\\/(aluno|instrutor|admin|afiliado)(\\/|$)/.test(pathname)) return null"),
   'The site account bar steps aside in the affiliate workspace, like Instrutor and Admin');
 assert.doesNotMatch(read('src/components/admin/profile-photo.tsx'), /name="home"/, 'Affiliates are not shown with a house icon');
 

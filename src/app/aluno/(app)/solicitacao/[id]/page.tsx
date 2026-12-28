@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { DesktopPageHeader } from '@/components/student/desktop-page-header';
 import { notFound } from 'next/navigation';
 
 import { RequestPoller } from '@/components/student/request-poller';
@@ -63,18 +62,16 @@ export default async function InstructorRequestPage({ params }: { params: Promis
     ? 'Consulte os horários e a situação da sua aula na reserva.'
     : searching ? 'Estamos verificando se há um instrutor disponível para todos os encontros.' : 'Você pode escolher novos horários.';
   return (
-    <div className="vento-pc-secondary-page vento-pc-request-screen vento-mobile-appbar-clearance">
-      <DesktopPageHeader eyebrow="SUA SOLICITAÇÃO" title={title} lead={subtitle} icon="users" backHref="/aluno/aulas" variant="coast"/>
-      <div className="vento-pc-secondary-main">
-      <StudentPageTitle title={title} subtitle={subtitle}/>
-      <Card className="max-w-2xl">
+    <div className="mx-auto max-w-2xl">
+      <StudentPageTitle title={title} subtitle={subtitle} backHref="/aluno/aulas" backLabel="Minhas aulas" />
+      <Card>
         <div className="flex items-center justify-between gap-3">
-          <strong className="text-[17px] text-ink">{request.total_hours}h de kitesurf</strong>
+          <strong className="text-[20px] text-ink">{request.total_hours}h de kitesurf</strong>
           <Badge tone={accepted ? 'success' : 'warning'}>
             {accepted ? 'Aceita' : searching ? 'Buscando' : cancelled ? 'Cancelada' : 'Encerrada'}
           </Badge>
         </div>
-        {quote ? <p className="mt-2 text-[13px] text-muted">
+        {quote ? <p className="mt-2 text-[16px] text-muted">
           Valor estimado da aula: {formatMoney(quote.total_cents)}.
           {VALIDATION_WITHOUT_CHECKOUT ? ' Validação sem cobrança.' : ' Inclui transporte, quando escolhido.'}
         </p> : null}
@@ -85,15 +82,15 @@ export default async function InstructorRequestPage({ params }: { params: Promis
         ) : searching ? (
           <>
             {proposed ? (
-              <div className="mt-4 rounded-xl border border-brand p-4">
-                <h2 className="text-[16px] font-bold text-ink">O instrutor sugeriu outra data</h2>
+              <div className="mt-4 rounded-note border border-brand p-5">
+                <h2 className="text-[18px] text-ink">O instrutor sugeriu outra data</h2>
                 <ul className="mt-3 grid gap-2">
-                  {proposed.meetings.map((m,i)=><li key={i} className="text-[13px] text-ink">
+                  {proposed.meetings.map((m,i)=><li key={i} className="tabular text-[16px] text-ink">
                     {formatDateLong(m.starts_at)} · {formatTime(m.starts_at)} · {m.hours}h
                   </li>)}
                 </ul>
-                <p className="mt-2 text-[12px] text-muted">As horas contratadas e o valor estimado são mantidos.</p>
-                <div className="mt-4 grid grid-cols-2 gap-2">
+                <p className="mt-2 text-[15px] text-muted">As horas contratadas e o valor estimado são mantidos.</p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   <ActionForm action={respondToSuggestedDate} submitLabel="Aceitar data">
                     <input type="hidden" name="requestId" value={request.id}/>
                     <input type="hidden" name="offerId" value={proposed.id}/>
@@ -120,7 +117,6 @@ export default async function InstructorRequestPage({ params }: { params: Promis
         )}
         {request.status === 'searching' ? <RequestPoller requestId={request.id}/> : null}
       </Card>
-      </div>
     </div>
   );
 }

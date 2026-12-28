@@ -1,49 +1,26 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// On phones the student app bar (back arrow, compact logo and menu) floats
-// over the top 64px of every page plus the safe area. A secondary page must
-// therefore either open with the photo StudentHero, which pads itself below
-// the bar, or wrap its content in the shared clearance class. Otherwise the
-// eyebrow and the title are drawn under the logo and the back button, as
-// reproduced on iPhone width for Atendimento, Avisos, Ocorrências, the
-// instructor search request and the booking chat.
-const ROOT = 'src/app/aluno/(app)';
-const SECONDARY_PAGES = [
-  'central',
-  'politicas',
-  'avisos',
-  'atendimento',
-  'atendimento/[id]',
-  'ocorrencias',
-  'solicitacao/[id]',
-  'reserva/[id]',
-];
-const CLEARANCE = 'vento-mobile-appbar-clearance';
-
-const missing = [];
-for (const page of SECONDARY_PAGES) {
-  const source = readFileSync(`${ROOT}/${page}/page.tsx`, 'utf8');
-  const photoHero = /<StudentHero\b(?![^>]*\bplainOnMobile\b)/.test(source);
-  const cleared = new RegExp(`className="[^"]*\\b${CLEARANCE}\\b[^"]*"`).test(source);
-  if (!photoHero && !cleared) missing.push(page);
-}
-assert.deepEqual(missing, [],
-  `Secondary student pages drawn under the floating phone app bar: ${missing.join(', ')}`);
-
-// The clearance must apply only below md (the bar is md:hidden) and must
-// include the iPhone safe area, like the bar's own pt-safe padding.
-const css = readFileSync(`${ROOT}/mar-profundo.css`, 'utf8');
-const rule = css.match(/@media\s*\(max-width:\s*767\.98px\)\s*\{\s*\.vento-mobile-appbar-clearance\s*\{([^}]*)\}/);
-assert.ok(rule, 'Clearance rule must exist and be limited to phones');
-assert.match(rule[1], /padding-top:\s*calc\(env\(safe-area-inset-top\)\s*\+\s*\d+px\)/,
-  'Clearance must add the safe area to the app bar height');
-const clearPx = Number(rule[1].match(/\+\s*(\d+)px/)[1]);
-assert.ok(clearPx >= 64, `Clearance (${clearPx}px) must not be shorter than the 64px app bar`);
-
-// The bar really is 64px tall and hidden from md up; keep the two in sync.
+// The student phone app bar used to float over the page, and secondary pages
+// were drawn under the logo and the back button (reproduced on iPhone width).
+// It is now part of the page flow: sticky and solid. No page has to clear it,
+// as long as it never goes back to being absolute or fixed.
 const shell = readFileSync('src/components/shells.tsx', 'utf8');
-assert.match(shell, /pointer-events-none pt-safe absolute inset-x-0 top-0 z-30 md:hidden">\s*<div className="flex h-16 items-center/,
-  'Floating phone app bar height changed: update the clearance rule too');
+const student = shell.slice(shell.indexOf('export function StudentShell('), shell.indexOf('export interface WorkspaceNavItem'));
+const bar = student.match(/<header className="([^"]+)">/)?.[1] ?? '';
+assert.match(bar, /\bsticky\b/, 'The app bar must stay in the page flow');
+assert.doesNotMatch(bar, /\b(?:absolute|fixed)\b/, 'A floating bar would cover the title of every page');
+assert.match(bar, /\bpt-safe\b/, 'The bar must add the iPhone safe area');
+assert.match(bar, /\bbg-aluno-bar\b/, 'The white and lime logo needs the solid dark bar behind it');
+assert.match(bar, /\blg:hidden\b/, 'The bar leaves where the sidebar takes over');
+assert.match(student, /<aside [^>]*\bhidden\b[^>]*\blg:flex\b/, 'The sidebar starts at the same width');
+assert.match(student, /className="lg:pl-\[248px\]"/, 'The content clears the 248px sidebar');
+assert.match(student, /w-\[248px\]/);
+assert.ok(student.indexOf('<header') < student.indexOf('<StudentSwipePager'), 'The bar comes before the page content');
 
-console.log('PASS: secondary student pages start below the floating phone app bar');
+// The scroll target of the selected reservation must clear the sticky bar.
+const evolution = readFileSync('src/app/aluno/(app)/evolucao/page.tsx', 'utf8');
+for (const [, step] of evolution.matchAll(/scroll-mt-(\d+)/g)) {
+  assert.ok(Number(step) * 4 >= 64, `scroll-mt-${step} leaves the heading under the 64px bar`);
+}
+console.log('PASS: student pages start below a solid app bar in the page flow');

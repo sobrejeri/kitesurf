@@ -62,7 +62,7 @@ export function BalanceMeetingPanel({
         <>
           <ActionForm action={requestBalanceMeeting} submitLabel="Pedir aula de reposição" className="mt-4 grid gap-3" wideSubmit>
             <input type="hidden" name="bookingId" value={bookingId} />
-            <MeetingChangeDatePicker initial={minStart} min={minStart} max={maxStart} role="student" />
+            <MeetingChangeDatePicker initial={minStart} min={minStart} max={maxStart} />
             <label className="flex min-w-0 flex-col gap-1.5">
               <span className="text-[12px] font-medium text-label">Minutos a reagendar (até {balanceMinutes})</span>
               <input

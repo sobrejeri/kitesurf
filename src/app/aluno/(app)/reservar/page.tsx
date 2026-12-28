@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 
 import { LessonBuilder, type BuilderDefaults } from '@/components/student/lesson-builder';
-import { StudentHero } from '@/components/student/sunset';
-import { DesktopPageHeader } from '@/components/student/desktop-page-header';
+import { StudentPageTitle } from '@/components/student/page-title';
 import { LANGUAGES } from '@/data/demo';
 import { requireRole } from '@/lib/auth';
 import { getQuoteTable, listActiveBeaches, type Beach } from '@/lib/data';
@@ -43,13 +42,12 @@ export default async function BuildLessonPage({ searchParams }: { searchParams: 
   ]);
   const defaults = defaultsFrom(params, beaches, kiteLevel.effective);
   return (
-    <div className="mar-profundo-page mar-profundo-page--booking vento-pc-secondary-page vento-pc-booking-screen">
-      <DesktopPageHeader eyebrow="SEU PRÓXIMO BORDO" title="Monte sua aula" lead="Escolha seu nível, os horários e organize cada encontro com clareza." icon="calendar" variant="lesson" backHref="/aluno/inicio" />
-      <div className="vento-pc-original-hero"><StudentHero eyebrow="Seu próximo bordo" title="Monte sua aula" highlight="aula" lead="Escolha suas horas e os dias para ir ao mar." compact image="ocean" /></div>
-      <div className="vento-pc-secondary-main vento-pc-builder"><LessonBuilder quotes={quotes} beaches={beaches} defaults={defaults}
+    <>
+      <StudentPageTitle title="Monte sua aula" subtitle="Escolha as horas e os dias. Depois procuramos um instrutor para todos os encontros." />
+      <LessonBuilder quotes={quotes} beaches={beaches} defaults={defaults}
         studentLevel={kiteLevel.effective} occupiedSlots={occupiedSlots}
         allowPackageSelection={Boolean(defaults.preferredInstructorId) || requestedHours(params.horas) === undefined}
-        startEditing={!(params.praia || params.nivel || params.idioma || params.horas || params.dia)} /></div>
-    </div>
+        startEditing={!(params.praia || params.nivel || params.idioma || params.horas || params.dia)} />
+    </>
   );
 }

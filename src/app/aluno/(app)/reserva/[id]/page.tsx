@@ -9,14 +9,13 @@ import { VALIDATION_WITHOUT_CHECKOUT } from '@/lib/booking-mode';
 import { rateInstructor } from '@/app/actions/ratings';
 import { ActionForm } from '@/components/action-form';
 import { Icon } from '@/components/icon';
-import { StudentHero } from '@/components/student/sunset';
-import { DesktopPageHeader } from '@/components/student/desktop-page-header';
+import { StudentPageTitle } from '@/components/student/page-title';
 import { StudentInstructorPhoto } from '@/components/student/instructor-photo';
 import { MeetingQR } from '@/components/student/meeting-qr';
-import { Badge, ButtonLink, Card, Note, ProgressBar } from '@/components/ui';
+import { Badge, ButtonLink, Card, DateTile, Note, ProgressBar } from '@/components/ui';
 import { requireRole } from '@/lib/auth';
-import { BOOKING_STATUS_LABELS, LEVEL_LABELS, MEETING_STATUS_LABELS, getBookingForViewer, learningBalance } from '@/lib/data';
-import { formatDateLong, formatMinutes, formatMoney, formatTime } from '@/lib/format';
+import { BOOKING_STATUS_LABELS, LEVEL_LABELS, MEETING_STATUS_LABELS, getBookingForViewer, learningBalance, type Booking } from '@/lib/data';
+import { formatDateLong, formatDay, formatMinutes, formatMoney, formatMonthTag, formatTime } from '@/lib/format';
 import { getStudentBookingInstructorAvatar } from '@/lib/student-booking-avatar';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { listMeetingChanges } from '@/lib/meeting-changes';
@@ -35,7 +34,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Reservation actions share a full-width, thumb-friendly button style on mobile.
 // Keep the Vento UI kit's pill shape; only the primary chat action is filled.
 const reservationActionClass =
-  'w-full min-w-0 !min-h-12 !px-4 !py-3 text-center !text-[13px] !font-semibold leading-snug sm:!text-[14px]';
+  'w-full min-w-0 !min-h-12 !px-4 !py-3 text-center !text-[15px] !font-semibold leading-snug';
 
 export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -99,159 +98,195 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
 
   // Do not announce cancelled/completed bookings as "confirmed".
   const heroCopy = booking.status==='confirmed' && booking.instructor_id===null
-    ? {eyebrow:'Reserva mantida',title:'Buscando novo instrutor.',
+    ? {title:'Buscando novo instrutor.',
         lead:'Seus encontros, valores e código de reserva foram preservados. Você receberá uma notificação quando outro profissional aceitar.'}
     : booking.status === 'awaiting_payment'
     ? {
-      eyebrow: validationOnly ? 'Validação da aula' : 'Aguardando pagamento',
       title: validationOnly ? 'Confirme sua aula, sem cobrança.' : 'Falta só confirmar o pagamento.',
       lead: validationOnly ? 'O instrutor aceitou. Confirme para testar a aula, o chat e sua evolução.' : 'Confira os dados da reserva e conclua a etapa de pagamento para garantir a aula.',
     }
     : booking.status === 'cancelled'
       ? {
-        eyebrow: 'Reserva cancelada',
         title: booking.is_test ? 'Aula teste cancelada.' : 'Sua reserva foi cancelada.',
         lead: 'Esta reserva não está mais ativa. Consulte os detalhes e as regras de cancelamento.',
       }
       : booking.status === 'completed'
         ? {
-          eyebrow: booking.is_test ? 'Aula de demonstração' : 'Aula concluída',
           title: booking.is_test ? 'Aula teste concluída.' : 'Sua aula foi concluída.',
           lead: 'Confira os registros e acompanhe sua evolução no kite.',
         }
         : {
-          eyebrow: booking.is_test ? 'Aula de demonstração' : 'Seu próximo bordo',
           title: booking.is_test ? 'Sua aula teste está agendada.' : 'Sua aula está confirmada.',
           lead: booking.is_test
             ? 'Esta aula é uma simulação sem cobrança. Confira os detalhes e o horário combinado.'
             : 'Tudo organizado. Confira os detalhes e encontre seu instrutor.',
         };
 
-  const statusStyles: Record<typeof booking.status, string> = {
-    awaiting_payment: 'border-[#b98b40] bg-[#423418] text-[#ffdfa0]',
-    confirmed: 'border-[#3a9d8b] bg-[#0c514c] text-[#bcfff1]',
-    completed: 'border-[#428da6] bg-[#104960] text-[#c0efff]',
-    cancelled: 'border-[#a46c75] bg-[#4b2835] text-[#ffdce3]',
-  };
+  const needsRecord = (meeting: (typeof booking.booking_meetings)[number]) => booking.status === 'confirmed'
+    && lessonNeedsInstructorRecord(meeting.status, meeting.starts_at, meeting.minutes, now);
+  const statusTone = ({ awaiting_payment: 'warning', confirmed: 'success', completed: 'brand', cancelled: 'danger' } as const)[booking.status];
+  const showPresenceCode = booking.status === 'confirmed' && Boolean(booking.instructor_id) && Boolean(nextMeeting);
 
   return (
-    <div className="vento-pc-secondary-page vento-pc-voucher-screen">
-      <DesktopPageHeader eyebrow="DETALHES DA SUA AULA" title="Voucher da reserva" lead="Encontros, instrutor, validação e informações financeiras em um só lugar." icon="calendar" variant="lesson" backHref="/aluno/aulas" />
-      <div className="vento-pc-original-hero"><StudentHero
-        eyebrow={heroCopy.eyebrow}
-        title={heroCopy.title}
-        lead={heroCopy.lead}
-        compact
-        image="lesson"
-      /></div>
+    <>
+      <StudentPageTitle title={heroCopy.title} subtitle={heroCopy.lead} backHref="/aluno/aulas" backLabel="Minhas aulas" />
 
-      <div className="vento-pc-secondary-main vento-pc-voucher-layout mt-6 grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-        <div className="grid content-start gap-5">
-          <section className="vento-voucher">
-            <header className="vento-voucher-banner">
-              <img src="/images/kite-lesson.webp" alt="" className="vento-voucher-banner-photo" />
-              <div className="vento-voucher-banner-shade" aria-hidden="true" />
-              <div className="vento-voucher-banner-copy">
-                <span className="vento-voucher-banner-mark"><Icon name="calendar" className="!h-8 !w-8" /></span>
-                <span><strong>VOUCHER DA RESERVA</strong><small>Aulas de kitesurf • VentoKite</small></span>
-              </div>
-            </header>
-            <div className="vento-voucher-paper">
-              <div className="border-b border-[#16728a]/60 pb-4">
-              <p className="vento-voucher-eyebrow text-[11px] font-bold uppercase tracking-[.18em]">
-                Detalhes da reserva
+      {/* No celular: o que resolver agora (pagar, mostrar o código ou avaliar), depois os encontros e os detalhes. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-8">
+        <div className="grid content-start gap-6 empty:hidden lg:col-start-2 lg:row-start-1">
+          {booking.status === 'completed' ? (
+            <Card>
+              <h2 className="text-[20px] text-ink">Avalie seu instrutor</h2>
+              <p className="mt-1 text-[15px] text-muted">Sua experiência ajuda a melhorar o Vento.</p>
+              {rated?.error ? (
+                <Note tone="warning" className="mt-4">As avaliações precisam ser ativadas no Supabase.</Note>
+              ) : rated?.data ? (
+                <div className="mt-4">
+                  <p className="text-[24px] text-sun">{'★'.repeat(rated.data.stars)}{'☆'.repeat(5-rated.data.stars)}</p>
+                  <p className="mt-2 text-[15px] text-muted">Sua avaliação já foi enviada. Obrigado!</p>
+                </div>
+              ) : (
+              <ActionForm action={rateInstructor} submitLabel="Enviar avaliação" className="mt-4 grid gap-3">
+                <input type="hidden" name="bookingId" value={booking.id}/>
+                <label htmlFor="rating-stars" className="text-[15px] font-semibold text-ink">Sua nota</label>
+                <select id="rating-stars" name="stars" defaultValue="5" required
+                  className="min-h-12 rounded-input border border-line-input bg-surface px-3 text-[16px] text-ink">
+                  <option value="5">★★★★★ — Excelente</option>
+                  <option value="4">★★★★☆ — Muito bom</option>
+                  <option value="3">★★★☆☆ — Bom</option>
+                  <option value="2">★★☆☆☆ — Regular</option>
+                  <option value="1">★☆☆☆☆ — Ruim</option>
+                </select>
+                <label htmlFor="rating-comment" className="text-[15px] font-semibold text-ink">Comentário (opcional)</label>
+                <textarea id="rating-comment" name="comment" maxLength={500} rows={3}
+                  className="w-full rounded-input border border-line-input bg-surface p-3 text-[16px] text-ink"
+                  placeholder="Como foi sua aula?"/>
+              </ActionForm>
+              )}
+            </Card>
+          ) : null}
+          {awaiting ? (
+          <Card>
+            <h2 className="text-[20px]">{validationOnly ? 'Confirme sua aula' : 'Pagamento'}</h2>
+            <p className="aluno-number mt-2 text-[40px] font-bold leading-tight text-ink">{formatMoney(booking.total_cents)}</p>
+            <p className="mt-1 text-[15px] text-muted">
+              {validationOnly ? 'Valores de referência. Nesta fase não há checkout nem cobrança.'
+                : booking.is_test ? 'Demonstração sem cobrança, sem comissão e sem repasse.' : 'Pagamento pendente.'}
+            </p>
+            {awaiting && testCheckout ? (
+              <section className="mt-5 border-t border-line pt-5">
+                <p className="mb-2 text-[16px] font-semibold leading-snug text-ink">Mercado Pago · Pix ou cartão de crédito à vista ou parcelado. Confira as parcelas e os juros antes de confirmar.</p>
+                <p className="mb-3 text-[15px] leading-relaxed text-muted">Ambiente de teste. Não use dados reais de pagamento.</p>
+                <ActionForm action={openMercadoPagoCheckout} submitLabel="Abrir checkout de teste" wideSubmit>
+                  <input type="hidden" name="bookingId" value={booking.id} />
+                </ActionForm>
+              </section>
+            ) : awaiting && liveCheckout ? (
+              <section className="mt-5 border-t border-line pt-5">
+                <p className="mb-2 text-[16px] font-semibold leading-snug text-ink">Pague com Pix ou cartão de crédito{liveInstallments > 1 ? `, em até ${liveInstallments}x` : ' à vista'}.</p>
+                <p className="mb-3 text-[15px] leading-relaxed text-muted">Você paga no ambiente seguro do Mercado Pago. O link vale por poucos minutos para segurar o seu horário e a aula é confirmada assim que o pagamento é aprovado.</p>
+                <ActionForm action={openMercadoPagoCheckout} submitLabel="Pagar com Pix ou cartão" wideSubmit>
+                  <input type="hidden" name="bookingId" value={booking.id} />
+                </ActionForm>
+              </section>
+            ) : awaiting && validationOnly ? (
+              <ActionForm action={confirmValidationLesson} submitLabel="Confirmar aula sem cobrança" className="mt-5 border-t border-line pt-5" wideSubmit>
+                <input type="hidden" name="bookingId" value={booking.id} />
+              </ActionForm>
+            ) : awaiting ? (
+              <p className="mt-4 text-[15px] text-muted">O checkout ainda não está disponível.</p>
+            ) : null}
+          </Card>
+          ) : null}
+          {showPresenceCode && nextMeeting ? (
+            <Card>
+              <h2 className="text-center text-[20px]">Mostre ao instrutor</h2>
+              <p className="mb-4 mt-1 text-center text-[15px] text-muted">
+                Encontro de {formatDateLong(nextMeeting.starts_at)}, {formatTime(nextMeeting.starts_at)}
               </p>
-              <h2 className="mt-2 text-[21px] font-extrabold leading-[1.2] tracking-[-.5px] text-ink sm:text-[23px]">
-                Aula particular de kitesurf
-              </h2>
-              <p className="mt-1 text-[12px] font-semibold">Reserva: {booking.code}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span
-                  className={'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-bold ' + statusStyles[booking.status]}
-                >
-                  <Icon name={booking.status === 'confirmed' || booking.status === 'completed' ? 'check' : booking.status === 'cancelled' ? 'back' : 'clock'}
-                    className="!h-3.5 !w-3.5" />
-                  {validationOnly && awaiting ? 'Aguardando sua confirmação' : BOOKING_STATUS_LABELS[booking.status]}
-                </span>
-                {booking.is_test ? (
-                  <span className="inline-flex min-h-8 items-center rounded-full border border-[#b97743] bg-[#382e29] px-3 py-1 text-[12px] font-semibold text-[#ffd1a9]">
-                    Aula teste · sem cobrança
-                  </span>
-                ) : null}
+              <MeetingQR meetingId={nextMeeting.id} presenceCode={booking.presence_code} />
+              {pendingMeetings.length>1 ? <details className="mt-4 border-t border-line pt-2">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-center text-[15px] font-semibold text-brand">
+                  {pendingMeetings.length === 2 ? 'Código do outro encontro' : `Códigos dos outros ${pendingMeetings.length-1} encontros`}
+                </summary>
+                {pendingMeetings.slice(1).map(meeting=><div key={meeting.id} className="mt-4 border-t border-line pt-5">
+                  <p className="mb-4 text-center text-[15px] text-muted">{formatDateLong(meeting.starts_at)}, {formatTime(meeting.starts_at)}</p>
+                  <MeetingQR meetingId={meeting.id} presenceCode={booking.presence_code}/>
+                </div>)}
+              </details>:null}
+            </Card>
+          ) : null}
+        </div>
+
+        <div className="grid min-w-0 content-start gap-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[16px] text-muted">Reserva <strong className="font-bold text-ink">{booking.code}</strong></p>
+              <span className="flex flex-wrap gap-2">
+                <Badge tone={statusTone}>{validationOnly && awaiting ? 'Aguardando sua confirmação' : BOOKING_STATUS_LABELS[booking.status]}</Badge>
+                {booking.is_test ? <Badge tone="quiet">Aula teste, sem cobrança</Badge> : null}
+              </span>
+            </div>
+            <div className="mt-5 flex items-center gap-4">
+              <StudentInstructorPhoto name={instructorName} url={avatarUrl} size={64} />
+              <div className="min-w-0">
+                <h2 className="break-words text-[22px] leading-tight">{instructorName}</h2>
+                <p className="mt-0.5 text-[15px] text-muted">Seu instrutor, aula em {booking.language.toLowerCase()}</p>
               </div>
             </div>
-
-            <div className="vento-voucher-instructor mt-5 flex items-center gap-3 rounded-[18px] border border-[#16748e] bg-[#063e59] p-3">
-              <StudentInstructorPhoto name={instructorName} url={avatarUrl} />
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-medium text-[#bad5e3]">Seu instrutor</p>
-                <p className="mt-0.5 truncate text-[17px] font-bold leading-tight text-white">
-                  {instructorName}
-                </p>
-                <p className="mt-1 text-[12px] text-[#b9d5e5]">Idioma: {booking.language}</p>
-              </div>
-            </div>
-
-            <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-5">
               {([
-                ['Praia', booking.beach?.name ?? 'Não definida', 'pin'],
-                ['Seu nível', LEVEL_LABELS[booking.level], 'kite'],
-                ['Duração total', formatMinutes(booking.total_hours * 60), 'clock'],
-                ['Equipamentos', 'Inclusos na aula', 'shield'],
-              ] as const).map(([label, value, icon]) => (
-                <div key={label}
-                  className="flex min-w-0 items-center gap-3 rounded-[15px] border border-[#126887]/70 bg-[#053650]/70 px-3 py-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0a526d] text-[#36d9e9]">
-                    <Icon name={icon} className="!h-5 !w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <dt className="text-[12px] font-medium text-[#bad0e1]">{label}</dt>
-                    <dd className="mt-0.5 break-words text-[15px] font-bold leading-snug text-[#f6fbff]">{value}</dd>
-                  </div>
+                ['Praia', booking.beach?.name ?? 'Não definida'],
+                ['Duração total', formatMinutes(booking.total_hours * 60)],
+                ['Nível', LEVEL_LABELS[booking.level]],
+                ['Equipamentos', 'Inclusos na aula'],
+              ] as const).map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-[15px] text-muted">{label}</dt>
+                  <dd className="mt-0.5 break-words text-[17px] font-bold leading-snug text-ink">{value}</dd>
                 </div>
               ))}
             </dl>
             {booking.status==='confirmed' && booking.instructor_id===null ? (
-              <Note tone="warning" className="mt-4">
+              <Note tone="warning" className="mt-5">
                 {reassignmentState?.status==='unfilled'
                   ? 'Ainda não encontramos instrutor disponível. A equipe precisa verificar a fila; sua reserva não foi cancelada.'
                   : 'Buscando outro instrutor na fila. Sua reserva permanece confirmada, mas os encontros só poderão acontecer após uma nova atribuição.'}
               </Note>
             ) : null}
             {!awaiting && meetingPoint ? (
-              <div className="vento-voucher-meeting-point mt-5 rounded-xl border border-line bg-brand-tint p-4">
-                <h3 className="text-[14px] font-bold text-ink">Ponto de encontro</h3>
-                <p className="mt-2 text-[13px] font-semibold text-brand">{meetingPoint.title}</p>
-                {meetingPoint.details ? <p className="mt-1 text-[12px] text-muted">{meetingPoint.details}</p> : null}
+              <div className="mt-6 border-t border-line pt-5">
+                <h3 className="text-[15px] !font-normal text-muted">Ponto de encontro</h3>
+                <p className="mt-0.5 text-[17px] font-bold text-ink">{meetingPoint.title}</p>
+                {meetingPoint.details ? <p className="mt-0.5 text-[15px] text-muted">{meetingPoint.details}</p> : null}
                 <a href={`https://www.google.com/maps?q=${meetingPoint.latitude},${meetingPoint.longitude}`}
                   target="_blank" rel="noopener noreferrer"
-                  className="vento-voucher-map press mt-3 inline-flex min-h-11 md:min-h-10 items-center gap-1.5 rounded-full border border-[#9fd3df] px-3.5 text-[13px] font-semibold text-brand">
-                  <Icon name="pin" className="!h-4 !w-4" /> Abrir no mapa
+                  className="press mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-line-ghost px-5 text-[15px] font-semibold text-brand hover:bg-brand-wash">
+                  <Icon name="pin" /> Abrir no mapa
                 </a>
               </div>
             ) : null}
-            <h3 className="vento-voucher-section-title mt-6 text-[16px]">Encontros</h3>
+          </Card>
+
+          <Card>
+            <h2 className="text-[20px]">Encontros</h2>
             {hasOverdueUnrecordedMeeting ? (
               <Note tone="warning" className="mt-3">
                 Há encontro(s) com horário passado ainda aguardando registro do instrutor.
                 A reserva continua confirmada; as horas só entram como realizadas após o registro da aula.
               </Note>
             ) : null}
-            <ul className="mt-3 grid gap-2">
+            <ul className="mt-2 divide-y divide-line">
               {booking.booking_meetings.map((meeting) => (
-                <li key={meeting.id} className="vento-voucher-meeting rounded-search border border-line px-4 py-3 text-[12px]">
-                  <div className="flex items-center justify-between gap-3">
-                    <span>
-                      <strong className="vento-voucher-meeting-date block font-semibold">{formatDateLong(meeting.starts_at)} · {formatTime(meeting.starts_at)}</strong>
-                      <span className="text-muted">{formatMinutes(meeting.minutes)}{meeting.status === 'done' ? ` · ${formatMinutes(meeting.done_minutes + (meeting.previous_done_minutes ?? 0))} realizados` : ''}</span>
+                <li key={meeting.id} className="py-4 last:pb-0">
+                  <div className="flex items-center gap-4">
+                    <DateTile day={formatDay(meeting.starts_at)} month={formatMonthTag(meeting.starts_at)} />
+                    <span className="min-w-0 flex-1">
+                      <strong className="tabular block text-[17px] font-bold text-ink">{formatTime(meeting.starts_at)}, {formatMinutes(meeting.minutes)}</strong>
+                      {meeting.status === 'done' ? <span className="block text-[15px] text-muted">{formatMinutes(meeting.done_minutes + (meeting.previous_done_minutes ?? 0))} realizados</span> : null}
                     </span>
-                    <Badge tone={meeting.status === 'done' ? 'quiet'
-                      : isAwaitingResume(meeting) ? 'warning'
-                      : booking.status === 'confirmed' && lessonNeedsInstructorRecord(meeting.status, meeting.starts_at, meeting.minutes, now)
-                        ? 'warning' : 'brand'}>
-                      {isAwaitingResume(meeting) ? 'Interrompida'
-                        : booking.status === 'confirmed' && lessonNeedsInstructorRecord(meeting.status, meeting.starts_at, meeting.minutes, now)
-                        ? 'Aguardando registro' : MEETING_STATUS_LABELS[meeting.status]}
+                    <Badge tone={meeting.status === 'done' ? 'quiet' : isAwaitingResume(meeting) || needsRecord(meeting) ? 'warning' : 'brand'}>
+                      {isAwaitingResume(meeting) ? 'Interrompida' : needsRecord(meeting) ? 'Aguardando registro' : MEETING_STATUS_LABELS[meeting.status]}
                     </Badge>
                   </div>
                   {interruptionFlow && meeting.interruption_state ? (
@@ -272,50 +307,11 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 </li>
               ))}
             </ul>
-            <div className="vento-voucher-bottom">
-              <div className="vento-voucher-qr-column">
-                <h3 className="vento-voucher-subtitle"><Icon name="calendar" />Validação do encontro</h3>
-                {booking.status==='confirmed' && booking.instructor_id && nextMeeting ? (
-                  <>
-                    <p className="vento-voucher-qr-caption">
-                      {formatDateLong(nextMeeting.starts_at)} às {formatTime(nextMeeting.starts_at)}
-                    </p>
-                    <MeetingQR meetingId={nextMeeting.id} presenceCode={booking.presence_code} />
-                    {pendingMeetings.length>1 ? <details className="vento-voucher-more-codes">
-                      <summary>QR Codes dos outros encontros ({pendingMeetings.length-1})</summary>
-                      {pendingMeetings.slice(1).map(meeting=><div key={meeting.id} className="vento-voucher-secondary-qr">
-                        <p>{formatDateLong(meeting.starts_at)} às {formatTime(meeting.starts_at)}</p>
-                        <MeetingQR meetingId={meeting.id} presenceCode={booking.presence_code}/>
-                      </div>)}
-                    </details>:null}
-                  </>
-                ) : <p className="vento-voucher-muted">
-                  {booking.status==='confirmed'?'Aguardando confirmação de instrutor ou novo encontro.':'O código de presença fica disponível após confirmar a reserva.'}
-                </p>}
-              </div>
-              <div className="vento-voucher-payment-column">
-                <h3 className="vento-voucher-subtitle"><Icon name="wallet" />Dados do pagamento</h3>
-                <dl className="vento-voucher-payment-list">
-                  <div><dt>Aulas • {booking.total_hours}h</dt><dd>{formatMoney(booking.hourly_rate_cents*booking.total_hours)}</dd></div>
-                  {booking.with_transport?<div><dt>Transporte de apoio</dt><dd>{formatMoney(booking.transport_cents)}</dd></div>:null}
-                  <div className="vento-voucher-payment-total"><dt>Total da reserva</dt><dd>{formatMoney(booking.total_cents)}</dd></div>
-                </dl>
-                <p className="vento-voucher-payment-status">
-                  <Icon name={validationOnly || booking.is_test?'info':awaiting?'clock':booking.status==='cancelled'?'back':'check'}/>
-                  {validationOnly || booking.is_test
-                    ? 'Aula de teste • sem cobrança'
-                    : awaiting ? 'Pagamento pendente'
-                    : booking.status==='cancelled' ? 'Reserva cancelada' : 'Reserva confirmada'}
-                </p>
-                {validationOnly ? <p className="vento-voucher-muted">
-                  Valores de referência. Sem transação financeira nesta fase.
-                </p> : null}
-              </div>
-            </div>
-            <div className="vento-voucher-reminders">
-              <h3><Icon name="info"/>Informações importantes</h3>
-              <p>Chegue com 15 minutos de antecedência. Use protetor solar e roupa adequada. Os equipamentos estão inclusos na aula.</p>
-            </div>
+            <p className="mt-5 border-t border-line pt-4 text-[15px] leading-relaxed text-muted">
+              Chegue com 15 minutos de antecedência. Use protetor solar e roupa adequada.
+            </p>
+          </Card>
+
             <nav aria-label="Ações da reserva" className="mt-5 grid w-full gap-2.5">
               {!awaiting && booking.status !== 'cancelled' ? (
                 <ButtonLink
@@ -338,109 +334,37 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
               ) : null}
               <Link
                 href="/aluno/ocorrencias"
-                className="mx-auto inline-flex min-h-11 items-center justify-center px-2 py-2 text-center text-[13px] font-medium leading-snug text-[#73e1eb] underline underline-offset-4 transition-colors hover:text-white focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#73e1eb]"
+                className="mx-auto inline-flex min-h-11 items-center justify-center px-2 py-2 text-center text-[15px] font-medium leading-snug text-brand underline underline-offset-4 focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 Registrar imprevisto ou ausência
               </Link>
             </nav>
-            </div>
-          </section>
-
         </div>
 
-        <div className="grid content-start gap-5">
-          {booking.status === 'completed' ? (
+        <div className="grid content-start gap-6 lg:col-start-2 lg:row-start-2">
+          {awaiting ? null : (
             <Card>
-              <h2 className="text-[17px] font-bold text-ink">Avalie seu instrutor</h2>
-              <p className="mt-1 text-[12px] text-muted">Sua experiência ajuda a melhorar o Vento.</p>
-              {rated?.error ? (
-                <Note tone="warning" className="mt-4">As avaliações precisam ser ativadas no Supabase.</Note>
-              ) : rated?.data ? (
-                <div className="mt-4">
-                  <p className="text-[18px] font-semibold text-brand">{'★'.repeat(rated.data.stars)}{'☆'.repeat(5-rated.data.stars)}</p>
-                  <p className="mt-2 text-[13px] text-muted">Sua avaliação já foi enviada. Obrigado!</p>
-                </div>
-              ) : (
-              <ActionForm action={rateInstructor} submitLabel="Enviar avaliação" className="mt-4 grid gap-3">
-                <input type="hidden" name="bookingId" value={booking.id}/>
-                <label htmlFor="rating-stars" className="text-[13px] font-semibold text-ink">Sua nota</label>
-                <select id="rating-stars" name="stars" defaultValue="5" required
-                  className="min-h-12 rounded-xl border border-line bg-surface px-3 text-[13px] text-ink">
-                  <option value="5">★★★★★ — Excelente</option>
-                  <option value="4">★★★★☆ — Muito bom</option>
-                  <option value="3">★★★☆☆ — Bom</option>
-                  <option value="2">★★☆☆☆ — Regular</option>
-                  <option value="1">★☆☆☆☆ — Ruim</option>
-                </select>
-                <label htmlFor="rating-comment" className="text-[13px] font-semibold text-ink">Comentário (opcional)</label>
-                <textarea id="rating-comment" name="comment" maxLength={500} rows={3}
-                  className="w-full rounded-xl border border-line bg-surface p-3 text-[13px] text-ink"
-                  placeholder="Como foi sua aula?"/>
-              </ActionForm>
-              )}
+              <h2 className="text-[20px]">Pagamento</h2>
+              <PaymentLines booking={booking} />
+              <p className="mt-3 text-[15px] text-muted">
+                {validationOnly || booking.is_test
+                  ? 'Aula de teste, sem cobrança. Os valores são de referência.'
+                  : booking.status==='cancelled' ? 'Reserva cancelada.' : 'Reserva confirmada.'}
+              </p>
             </Card>
-          ) : null}
-          {awaiting ? (
+          )}
+          {awaiting ? <Card><h2 className="text-[20px]">Valores da reserva</h2><PaymentLines booking={booking} /></Card> : null}
           <Card>
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] text-label">{validationOnly ? 'Validação da plataforma' : booking.is_test ? 'Simulação' : 'Pagamento'}</span>
-              <Badge tone={booking.is_test || awaiting || booking.status === 'cancelled' ? 'warning' : 'success'}>{validationOnly || booking.is_test ? 'Sem cobrança' : awaiting ? 'Pendente' : booking.status === 'cancelled' ? 'Reserva cancelada' : 'Confirmado'}</Badge>
-            </div>
-            <div className="mt-4 flex items-center justify-between">
-              <span className="text-[13px] text-label">Total da reserva</span>
-              <strong className="tabular text-[24px] font-semibold tracking-[-0.7px] text-brand">{formatMoney(booking.total_cents)}</strong>
-            </div>
-            {validationOnly ? <p className="mt-2 text-[12px] font-semibold text-brand">Valores de referência. Nesta fase não há checkout nem cobrança.</p> : booking.is_test ? <p className="mt-2 text-[12px] font-semibold text-brand">Demonstração sem cobrança, sem comissão e sem repasse.</p> : null}
-            <p className="tabular mt-1 text-right text-[11px] text-muted">
-              Aula: {booking.total_hours}h × {formatMoney(booking.hourly_rate_cents)}/hora
-              {booking.with_transport ? (
-                <>
-                  <br />
-                  Transporte de apoio: {booking.total_hours}h × {formatMoney(booking.transport_hourly_cents)}/hora ={' '}
-                  {formatMoney(booking.transport_cents)}
-                </>
-              ) : null}
-            </p>
-            {awaiting && testCheckout ? (
-              <section className="mt-4 border-t border-line pt-4">
-                <p className="mb-2 text-sm font-semibold">Mercado Pago · Pix ou cartão de crédito à vista ou parcelado. Confira as parcelas e os juros antes de confirmar.</p>
-                <p className="mb-3 text-xs text-muted">Ambiente de teste. Não use dados reais de pagamento.</p>
-                <ActionForm action={openMercadoPagoCheckout} submitLabel="Abrir checkout de teste" wideSubmit>
-                  <input type="hidden" name="bookingId" value={booking.id} />
-                </ActionForm>
-              </section>
-            ) : awaiting && liveCheckout ? (
-              <section className="mt-4 border-t border-line pt-4">
-                <p className="mb-2 text-sm font-semibold">Pague com Pix ou cartão de crédito{liveInstallments > 1 ? `, em até ${liveInstallments}x` : ' à vista'}.</p>
-                <p className="mb-3 text-xs text-muted">Você paga no ambiente seguro do Mercado Pago. O link vale por poucos minutos para segurar o seu horário e a aula é confirmada assim que o pagamento é aprovado.</p>
-                <ActionForm action={openMercadoPagoCheckout} submitLabel="Pagar com Pix ou cartão" wideSubmit>
-                  <input type="hidden" name="bookingId" value={booking.id} />
-                </ActionForm>
-              </section>
-            ) : awaiting && validationOnly ? (
-              <ActionForm action={confirmValidationLesson} submitLabel="Confirmar aula sem cobrança" className="mt-4 border-t border-line pt-4" wideSubmit>
-                <input type="hidden" name="bookingId" value={booking.id} />
-              </ActionForm>
-            ) : awaiting ? (
-              <p className="mt-4 text-sm text-muted">O checkout ainda não está disponível.</p>
-            ) : null}
-          </Card>
-          ) : null}
-          <Card>
-            <div className="flex items-center justify-between">
-              <h2 className="text-[16px]">Seu saldo de aprendizado</h2>
-              <span className="tabular font-[550]">{formatMinutes(balance.contracted)}</span>
-            </div>
-            <div className="mt-4">
+            <h2 className="text-[20px]">Suas horas</h2>
+            <p className="mt-2 text-[15px] text-muted"><strong className="aluno-number text-[28px] font-bold text-ink">{formatMinutes(balance.done)}</strong> de {formatMinutes(balance.contracted)} realizadas</p>
+            <div className="mt-3">
               <ProgressBar donePercent={donePercent} reservedPercent={reservedPercent} />
             </div>
-            <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted">
-              <span>● {formatMinutes(balance.done)} realizadas</span>
-              <span>● {formatMinutes(balance.scheduled)} agendadas</span>
-              <span>○ {formatMinutes(balance.available)} disponíveis</span>
+            <p className="mt-3 text-[15px] text-muted">
+              {formatMinutes(balance.scheduled)} agendadas, {formatMinutes(balance.available)} disponíveis
             </p>
-            <Link href="/aluno/evolucao" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-[550] text-brand">
-              <Icon name="arrow" className="!h-4 !w-4" /> Acompanhar minha evolução
+            <Link href={`/aluno/evolucao?reserva=${booking.id}#detalhes-reserva`} className="mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-brand hover:underline">
+              Acompanhar minha evolução <Icon name="chevron" className="!h-4 !w-4" />
             </Link>
           </Card>
 
@@ -455,6 +379,28 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           )}
         </div>
       </div>
-    </div>
+    </>
+  );
+}
+
+/** Os valores vêm prontos e congelados da reserva; aqui só são listados. */
+function PaymentLines({ booking }: { booking: Pick<Booking, 'total_hours' | 'hourly_rate_cents' | 'with_transport' | 'transport_hourly_cents' | 'transport_cents' | 'total_cents'> }) {
+  return (
+    <dl className="tabular mt-3 grid gap-2.5 text-[15px]">
+      <div className="flex items-baseline justify-between gap-4">
+        <dt className="text-muted">Aulas, {booking.total_hours}h de {formatMoney(booking.hourly_rate_cents)}</dt>
+        <dd className="shrink-0 font-semibold text-ink">{formatMoney(booking.hourly_rate_cents*booking.total_hours)}</dd>
+      </div>
+      {booking.with_transport ? (
+        <div className="flex items-baseline justify-between gap-4">
+          <dt className="text-muted">Transporte de apoio, {booking.total_hours}h de {formatMoney(booking.transport_hourly_cents)}</dt>
+          <dd className="shrink-0 font-semibold text-ink">{formatMoney(booking.transport_cents)}</dd>
+        </div>
+      ) : null}
+      <div className="flex items-baseline justify-between gap-4 border-t border-line pt-3 text-[17px]">
+        <dt className="font-semibold text-ink">Total da reserva</dt>
+        <dd className="shrink-0 font-bold text-ink">{formatMoney(booking.total_cents)}</dd>
+      </div>
+    </dl>
   );
 }

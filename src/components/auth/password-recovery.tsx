@@ -6,17 +6,17 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ActionForm } from '@/components/action-form';
 import { Field, Note, inputClass } from '@/components/ui';
 import { StudentBrand } from '@/components/student/sunset';
-import { KiteModelo3Brand } from '@/components/student/modelo3-header';
-import { StudentDesktopAuthStory } from './student-desktop-story';
+import { StudentAuthFrame } from './student-auth-frame';
 
 function RecoveryFrame({ area, title, children }: { area: AppArea; title: string; children: React.ReactNode }) {
-  return <div className={`${area === 'aluno' ? 'theme-beach kite-m3-auth vento-pc-auth-shell vento-pc-recovery-auth' : 'theme-sunset theme-pro-auth'} min-h-dvh bg-canvas px-5 py-10 text-ink`}>
-    {area === 'aluno'?<StudentDesktopAuthStory kind={title==='Nova senha'?'reset':'recover'}/>:null}
+  const back = <Link href={`/${area}/entrar`} className="mt-6 inline-block min-h-11 text-[14px] text-brand underline">Voltar para entrar</Link>;
+  if (area === 'aluno') return <StudentAuthFrame title={title} footer={back}>{children}</StudentAuthFrame>;
+  return <div className="theme-sunset theme-pro-auth min-h-dvh bg-canvas px-5 py-10 text-ink">
     <main className="mx-auto max-w-md">
-      {area === 'aluno' ? <KiteModelo3Brand compact /> : <StudentBrand subtitle={APP_AREAS[area].subtitle} />}
+      <StudentBrand subtitle={APP_AREAS[area].subtitle} />
       <h1 className="mb-5 mt-12 text-[30px] font-bold">{title}</h1>
       <div className="rounded-[22px] border border-line bg-surface p-5">{children}</div>
-      <Link href={`/${area}/entrar`} className="mt-6 inline-block min-h-11 text-[14px] text-brand underline">Voltar para entrar</Link>
+      {back}
     </main>
   </div>;
 }

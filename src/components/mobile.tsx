@@ -84,7 +84,6 @@ export function TabBar({
   center,
   breakpoint = 'md',
   label,
-  variant = 'pill',
 }: {
   items: readonly TabItem[];
   more?: { links: readonly SheetLink[]; groups?: readonly SheetGroup[]; footer?: React.ReactNode; title: string };
@@ -92,8 +91,6 @@ export function TabBar({
   center?: TabItem;
   breakpoint?: 'md' | 'lg';
   label: string;
-  /** "underline": rounded dark bar with an orange underline (sunset theme). */
-  variant?: 'pill' | 'underline';
 }) {
   const pathname = usePathname();
   const { open, closeSheet, toggleSheet } = usePageSheet(pathname);
@@ -102,22 +99,19 @@ export function TabBar({
   const moreActive = Boolean(more) && !centerActive && !items.some(item => isActive(pathname, item));
 
   const renderItem = (item: TabItem) => {
-    // When Agendar is open, do not highlight Explorar through its match route.
+    // When Agendar is open, do not highlight Início through its match route.
     const active = !centerActive && isActive(pathname, item);
     return (
       <li key={item.href} className="flex-1">
         <Link
           href={item.href}
           aria-current={active ? 'page' : undefined}
-          className={`press flex flex-col items-center gap-0.5 py-1 ${variant === 'underline' ? 'text-[11px]' : 'text-[11px]'} ${active ? `font-[600] ${variant === 'underline' ? 'text-sunrise' : 'text-brand'}` : 'text-tabbar-ink'}`}
+          className={`press flex flex-col items-center gap-0.5 py-1 text-[11px] ${active ? 'font-[600] text-brand' : 'text-tabbar-ink'}`}
         >
-          <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${active && variant === 'pill' ? 'bg-brand-soft' : ''}`}>
+          <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${active ? 'bg-brand-soft' : ''}`}>
             <Icon name={item.icon} className={`!h-[22px] !w-[22px] ${active ? '[stroke-width:1.9]' : ''}`} />
           </span>
           {item.label}
-          {variant === 'underline' ? (
-            <span className={`mt-1 h-[3px] w-8 rounded-full ${active ? 'bg-brand' : 'bg-transparent'}`} aria-hidden="true" />
-          ) : null}
         </Link>
       </li>
     );
@@ -127,9 +121,9 @@ export function TabBar({
     <>
       <nav
         aria-label={label}
-        className={`vento-student-single-tabbar pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-tabbar/95 backdrop-blur-xl ${variant === 'underline' ? 'rounded-t-[26px] shadow-[0_-10px_30px_#00000059]' : ''} ${breakpoint === 'md' ? 'md:hidden' : 'lg:hidden'}`}
+        className={`vento-student-single-tabbar pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-tabbar/95 backdrop-blur-xl ${breakpoint === 'md' ? 'md:hidden' : 'lg:hidden'}`}
       >
-        <ul className={`mx-auto flex max-w-lg items-stretch justify-around px-1 ${variant === 'underline' ? 'pt-3' : 'pt-1.5'}`}>
+        <ul className={`mx-auto flex max-w-lg items-stretch justify-around px-1 pt-1.5`}>
           {(center ? items.slice(0, mid) : items).map(renderItem)}
           {center ? (
             <li className="flex-1">
@@ -137,13 +131,13 @@ export function TabBar({
                 href={center.href}
                 aria-label={center.label}
                 aria-current={centerActive ? 'page' : undefined}
-                className={`press flex flex-col items-center gap-1 py-1 ${centerActive ? 'text-sunrise font-semibold' : 'text-tabbar-ink'}`}
+                className={`press flex flex-col items-center gap-0.5 py-1 text-[11px] ${centerActive ? 'font-[600] text-brand' : 'text-tabbar-ink'}`}
               >
-                <span className={`-mt-[22px] grid h-[52px] w-[52px] place-items-center rounded-full border-[5px] border-[#023141] transition-colors ${centerActive ? 'bg-[#baff08] text-[#002b3b] shadow-[0_9px_22px_#baff0870]' : 'bg-[#0b3a4e] text-[#c5d7e1] shadow-none'}`}>
-                  <Icon name={center.icon} className="!h-[25px] !w-[25px] [stroke-width:2]" />
+                {/* The one lime control of the bar; its position never changes. */}
+                <span className="-mt-[18px] grid h-[50px] w-[50px] place-items-center rounded-full border-4 border-tabbar bg-aluno-lime text-ink">
+                  <Icon name={center.icon} className="!h-6 !w-6 [stroke-width:2.2]" />
                 </span>
-                <span className={`${variant === 'underline' ? 'text-[11px]' : 'text-[10px]'} font-[650] ${centerActive ? 'text-sunrise' : 'text-tabbar-ink'}`}>{center.label}</span>
-                {variant === 'underline' ? <span className={`mt-1 h-[3px] w-8 rounded-full ${centerActive ? 'bg-brand' : 'bg-transparent'}`} aria-hidden="true" /> : null}
+                {center.label}
               </Link>
             </li>
           ) : null}
@@ -155,15 +149,12 @@ export function TabBar({
                 onClick={toggleSheet}
                 aria-haspopup="dialog"
                 aria-expanded={open}
-                className={`press flex w-full flex-col items-center gap-0.5 py-1 ${variant === 'underline' ? 'text-[11px]' : 'text-[11px]'} ${moreActive ? `font-[600] ${variant === 'underline' ? 'text-sunrise' : 'text-brand'}` : 'text-tabbar-ink'}`}
+                className={`press flex w-full flex-col items-center gap-0.5 py-1 text-[11px] ${moreActive ? 'font-[600] text-brand' : 'text-tabbar-ink'}`}
               >
-                <span className={`grid h-8 w-14 place-items-center rounded-full ${moreActive && variant === 'pill' ? 'bg-brand-soft' : ''}`}>
+                <span className={`grid h-8 w-14 place-items-center rounded-full ${moreActive ? 'bg-brand-soft' : ''}`}>
                   <Icon name="grid" className="!h-[22px] !w-[22px]" />
                 </span>
                 Mais
-                {variant === 'underline' ? (
-                  <span className={`mt-1 h-[3px] w-8 rounded-full ${moreActive ? 'bg-brand' : 'bg-transparent'}`} aria-hidden="true" />
-                ) : null}
               </button>
             </li>
           ) : null}
@@ -178,19 +169,19 @@ export function TabBar({
 export function MenuButton({
   title,
   links,
+  groups,
   footer,
   label = 'Abrir menu',
-  onPhoto = false,
   className = '',
   studentStyle = false,
 }: {
   title: string;
   links: readonly SheetLink[];
+  groups?: readonly SheetGroup[];
   footer?: React.ReactNode;
+  /** Student app: the sheet opens above the floating chat. */
   studentStyle?: boolean;
   label?: string;
-  /** Over a photo: white icon on a dark frosted circle. */
-  onPhoto?: boolean;
   /** Extra classes for the trigger button (e.g. pointer-events-auto). */
   className?: string;
 }) {
@@ -204,11 +195,11 @@ export function MenuButton({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={label}
-        className={`press grid h-11 w-11 place-items-center rounded-full ${onPhoto ? 'bg-[#0b2a4a]/45 text-white backdrop-blur' : 'text-ink'} ${className}`}
+        className={`press grid h-11 w-11 place-items-center rounded-full text-ink ${className}`}
       >
         <Icon name="menu" className="!h-6 !w-6" />
       </button>
-      <MoreSheet open={open} onClose={closeSheet} title={title} links={links} footer={footer} studentStyle={studentStyle} />
+      <MoreSheet open={open} onClose={closeSheet} title={title} links={links} groups={groups} footer={footer} studentStyle={studentStyle} />
     </>
   );
 }
@@ -282,7 +273,7 @@ function MoreSheet({
   // (pointer-events: none). Portaling the sheet to document.body removes
   // that inherited hit-testing constraint and places it ABOVE the tab bar.
   return createPortal(
-    <div className={`pointer-events-auto fixed inset-0 ${studentStyle ? 'z-[300] vento-student-menu' : 'z-[70]'} lg:hidden`} role="presentation">
+    <div className={`pointer-events-auto fixed inset-0 ${studentStyle ? 'z-[300] theme-aluno' : 'z-[70]'} lg:hidden`} role="presentation">
       <button type="button" aria-label="Fechar menu" onClick={onClose} className="sheet-backdrop absolute inset-0 bg-[#1b2433]/40" />
       <div
         ref={panel}
@@ -292,14 +283,14 @@ function MoreSheet({
         tabIndex={-1}
         className="sheet-panel pb-safe absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[24px] bg-surface px-4 pt-2 shadow-[0_-12px_40px_#1b243326] focus:outline-none"
       >
-        <span className={`mx-auto mb-3 block h-1 w-10 rounded-full bg-line-ghost ${studentStyle ? 'vento-student-menu-grip' : ''}`} aria-hidden="true" />
+        <span className={`mx-auto mb-3 block h-1 w-10 rounded-full bg-line-ghost`} aria-hidden="true" />
         <div className="flex items-center justify-between gap-3 px-1">
           <p id={titleId} className="text-[16px] font-semibold">{title}</p>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fechar menu"
-            className={`press inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-3 text-[13px] font-semibold text-brand ${studentStyle ? 'vento-student-menu-close' : ''}`}
+            className={`press inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-3 text-[13px] font-semibold text-brand`}
           >
             Fechar <span className="text-xl leading-none" aria-hidden="true">×</span>
           </button>
@@ -337,7 +328,7 @@ function MoreSheet({
             ))}
           </div>
         ) : (
-        <ul className={`mt-4 grid grid-cols-3 gap-2.5 ${studentStyle ? 'vento-student-menu-grid' : ''}`}>
+        <ul className={`mt-4 grid grid-cols-3 gap-2.5`}>
           {links.map((link) => {
             const active = isActive(pathname, link);
             return (
@@ -346,30 +337,17 @@ function MoreSheet({
                   href={link.href}
                   onClick={onClose}
                   aria-current={active ? 'page' : undefined}
-                  className={studentStyle
-                    ? 'vento-student-menu-link press flex h-full flex-col items-center gap-1.5 text-center'
-                    : `press flex h-full flex-col items-center gap-2 rounded-search border px-2 py-3.5 text-center text-[11px] leading-tight ${active ? 'border-brand-focus bg-brand-soft font-[550] text-brand' : 'border-line bg-canvas text-label'}`}
+                  className={`press flex h-full flex-col items-center gap-2 rounded-search border px-2 py-3.5 text-center text-[11px] leading-tight ${active ? 'border-brand-focus bg-brand-soft font-[550] text-brand' : 'border-line bg-canvas text-label'}`}
                 >
-                  {studentStyle ? (
-                    <>
-                      <span className={`vento-student-menu-tile ${active ? 'vento-student-menu-tile--active' : ''}`} aria-hidden="true">
-                        <Icon name={link.icon} className="vento-student-menu-icon" />
-                      </span>
-                      <span className="vento-student-menu-label">{link.label}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Icon name={link.icon} className="!h-[22px] !w-[22px] text-brand" />
-                      {link.label}
-                    </>
-                  )}
+                  <Icon name={link.icon} className="!h-[22px] !w-[22px] text-brand" />
+                  {link.label}
                 </Link>
               </li>
             );
           })}
         </ul>
         )}
-        {footer ? <div className={`mt-4 border-t border-line pt-4 pb-2 ${studentStyle ? 'vento-student-menu-footer' : ''}`}>{footer}</div> : <div className="h-4" />}
+        {footer ? <div className={`mt-4 border-t border-line pt-4 pb-2`}>{footer}</div> : <div className="h-4" />}
       </div>
     </div>,
     document.body,

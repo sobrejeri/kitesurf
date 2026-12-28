@@ -16,15 +16,15 @@ export function MeetingQR({meetingId,presenceCode}:{meetingId:string;presenceCod
     }
   }
   return (
-    <div className="vento-voucher-qr" aria-label="Apresente ao instrutor para confirmar o início deste encontro">
+    <div className="grid justify-items-center text-center" aria-label="Apresente ao instrutor para confirmar o início deste encontro">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${size} ${size}`}
-        role="img" aria-label="QR Code do encontro para o instrutor escanear" shapeRendering="crispEdges">
+        className="w-full max-w-[220px] rounded-note border border-line bg-white p-1" role="img" aria-label="QR Code do encontro para o instrutor escanear" shapeRendering="crispEdges">
         <rect width={size} height={size} fill="#fff" />
         <path d={pixels.join('')} fill="#071b2d" />
       </svg>
-      <span className="vento-voucher-code-label">Código da aula</span>
-      <strong className="vento-voucher-code">{presenceCode}</strong>
-      <small>O instrutor pode escanear ou digitar os 4 dígitos.</small>
+      <span className="mt-3 text-[15px] text-muted">Código da aula</span>
+      <strong className="aluno-number text-[36px] font-bold leading-tight tracking-[.12em] text-ink">{presenceCode}</strong>
+      <small className="mt-1 text-[14px] text-muted">O instrutor pode escanear ou digitar os 4 dígitos.</small>
     </div>
   );
 }

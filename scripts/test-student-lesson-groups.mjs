@@ -37,22 +37,19 @@ assert.equal(singleInstructor([L('x'), L('y', false, 'Marina')]), null);
 assert.equal(singleInstructor([]), null);
 console.log('PASS: student lessons grouped by day (Fortaleza), countdown and single-instructor rule');
 
-// Fiação: as duas telas (celular e PC) usam o mesmo agrupamento, e os atalhos da loja só aparecem com a flag ligada.
+// Fiação: uma única lista responsiva usa o agrupamento, e os atalhos da loja só aparecem com a flag ligada.
 import { readFileSync } from 'node:fs';
 const read = (p) => readFileSync(p, 'utf8');
-const mobile = read('src/components/student/my-lessons.tsx');
-const desktop = read('src/components/student/desktop-lessons.tsx');
+const list = read('src/components/student/my-lessons.tsx');
 const home = read('src/components/student/home-dashboard.tsx');
 const page = read('src/app/aluno/(app)/aulas/page.tsx');
-for (const [name, text] of Object.entries({ mobile, desktop })) {
-  assert.match(text, /groupLessons\(/, `${name}: lista agrupada por dia`);
-  assert.match(text, /startsIn\(/, `${name}: contagem das próximas 24h`);
-  assert.match(text, /singleInstructor\(/, `${name}: instrutor único aparece uma vez`);
-}
-assert.doesNotMatch(desktop, /vento-pc-lesson-thumbnail/, 'PC: sem miniatura repetida em cada linha');
+assert.match(list, /groupLessons\(/, 'lista agrupada por dia');
+assert.match(list, /startsIn\(/, 'contagem das próximas 24h');
+assert.match(list, /singleInstructor\(/, 'instrutor único aparece uma vez');
+assert.equal((page.match(/<MyLessons\b/g) ?? []).length, 1, 'celular e PC usam a mesma lista, sem cópia escondida');
 assert.match(page, /nowMs=\{now\}/, 'a hora do servidor entra como valor inicial (sem divergência de hidratação)');
-assert.match(mobile, /Date\.parse\(featured\.startsAt\) <= now \? 'Aula de agora' : 'Próxima aula'/, 'aula em andamento não é chamada de "próxima"');
+assert.match(list, /Date\.parse\(featured\.startsAt\) <= now \? 'Aula de agora' : 'Próxima aula'/, 'aula em andamento não é chamada de "próxima"');
 const storeLinks = home.slice(home.indexOf('businessPublicStoreEnabled() ?'));
 assert.ok(home.includes('businessPublicStoreEnabled() ?') && /href="\/escola"/.test(storeLinks) && /href="\/aluno\/pedidos"/.test(storeLinks), 'atalhos da loja só com a flag ligada');
 assert.ok(home.indexOf('href="/escola"') > home.indexOf('businessPublicStoreEnabled() ?'), 'nenhum atalho da loja fora da guarda');
-console.log('PASS: student lessons screens share the grouping and the store shortcuts are gated by the flag');
+console.log('PASS: the student lessons list keeps the grouping and the store shortcuts are gated by the flag');

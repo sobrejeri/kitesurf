@@ -157,7 +157,7 @@ export function MeetingChangePanel({
       ) : eligible ? (
         <details className="group min-w-0 w-full">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-brand-tint px-3.5 py-3 text-[14px] font-semibold hover:bg-brand-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
-            <span className={viewerRole==='student'?'text-[#65e0e9]':'text-brand'}>
+            <span className="text-brand">
               Alterar data ou horário
             </span>
             <Icon name="chevronDown"
@@ -172,9 +172,7 @@ export function MeetingChangePanel({
             <ActionForm action={requestMeetingChange}
               submitLabel="Enviar solicitação"
               wideSubmit
-              submitClassName={viewerRole==='student'
-                ? 'meeting-change-student-submit !min-h-12 !text-[15px] !font-semibold'
-                : '!min-h-12 !text-[15px] !font-semibold'}
+              submitClassName="!min-h-12 !text-[15px] !font-semibold"
               className="grid min-w-0 gap-3">
               <input type="hidden" name="meetingId" value={meeting.id}/>
               <input type="hidden" name="bookingId" value={bookingId}/>
@@ -182,7 +180,6 @@ export function MeetingChangePanel({
                 initial={proposed}
                 min={localDateTime(new Date(firstAvailable))}
                 max={localDateTime(new Date(lastAvailable))}
-                role={viewerRole}
               />
               <Field label="Motivo">
                 <textarea name="reason" required minLength={8} maxLength={500}

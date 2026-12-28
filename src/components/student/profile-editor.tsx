@@ -18,9 +18,9 @@ export function ProfileEditor({ fullName, language }: { fullName: string; langua
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className="press flex min-h-11 items-center gap-2 rounded-full border border-brand/70 px-4 text-[13px] font-semibold text-ink"
+          className="press flex min-h-11 items-center gap-2 rounded-full border border-line-ghost px-5 text-[15px] font-semibold text-brand hover:bg-brand-wash"
         >
-          <Icon name="edit" className="!h-4 !w-4 text-brand" />
+          <Icon name="edit" className="!h-4 !w-4" />
           {open ? 'Fechar' : 'Editar perfil'}
         </button>
       </div>
