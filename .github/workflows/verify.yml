@@ -30,6 +30,8 @@ jobs:
         run: node --experimental-strip-types scripts/test-format-guards.mjs
       - name: Verify phone controls keep the 44px touch target
         run: node --experimental-strip-types scripts/test-touch-targets.mjs
+      - name: Verify student lessons grouping, countdown and store shortcut gating
+        run: node --experimental-strip-types scripts/test-student-lesson-groups.mjs
       - run: pnpm typecheck
       - run: pnpm lint
       - run: node scripts/test-pwa-offline.mjs

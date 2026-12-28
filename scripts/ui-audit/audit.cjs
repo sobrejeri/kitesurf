@@ -37,7 +37,8 @@ const measure = () => {
       const authed = await browser.newContext({ ...vp, deviceScaleFactor: 1 });
       await authed.addCookies([{ name: cookieName(area), value: 'base64-' + Buffer.from(JSON.stringify(session(area))).toString('base64url'), domain: 'localhost', path: '/' }]);
       const anon = await browser.newContext({ ...vp, deviceScaleFactor: 1 });
-      const list = routes(area);
+      // Rotas com parâmetro podem entrar por AUDIT_EXTRA=/aluno/reserva/b1,/aluno/atendimento/b1 (ids do mock).
+      const list = [...routes(area), ...(process.env.AUDIT_EXTRA ?? '').split(',').filter((r) => r.startsWith('/' + area + '/'))];
       let next = 0;
       const worker = async () => {
         const page = await (async () => ({ a: await authed.newPage(), b: await anon.newPage() }))();

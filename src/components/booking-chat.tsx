@@ -81,7 +81,7 @@ export async function BookingChat({ bookingId, area, before }: { bookingId: stri
         </div>
         {allowed && !error ? (
           <Link data-chat-navigation="page" href={refreshHref} aria-label="Atualizar mensagens" title="Atualizar mensagens"
-            className="press grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-sand hover:text-ink">
+            className="press grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-sand hover:text-ink">
             <Icon name="refresh" className="!h-[18px] !w-[18px]"/>
           </Link>
         ) : null}

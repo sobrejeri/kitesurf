@@ -65,11 +65,11 @@ export default async function MyLessonsPage({searchParams}:{searchParams:Promise
   return (
     <div className="vento-student-desktop-lessons kite-modelo3 kite-modelo3--lessons">
       <div className="vento-pc-desktop-only">
-        <DesktopStudentLessons lessons={lessons} initialTab={initialTab}/>
+        <DesktopStudentLessons lessons={lessons} initialTab={initialTab} nowMs={now}/>
       </div>
       <div className="vento-pc-mobile-original">
       <KiteModelo3Header title="Minhas aulas" subtitle={nextLesson ? `Próxima: ${formatLessonWhen(nextLesson.startsAt, now)}` : 'Nenhuma aula marcada'} />
-      <MyLessons key={initialTab} initialTab={initialTab} lessons={lessons} />
+      <MyLessons key={initialTab} initialTab={initialTab} lessons={lessons} nowMs={now} />
       </div>
     </div>
   );

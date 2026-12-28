@@ -547,3 +547,8 @@
 .primary, .emptyLesson .primary { min-height: 44px; }
 .cardArrow { width: 44px; height: 44px; right: 8px; bottom: 8px; }
 .cardArrow svg { width: 18px; height: 18px; }
+
+/* Alvos de toque de 44px nos links da home (com dados reais, não só no estado vazio). */
+.chatBtn { min-height: 44px; min-width: 44px; }
+.agendaHeading a { display: inline-flex; align-items: center; min-height: 44px; }
+.agenda li > a { display: flex; align-items: center; min-height: 44px; }

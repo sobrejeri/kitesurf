@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { Icon } from '@/components/icon';
+import { businessPublicStoreEnabled } from '@/lib/business/public-store-feature';
 import { OfficialLogo } from '@/components/official-logo';
 import type { StudentBooking } from '@/lib/data';
 import type { StudentKiteLevel } from '@/lib/student-kite-level';
@@ -189,11 +190,14 @@ export function HomeDashboard({
         </>
       ) : null}
 
-      <p className={styles.footnote}>
-        <span>Escolas parceiras: aulas, produtos e aluguel.</span>
-        <Link href="/escola">Ver escolas <Icon name="arrow" /></Link>{' '}
-        <Link href="/aluno/pedidos">Meus pedidos <Icon name="arrow" /></Link>
-      </p>
+      {/* A loja pública é opt-in por flag: com ela desligada a rota responde 404, então o atalho nem aparece. */}
+      {businessPublicStoreEnabled() ? (
+        <p className={styles.footnote}>
+          <span>Escolas parceiras: aulas, produtos e aluguel.</span>
+          <Link href="/escola">Ver escolas <Icon name="arrow" /></Link>{' '}
+          <Link href="/aluno/pedidos">Meus pedidos <Icon name="arrow" /></Link>
+        </p>
+      ) : null}
     </section>
   );
 }
