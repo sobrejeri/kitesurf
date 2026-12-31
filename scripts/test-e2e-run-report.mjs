@@ -28,7 +28,7 @@ try{
     const results=[];let exitCode;
     const context={URL,ACCOUNTS,BASE:base,OUT,VIEWPORTS:{celular:{width:390,height:844},pc:{width:1280,height:900}},WRITE:true,results,
       join,writeFileSync,runPriorityScenario,createCheckpointStore,createWriteEvidence,
-      process:{env:{E2E_CONFIRM_NO_CHARGE:'sim',E2E_RESUME_CHECKPOINT:path},exit(code){exitCode=code;}},
+      process:{argv:[],env:{E2E_CONFIRM_NO_CHARGE:'sim',E2E_RESUME_CHECKPOINT:path},exit(code){exitCode=code;}},
       record(id,titulo,status,detalhe=''){results.push({id,titulo,status,detalhe});},shot:async()=>{},overflow:async()=>0,
       login:async(area)=>({page:page(base+'/'+area+'/inicio'),context:{close:async()=>{}}}),
       browser:{newContext:async()=>({newPage:async()=>page(),close:async()=>{}}),close:async()=>{}},console:{log(){}},
@@ -42,6 +42,21 @@ try{
     assert.equal(report.summary.tentativas_sem_confirmacao,0);
     assert.equal(report.results.filter(row=>/^P[1-9]$/.test(row.id)&&row.status==='BLOQUEADO').length,9);
     assert.match(readFileSync(join(OUT,'resultado.md'),'utf8'),/gravação comprovada: não/);
+    results.length=0;
+    exitCode=undefined;
+    context.process.argv=['node','run.mjs','--public-only'];
+    context.login=async()=>{throw new Error('public-only must not login');};
+    context.runPriorityScenario=async()=>{throw new Error('public-only must not run priority scenario');};
+    await vm.runInNewContext('(async()=>{'+source+'})()',context);
+    const publicReport=JSON.parse(readFileSync(join(OUT,'resultado.json'),'utf8'));
+    assert.equal(exitCode,0);
+    assert.equal(publicReport.summary.modo,'publico');
+    assert.equal(publicReport.summary.total,24);
+    assert.equal(publicReport.summary.PASS,24);
+    assert.equal(publicReport.summary.gravou_dados,false);
+    assert.equal(publicReport.summary.tentativas_sem_confirmacao,0);
+    assert.ok(publicReport.results.every(row=>/^S0r?\./.test(row.id)));
+    assert.match(readFileSync(join(OUT,'resultado.md'),'utf8'),/PASS 24 · FAIL 0 · BLOQUEADO 0/);
   }
   console.log('PASS: real CLI emits truthful blocked reports with missing/corrupt resume files; gate prevents checkpoint loading and application writes');
 }finally{rmSync(root,{recursive:true,force:true});}
