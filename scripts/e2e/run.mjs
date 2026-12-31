@@ -15,6 +15,7 @@ import { runPriorityScenario } from './cenario-4h.mjs';
 import { createCheckpointStore } from './checkpoint-store.mjs';
 import { createWriteEvidence } from './write-evidence.mjs';
 
+const publicOnly = process.argv.includes('--public-only');
 const checkpointStore=createCheckpointStore({path:process.env.E2E_RESUME_CHECKPOINT ?? join(OUT,'priority-checkpoint.json')});
 const evidence=createWriteEvidence();
 
@@ -57,6 +58,7 @@ for (const [label, viewport] of Object.entries({ ...VIEWPORTS, compacto: { width
   }
 }
 
+if (!publicOnly) {
 // ---- S1 login por perfil ---------------------------------------------------------------------------------------------------
 const sessions = {};
 for (const area of Object.keys(ACCOUNTS)) {
@@ -92,8 +94,9 @@ await runPriorityScenario({
 record('M2', 'Fila A→B→C com 3 instrutores (#92)', 'BLOQUEADO', 'depende de 3 instrutores aprovados e do agendador no projeto de teste');
 
 for (const session of Object.values(sessions)) await session.context.close();
+}
 await browser.close();
-const summary = { quando: new Date().toISOString(), base: BASE, ...evidence.summary(WRITE && process.env.E2E_CONFIRM_NO_CHARGE==='sim'), total: results.length, PASS: results.filter((r) => r.status === 'PASS').length, FAIL: results.filter((r) => r.status === 'FAIL').length, BLOQUEADO: results.filter((r) => r.status === 'BLOQUEADO').length };
+const summary = { quando: new Date().toISOString(), base: BASE, modo: publicOnly ? 'publico' : 'completo', ...evidence.summary(!publicOnly && WRITE && process.env.E2E_CONFIRM_NO_CHARGE==='sim'), total: results.length, PASS: results.filter((r) => r.status === 'PASS').length, FAIL: results.filter((r) => r.status === 'FAIL').length, BLOQUEADO: results.filter((r) => r.status === 'BLOQUEADO').length };
 writeFileSync(join(OUT, 'resultado.json'), JSON.stringify({ summary, results }, null, 2));
 writeFileSync(join(OUT, 'resultado.md'), `# E2E ${summary.quando}\n\nBase: ${BASE} · gravação comprovada: ${summary.gravou_dados ? 'sim' : 'não'} · tentativas sem confirmação: ${summary.tentativas_sem_confirmacao}\n\nSem comprovação não significa que uma resposta perdida não tenha gravado.\n\nPASS ${summary.PASS} · FAIL ${summary.FAIL} · BLOQUEADO ${summary.BLOQUEADO}\n\n| ID | Cenário | Resultado | Detalhe |\n|---|---|---|---|\n${results.map((r) => `| ${r.id} | ${r.titulo} | ${r.status} | ${r.detalhe.replace(/\|/g, '/')} |`).join('\n')}\n`);
 console.log(`\nPASS ${summary.PASS} · FAIL ${summary.FAIL} · BLOQUEADO ${summary.BLOQUEADO} — relatório em ${OUT}/resultado.md`);
