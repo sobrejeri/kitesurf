@@ -15,23 +15,57 @@ import { runPriorityScenario } from './cenario-4h.mjs';
 import { createCheckpointStore } from './checkpoint-store.mjs';
 import { createWriteEvidence } from './write-evidence.mjs';
 
+const publicOnly = process.argv.includes('--public-only');
 const checkpointStore=createCheckpointStore({path:process.env.E2E_RESUME_CHECKPOINT ?? join(OUT,'priority-checkpoint.json')});
 const evidence=createWriteEvidence();
 
-// ---- S0 público: as quatro telas de entrada abrem e cabem na tela ------------------------------------------------------
-for (const [label, viewport] of Object.entries(VIEWPORTS)) {
-  const context = await browser.newContext({ viewport });
-  const page = await context.newPage();
+// ---- S0 público: entrada, redirecionamento e recuperação, sem enviar formulários ----
+const privatePaths = { aluno: 'aulas', instrutor: 'hoje', admin: 'visao', afiliado: 'inicio' };
+for (const [label, viewport] of Object.entries({ ...VIEWPORTS, compacto: { width: 320, height: 850 } })) {
   for (const [area, account] of Object.entries(ACCOUNTS)) {
-    const response = await page.goto(BASE + account.path, { waitUntil: 'networkidle' }).catch(() => null);
-    const extra = await overflow(page).catch(() => -1);
-    const hasForm = await page.locator('input[name="email"]').count();
-    await shot(page, `S0-entrar-${area}-${label}`);
-    record(`S0.${area}.${label}`, `Tela de entrada do ${area} abre e cabe (${label})`, response?.ok() && hasForm === 1 && extra <= 0 ? 'PASS' : 'FAIL', `http=${response?.status()} form=${hasForm} overflow-x=${extra}`);
+    let context;
+    let loginRecorded = false;
+    let recoveryRecorded = false;
+    try {
+      context = await browser.newContext({ viewport });
+      const page = await context.newPage();
+      const recovery = '/' + area + '/recuperar';
+      const response = await page.goto(BASE + '/' + area + '/' + privatePaths[area], { waitUntil: 'networkidle' });
+      const loginPath = new URL(page.url()).pathname;
+      await page.locator('input[name="email"]').waitFor({ state: 'visible', timeout: 10000 });
+      const extra = await overflow(page);
+      const hasForm = await page.locator('input[name="email"]').count();
+      const passwords = await page.locator('input[type="password"]').count();
+      const link = page.locator('a[href="' + recovery + '"]');
+      const links = await link.count();
+      const adminSafe = area !== 'admin' || await page.locator('a[href="/admin/criar-conta"]').count() === 0;
+      await shot(page, `S0-entrar-${area}-${label}`);
+      const loginOK = response?.ok() && loginPath === account.path && hasForm === 1 && passwords === 1 && links === 1 && extra <= 1 && adminSafe;
+      record(`S0.${area}.${label}`, `Visitante chega à entrada de ${area} (${label})`, loginOK ? 'PASS' : 'FAIL', `http=${response?.status()} overflow-x=${extra}`);
+      loginRecorded = true;
+      if (!loginOK) {
+        record(`S0r.${area}.${label}`, 'Navegação para recuperação', 'FAIL', 'pré-condição de entrada falhou');
+        recoveryRecorded = true;
+        continue;
+      }
+      await link.click();
+      await page.waitForURL(url => url.origin === new URL(BASE).origin && url.pathname === recovery, { timeout: 10000 });
+      await page.locator('input[name="email"]').waitFor({ state: 'visible', timeout: 10000 });
+      const recoveryExtra = await overflow(page);
+      const recoveryForm = await page.locator('input[name="email"]').count();
+      await shot(page, `S0-recuperar-${area}-${label}`);
+      record(`S0r.${area}.${label}`, `Recuperação de ${area} (${label})`, recoveryForm === 1 && recoveryExtra <= 1 ? 'PASS' : 'FAIL', `form=${recoveryForm} overflow-x=${recoveryExtra}`);
+      recoveryRecorded = true;
+    } catch {
+      if (!loginRecorded) record(`S0.${area}.${label}`, `Entrada de ${area} (${label})`, 'FAIL', 'navegação ou verificação não concluída');
+      if (!recoveryRecorded) record(`S0r.${area}.${label}`, `Recuperação de ${area} (${label})`, 'FAIL', 'navegação ou pré-condição não concluída');
+    } finally {
+      if (context) await context.close().catch(() => { record(`S0cleanup.${area}.${label}`, 'Encerramento do contexto', 'FAIL', 'contexto não encerrado'); });
+    }
   }
-  await context.close();
 }
 
+if (!publicOnly) {
 // ---- S1 login por perfil ---------------------------------------------------------------------------------------------------
 const sessions = {};
 for (const area of Object.keys(ACCOUNTS)) {
@@ -67,8 +101,9 @@ await runPriorityScenario({
 record('M2', 'Fila A→B→C com 3 instrutores (#92)', 'BLOQUEADO', 'depende de 3 instrutores aprovados e do agendador no projeto de teste');
 
 for (const session of Object.values(sessions)) await session.context.close();
+}
 await browser.close();
-const summary = { quando: new Date().toISOString(), base: BASE, ...evidence.summary(WRITE && process.env.E2E_CONFIRM_NO_CHARGE==='sim'), total: results.length, PASS: results.filter((r) => r.status === 'PASS').length, FAIL: results.filter((r) => r.status === 'FAIL').length, BLOQUEADO: results.filter((r) => r.status === 'BLOQUEADO').length };
+const summary = { quando: new Date().toISOString(), base: BASE, modo: publicOnly ? 'publico' : 'completo', ...evidence.summary(!publicOnly && WRITE && process.env.E2E_CONFIRM_NO_CHARGE==='sim'), total: results.length, PASS: results.filter((r) => r.status === 'PASS').length, FAIL: results.filter((r) => r.status === 'FAIL').length, BLOQUEADO: results.filter((r) => r.status === 'BLOQUEADO').length };
 writeFileSync(join(OUT, 'resultado.json'), JSON.stringify({ summary, results }, null, 2));
 writeFileSync(join(OUT, 'resultado.md'), `# E2E ${summary.quando}\n\nBase: ${BASE} · gravação comprovada: ${summary.gravou_dados ? 'sim' : 'não'} · tentativas sem confirmação: ${summary.tentativas_sem_confirmacao}\n\nSem comprovação não significa que uma resposta perdida não tenha gravado.\n\nPASS ${summary.PASS} · FAIL ${summary.FAIL} · BLOQUEADO ${summary.BLOQUEADO}\n\n| ID | Cenário | Resultado | Detalhe |\n|---|---|---|---|\n${results.map((r) => `| ${r.id} | ${r.titulo} | ${r.status} | ${r.detalhe.replace(/\|/g, '/')} |`).join('\n')}\n`);
 console.log(`\nPASS ${summary.PASS} · FAIL ${summary.FAIL} · BLOQUEADO ${summary.BLOQUEADO} — relatório em ${OUT}/resultado.md`);
