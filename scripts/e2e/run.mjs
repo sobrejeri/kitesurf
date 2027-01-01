@@ -23,8 +23,11 @@ const evidence=createWriteEvidence();
 const privatePaths = { aluno: 'aulas', instrutor: 'hoje', admin: 'visao', afiliado: 'inicio' };
 for (const [label, viewport] of Object.entries({ ...VIEWPORTS, compacto: { width: 320, height: 850 } })) {
   for (const [area, account] of Object.entries(ACCOUNTS)) {
-    const context = await browser.newContext({ viewport });
+    let context;
+    let loginRecorded = false;
+    let recoveryRecorded = false;
     try {
+      context = await browser.newContext({ viewport });
       const page = await context.newPage();
       const recovery = '/' + area + '/recuperar';
       const response = await page.goto(BASE + '/' + area + '/' + privatePaths[area], { waitUntil: 'networkidle' });
@@ -39,8 +42,10 @@ for (const [label, viewport] of Object.entries({ ...VIEWPORTS, compacto: { width
       await shot(page, `S0-entrar-${area}-${label}`);
       const loginOK = response?.ok() && loginPath === account.path && hasForm === 1 && passwords === 1 && links === 1 && extra <= 1 && adminSafe;
       record(`S0.${area}.${label}`, `Visitante chega à entrada de ${area} (${label})`, loginOK ? 'PASS' : 'FAIL', `http=${response?.status()} overflow-x=${extra}`);
+      loginRecorded = true;
       if (!loginOK) {
         record(`S0r.${area}.${label}`, 'Navegação para recuperação', 'FAIL', 'pré-condição de entrada falhou');
+        recoveryRecorded = true;
         continue;
       }
       await link.click();
@@ -50,10 +55,12 @@ for (const [label, viewport] of Object.entries({ ...VIEWPORTS, compacto: { width
       const recoveryForm = await page.locator('input[name="email"]').count();
       await shot(page, `S0-recuperar-${area}-${label}`);
       record(`S0r.${area}.${label}`, `Recuperação de ${area} (${label})`, recoveryForm === 1 && recoveryExtra <= 1 ? 'PASS' : 'FAIL', `form=${recoveryForm} overflow-x=${recoveryExtra}`);
+      recoveryRecorded = true;
     } catch {
-      record(`S0erro.${area}.${label}`, 'Entrada ou recuperação', 'FAIL', 'navegação ou verificação não concluída');
+      if (!loginRecorded) record(`S0.${area}.${label}`, `Entrada de ${area} (${label})`, 'FAIL', 'navegação ou verificação não concluída');
+      if (!recoveryRecorded) record(`S0r.${area}.${label}`, `Recuperação de ${area} (${label})`, 'FAIL', 'navegação ou pré-condição não concluída');
     } finally {
-      await context.close();
+      if (context) await context.close().catch(() => { record(`S0cleanup.${area}.${label}`, 'Encerramento do contexto', 'FAIL', 'contexto não encerrado'); });
     }
   }
 }
